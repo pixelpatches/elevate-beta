@@ -1,0 +1,25 @@
+# Architecture change log
+
+Newest first. One entry per change: **date, what changed, why, link to ADR.** Small changes (e.g. swapping a library) can be logged here without a full ADR.
+
+## 2026-12-14
+
+- **Repo made public; environments (0007) and Terraform (0008) accepted.** Why: on GitHub Free, required reviewers, environment secrets and branch protection only work on public repos; the code holds no secrets. Also makes CI minutes unmetered. ([0006](0006-ci.md), [0007](0007-environments-and-promotion.md), [0008](0008-terraform.md))
+- **Proposed: three environments (local dev, staging, prod) with manual promotion.** Why: safer releases and practice; fits Supabase's 2 free projects because dev runs locally. ([0007](0007-environments-and-promotion.md))
+- **Proposed: Terraform for Vercel, Supabase and GitHub config.** Why: Valmé wants Terraform practice, and two hosted environments make shared config worth codifying. ([0008](0008-terraform.md))
+- **Reopened: repo visibility.** Why: GitHub Free only offers required reviewers, environment secrets and branch protection on public repos. ([0006](0006-ci.md), [0007](0007-environments-and-promotion.md))
+- **Frontend: Vite + React SPA accepted** (not Next.js). Why: Go does the server work, so a static client app is simpler and free to host. ([0004](0004-frontend.md))
+- **Hosting: Vercel accepted for frontend and Go API.** Why: $0 with no card, one platform. Recorded the real limits (Go runtime Beta, Hobby caps, non-commercial, no long-lived connections). ([0005](0005-hosting-zero-budget.md))
+- **CI: GitHub Actions accepted, repo stays private.** Why: free within ~2,000 Linux min/month, and Valmé wants to learn Actions coming from AWS CodePipeline. ([0006](0006-ci.md))
+
+## 2026-12-13
+
+- **Started the ADR log.** Created `docs/adr/` with index, template, STACK.md and this log. Why: keep the reasons behind stack choices findable for the life of the project. ([0001](0001-record-architecture-decisions.md))
+- **Backend moved from Next.js (TypeScript) to Go.** Why: Valmé's choice; Go gives simple explicit code, fast cold starts and tiny memory use on free tiers, and a typed home for the money rules. Supabase is kept for Postgres, Auth and Realtime. ([0003](0003-go-backend.md), supersedes backend part of [0002](0002-initial-stack-nextjs-supabase.md))
+- **Proposed: frontend as a Vite + React SPA instead of Next.js.** Why: with Go doing server work, Next.js's server features would duplicate it. Awaiting Valmé's choice. ([0004](0004-frontend.md))
+- **Proposed: host frontend and Go API on Vercel Hobby, fallback Google Cloud Run.** Why: $0 with no card, one platform, fast cold starts; Render-style sleeping hosts are too slow to wake for the UX. Awaiting Valmé's choice. ([0005](0005-hosting-zero-budget.md))
+- **Proposed: CI on GitHub Actions.** Why: free (public) or ~2,000 Linux min/month included (private); no extra account. Awaiting repo visibility choice. ([0006](0006-ci.md))
+
+## 2026-12-02
+
+- **Initial stack proposed:** Next.js + TypeScript + Tailwind + Supabase (RLS, Realtime) + Framer Motion, PWA, on Vercel. Why: one language end to end, all free tiers. Recorded retroactively. ([0002](0002-initial-stack-nextjs-supabase.md))
