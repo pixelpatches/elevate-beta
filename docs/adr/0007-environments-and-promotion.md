@@ -1,6 +1,6 @@
 # 0007. Three environments with manual promotion
 
-- **Status:** Proposed (depends on repo visibility, see "Approval gate")
+- **Status:** Accepted (2026-12-14: repo made public, GitHub required reviewers used)
 - **Date:** 2026-12-14
 - **Deciders:** Valmé
 - **Limits checked:** 2026-12-14
@@ -41,7 +41,7 @@ Migrations run **before** the app is promoted and must be backward-compatible (e
 
 On GitHub Free, **required reviewers, environment secrets and branch protection work only on public repos** ([GitHub docs](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)).
 
-- **Public repo (recommended):** a GitHub Environment `production` with Valmé as required reviewer. The prod deploy job pauses until approved in the Actions UI. Closest match to a CodePipeline manual approval action.
+- **Public repo (chosen 2026-12-14):** a GitHub Environment `production` with Valmé as required reviewer. The prod deploy job pauses until approved in the Actions UI. Closest match to a CodePipeline manual approval action.
 - **Private repo:** no enforced GitHub gate. Approval is merging the `staging`→`main` PR plus Vercel's **staged production deployment** (auto-assign of production domains off; click Promote after checking the build). Works, but nothing stops a direct push to `main`.
 
 ## Consequences

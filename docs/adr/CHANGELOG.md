@@ -4,6 +4,7 @@ Newest first. One entry per change: **date, what changed, why, link to ADR.** Sm
 
 ## 2026-12-14
 
+- **Repo made public; environments (0007) and Terraform (0008) accepted.** Why: on GitHub Free, required reviewers, environment secrets and branch protection only work on public repos; the code holds no secrets. Also makes CI minutes unmetered. ([0006](0006-ci.md), [0007](0007-environments-and-promotion.md), [0008](0008-terraform.md))
 - **Proposed: three environments (local dev, staging, prod) with manual promotion.** Why: safer releases and practice; fits Supabase's 2 free projects because dev runs locally. ([0007](0007-environments-and-promotion.md))
 - **Proposed: Terraform for Vercel, Supabase and GitHub config.** Why: Valmé wants Terraform practice, and two hosted environments make shared config worth codifying. ([0008](0008-terraform.md))
 - **Reopened: repo visibility.** Why: GitHub Free only offers required reviewers, environment secrets and branch protection on public repos. ([0006](0006-ci.md), [0007](0007-environments-and-promotion.md))

@@ -15,9 +15,9 @@ This folder is the single place to look up **what Elevate is built with, and why
 | [0003](0003-go-backend.md) | Backend in Go; Supabase kept for Postgres, Auth and Realtime | Accepted | 2026-12-13 |
 | [0004](0004-frontend.md) | Frontend: Vite + React + TypeScript + Tailwind + Motion, as a PWA | Accepted | 2026-12-14 |
 | [0005](0005-hosting-zero-budget.md) | Hosting on a $0 budget | Accepted | 2026-12-14 |
-| [0006](0006-ci.md) | CI: GitHub Actions | Accepted (visibility reopened by 0007) | 2026-12-14 |
-| [0007](0007-environments-and-promotion.md) | Three environments with manual promotion | Proposed | 2026-12-14 |
-| [0008](0008-terraform.md) | Terraform for platform configuration | Proposed | 2026-12-14 |
+| [0006](0006-ci.md) | CI: GitHub Actions | Accepted (repo public, 2026-12-14) | 2026-12-14 |
+| [0007](0007-environments-and-promotion.md) | Three environments with manual promotion | Accepted | 2026-12-14 |
+| [0008](0008-terraform.md) | Terraform for platform configuration | Accepted | 2026-12-14 |
 
 ## Statuses
 

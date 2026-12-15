@@ -1,6 +1,6 @@
 # 0008. Terraform for platform configuration
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-14)
 - **Date:** 2026-12-14
 - **Deciders:** Valmé
 - **Checked:** 2026-12-14
