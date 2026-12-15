@@ -1,7 +1,7 @@
 # 0004. Frontend: React + TypeScript + Tailwind + Motion, as a PWA
 
-- **Status:** Proposed (one choice open: Next.js vs Vite SPA)
-- **Date:** 2026-12-13
+- **Status:** Accepted (2026-12-14: Vite + React SPA chosen)
+- **Date:** 2026-12-13, accepted 2026-12-14
 - **Deciders:** Valmé
 
 ## Context
@@ -26,7 +26,7 @@ With the backend in Go (0003), the frontend no longer has to run server code. It
 | SEO / first paint | Not needed: private, logged-in app. | Better, but irrelevant here. |
 | PWA | `vite-plugin-pwa` is mature and simple. | Works, with more setup. |
 
-**Recommendation: A (Vite + React SPA)**, with a router such as TanStack Router or React Router. Revisit only if we ever need public, indexable pages.
+**Decision (2026-12-14): A, Vite + React SPA**, with a router such as TanStack Router or React Router. Revisit only if we ever need public, indexable pages.
 
 ## Consequences
 

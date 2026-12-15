@@ -2,6 +2,12 @@
 
 Newest first. One entry per change: **date, what changed, why, link to ADR.** Small changes (e.g. swapping a library) can be logged here without a full ADR.
 
+## 2026-12-14
+
+- **Frontend: Vite + React SPA accepted** (not Next.js). Why: Go does the server work, so a static client app is simpler and free to host. ([0004](0004-frontend.md))
+- **Hosting: Vercel accepted for frontend and Go API.** Why: $0 with no card, one platform. Recorded the real limits (Go runtime Beta, Hobby caps, non-commercial, no long-lived connections). ([0005](0005-hosting-zero-budget.md))
+- **CI: GitHub Actions accepted, repo stays private.** Why: free within ~2,000 Linux min/month, and Valmé wants to learn Actions coming from AWS CodePipeline. ([0006](0006-ci.md))
+
 ## 2026-12-13
 
 - **Started the ADR log.** Created `docs/adr/` with index, template, STACK.md and this log. Why: keep the reasons behind stack choices findable for the life of the project. ([0001](0001-record-architecture-decisions.md))

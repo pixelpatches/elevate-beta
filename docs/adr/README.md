@@ -13,9 +13,9 @@ This folder is the single place to look up **what Elevate is built with, and why
 | [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted | 2026-12-13 |
 | [0002](0002-initial-stack-nextjs-supabase.md) | Initial stack: Next.js + TypeScript + Supabase on Vercel | Superseded by 0003 | 2026-12-02 |
 | [0003](0003-go-backend.md) | Backend in Go; Supabase kept for Postgres, Auth and Realtime | Accepted | 2026-12-13 |
-| [0004](0004-frontend.md) | Frontend: React + TypeScript + Tailwind + Motion, as a PWA | Proposed (needs choice) | 2026-12-13 |
-| [0005](0005-hosting-zero-budget.md) | Hosting on a $0 budget | Proposed (needs choice) | 2026-12-13 |
-| [0006](0006-ci.md) | CI: GitHub Actions | Proposed (needs choice) | 2026-12-13 |
+| [0004](0004-frontend.md) | Frontend: Vite + React + TypeScript + Tailwind + Motion, as a PWA | Accepted | 2026-12-14 |
+| [0005](0005-hosting-zero-budget.md) | Hosting on a $0 budget | Accepted | 2026-12-14 |
+| [0006](0006-ci.md) | CI: GitHub Actions | Accepted | 2026-12-14 |
 
 ## Statuses
 

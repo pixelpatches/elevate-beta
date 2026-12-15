@@ -1,7 +1,7 @@
 # 0005. Hosting on a $0 budget
 
-- **Status:** Proposed (choice open: where the Go API runs)
-- **Date:** 2026-12-13
+- **Status:** Accepted (2026-12-14: Vercel for frontend and Go API)
+- **Date:** 2026-12-13, accepted 2026-12-14
 - **Deciders:** Valmé
 - **Pricing checked:** 2026-12-13 (free tiers change often; re-check before relying on a number)
 
@@ -31,11 +31,20 @@ Free on Vercel Hobby, Cloudflare Pages or Netlify. Default: **same place as the 
 
 Sources: [Vercel Go runtime](https://vercel.com/docs/functions/runtimes/go), [Vercel runtimes](https://vercel.com/docs/functions/runtimes), [free tier comparison, Dec 2026](https://flaviocopes.com/hosting-free-tiers/).
 
-### Recommendation: A, Vercel for both frontend and Go API
+### Decision (2026-12-14): A, Vercel for both frontend and Go API
 
 - No card, so nothing can surprise-bill.
 - One platform, preview deployments for every PR, and limits far above two users' traffic.
 - Same origin for frontend and API means no CORS setup.
+
+**Limits that do apply** (Valmé asked for Go "with no limitations"; these are the real ones, none expected to matter for two users):
+
+- The Go runtime is **Beta**: behaviour or terms can change, and support is lighter than for Node.js.
+- **Hobby plan caps**: 1M function invocations, 4 CPU-hours and 100 GB transfer per month. No surprise bills; over the cap, features pause.
+- **Personal, non-commercial use only** on Hobby.
+- **Cold starts**: Go starts fast, but a function idle for 2+ weeks is archived and the next call is at least 1 s slower.
+- **Request-scoped**: functions have a maximum duration, so no long-lived websockets or background workers in Go. Live sync uses Supabase Realtime instead (0003), and scheduled jobs use Vercel Cron or GitHub Actions.
+- Not limited: the language itself. Any Go version in `go.mod`, any module (chi, pgx, sqlc output), and a full `net/http` server all work.
 
 **Risks we accept:** Go runtime is Beta; Hobby is for personal non-commercial use (true today; if Elevate ever becomes a product, revisit). Fallback is **B (Cloud Run)**: the Go API is a normal `net/http` server listening on `$PORT`, so it moves with just a Dockerfile.
 
