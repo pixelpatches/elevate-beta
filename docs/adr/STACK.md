@@ -19,5 +19,7 @@ _Last updated: 2026-12-14. Update this file whenever [CHANGELOG.md](CHANGELOG.md
 | Hosting: frontend | Vercel Hobby (static) | Accepted | [0005](0005-hosting-zero-budget.md) |
 | Hosting: Go API | **Vercel Go runtime (Beta)**, fallback Cloud Run | Accepted | [0005](0005-hosting-zero-budget.md) |
 | CI | GitHub Actions, Linux runners, path-filtered | Accepted | [0006](0006-ci.md) |
-| Repo visibility | Private | Accepted | [0006](0006-ci.md) |
+| Repo visibility | Private, possibly public for approval gates | **Open** | [0007](0007-environments-and-promotion.md) |
+| Environments | dev (local) / staging / prod, manual promotion to prod | Proposed | [0007](0007-environments-and-promotion.md) |
+| Infrastructure as code | Terraform (Vercel, Supabase, GitHub providers), state in HCP Terraform Free | Proposed | [0008](0008-terraform.md) | [0006](0006-ci.md) |
 | Budget | $0/month | Constraint | — |

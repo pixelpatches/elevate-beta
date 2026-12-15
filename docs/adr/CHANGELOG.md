@@ -4,6 +4,9 @@ Newest first. One entry per change: **date, what changed, why, link to ADR.** Sm
 
 ## 2026-12-14
 
+- **Proposed: three environments (local dev, staging, prod) with manual promotion.** Why: safer releases and practice; fits Supabase's 2 free projects because dev runs locally. ([0007](0007-environments-and-promotion.md))
+- **Proposed: Terraform for Vercel, Supabase and GitHub config.** Why: Valmé wants Terraform practice, and two hosted environments make shared config worth codifying. ([0008](0008-terraform.md))
+- **Reopened: repo visibility.** Why: GitHub Free only offers required reviewers, environment secrets and branch protection on public repos. ([0006](0006-ci.md), [0007](0007-environments-and-promotion.md))
 - **Frontend: Vite + React SPA accepted** (not Next.js). Why: Go does the server work, so a static client app is simpler and free to host. ([0004](0004-frontend.md))
 - **Hosting: Vercel accepted for frontend and Go API.** Why: $0 with no card, one platform. Recorded the real limits (Go runtime Beta, Hobby caps, non-commercial, no long-lived connections). ([0005](0005-hosting-zero-budget.md))
 - **CI: GitHub Actions accepted, repo stays private.** Why: free within ~2,000 Linux min/month, and Valmé wants to learn Actions coming from AWS CodePipeline. ([0006](0006-ci.md))
