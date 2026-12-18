@@ -34,6 +34,7 @@ Rule of thumb: Terraform creates the *places*; migrations and deploys fill them.
 ```
 /infra
   modules/environment/   one environment: Supabase project + Vercel env vars + GitHub environment
+  envs/shared/           things that exist once: Vercel project, branch rules (added 2026-12-18)
   envs/staging/          calls the module with staging values
   envs/prod/             calls the module with prod values
 ```

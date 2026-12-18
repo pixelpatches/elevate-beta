@@ -1,0 +1,9 @@
+# HCP Terraform uploads the repo from this folder down when a remote run
+# starts (the workspaces' working directory is infra/envs/<name>). Skip what
+# Terraform never needs.
+.git/
+**/.terraform/
+web/
+api/
+supabase/
+docs/

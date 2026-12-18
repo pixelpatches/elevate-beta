@@ -1,0 +1,6 @@
+@import 'tailwindcss';
+
+/* Design tokens (color roles, type, spacing) arrive in Phase 1. */
+:root {
+  color-scheme: dark;
+}

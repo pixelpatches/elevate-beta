@@ -1,0 +1,83 @@
+# Terraform plan: shows what a pull request would change on Vercel, Supabase
+# and GitHub, before anyone merges it. Nothing is applied here.
+#
+# CodePipeline terms: a "plan" is like a CloudFormation change set. It is
+# created and shown for review; applying it is a separate, later step
+# (deploy.yml, after merge).
+#
+# The plan itself runs inside HCP Terraform (remote execution), which holds the
+# provider tokens. GitHub only needs TF_API_TOKEN to start the run.
+name: Terraform plan
+
+on:
+  pull_request:
+    paths:
+      - 'infra/**'
+      - '.github/workflows/terraform-plan.yml'
+
+permissions:
+  contents: read
+  pull-requests: write # to post the plan as a comment
+
+concurrency:
+  group: tf-plan-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    # Forks never get secrets; and before bootstrap there is no token yet.
+    if: github.event.pull_request.head.repo.full_name == github.repository && vars.TERRAFORM_READY == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        workspace: [shared, staging, prod]
+    runs-on: ubuntu-latest
+    env:
+      TF_TOKEN_app_terraform_io: ${{ secrets.TF_API_TOKEN }}
+      TF_IN_AUTOMATION: 'true'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+      - run: terraform -chdir=infra/envs/${{ matrix.workspace }} init -input=false
+      - name: terraform plan
+        id: plan
+        run: |
+          set -o pipefail
+          terraform -chdir=infra/envs/${{ matrix.workspace }} plan -input=false -no-color 2>&1 | tee plan.txt
+      - name: Comment the plan on the pull request
+        if: always() && steps.plan.outcome != 'skipped'
+        uses: actions/github-script@v8
+        env:
+          WORKSPACE: ${{ matrix.workspace }}
+          OUTCOME: ${{ steps.plan.outcome }}
+        with:
+          script: |
+            const fs = require('fs');
+            const ws = process.env.WORKSPACE;
+            const marker = `<!-- terraform-plan:${ws} -->`;
+            let plan = fs.existsSync('plan.txt') ? fs.readFileSync('plan.txt', 'utf8') : '(no output)';
+            const summary = (plan.match(/^(Plan:.*|No changes\..*)$/m) || ['see the full output'])[0];
+            if (plan.length > 60000) plan = '…(trimmed, see the job log)\n' + plan.slice(-60000);
+            const icon = process.env.OUTCOME === 'success' ? '✅' : '❌';
+            const body = [
+              marker,
+              `### ${icon} Terraform plan: \`elevate-${ws}\``,
+              `**${summary}**`,
+              '<details><summary>Full plan</summary>',
+              '',
+              '```',
+              plan,
+              '```',
+              '</details>',
+            ].join('\n');
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const old = comments.find(c => c.body.includes(marker));
+            if (old) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: old.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
