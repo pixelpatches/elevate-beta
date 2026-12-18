@@ -39,4 +39,6 @@ supabase test db                     # RLS and money-type tests
 - Money is **integer cents** (`bigint`, columns end in `_cents`). Never floats.
 - Every table has `household_id` and **row level security**.
 - Browser clients only read; all writes go through the Go API.
+- Colors only through theme tokens (`bg-card`, `text-progress`…), never hex
+  codes in components. Themes live in `web/src/index.css`, one block each.
 - No secrets in the repo, ever. It's public.

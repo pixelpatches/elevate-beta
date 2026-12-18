@@ -16,9 +16,9 @@ export default function App() {
   }, [])
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-neutral-950 text-neutral-100">
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-background text-foreground">
       <h1 className="text-4xl font-semibold tracking-tight">Elevate</h1>
-      <p className="text-neutral-400">
+      <p className="text-muted-foreground">
         {health
           ? `API is up (${health.version.slice(0, 7)})`
           : failed

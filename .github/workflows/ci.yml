@@ -89,6 +89,8 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      # Every theme's text/background pairs must reach 4.5:1 (src/theme).
+      - run: npm run test:contrast
       - run: npm run build
 
   db:
