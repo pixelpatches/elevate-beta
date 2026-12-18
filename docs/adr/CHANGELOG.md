@@ -4,6 +4,7 @@ Newest first. One entry per change: **date, what changed, why, link to ADR.** Sm
 
 ## 2026-12-18
 
+- **Phase 0 foundations built.** Monorepo (`web/`, `api/`, `supabase/`, `infra/`), Terraform for both Supabase projects, the Vercel project and GitHub environments, CI/plan/deploy workflows, first migration. Small deviations, recorded here rather than in new ADRs: Terraform gets a third workspace, `envs/shared`, for things that exist once (the Vercel project, branch rules); the Go API and web app deploy as two **Vercel Services** in one project (`vercel.json`); browser clients get read-only RLS policies, with all writes through Go. ([0005](0005-hosting-zero-budget.md), [0007](0007-environments-and-promotion.md), [0008](0008-terraform.md))
 - **ADR 0006 text aligned with the public repo.** Why: the visibility section still read "private (chosen)" after the switch on 2026-12-14. No decision changed. ([0006](0006-ci.md))
 
 ## 2026-12-14

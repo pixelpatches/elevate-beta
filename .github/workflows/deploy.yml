@@ -1,0 +1,91 @@
+# Deploy: what happens after a merge.
+#
+#   merge into staging -> staging job: Terraform apply (staging) -> migrate staging DB
+#   merge into main    -> production job WAITS for Valmé's approval, then:
+#                         Terraform apply (shared, prod) -> migrate prod DB -> promote
+#
+# CodePipeline terms: each job is a stage. `environment: production` is the
+# manual approval action: GitHub pauses the job until a required reviewer
+# clicks "Approve and deploy" in the Actions tab. The environment also scopes
+# secrets, so only jobs that passed the gate can read prod credentials
+# (like an IAM role only the prod stage can assume).
+#
+# Vercel builds the app itself on every push (no CI minutes). Production
+# builds are "staged" and serve nothing until the last step promotes them, so
+# the database is always migrated before the new app goes live.
+#
+# Off until the one-time bootstrap is done: set the repository variable
+# DEPLOY_ENABLED to true (see infra/README.md).
+name: Deploy
+
+on:
+  push:
+    branches: [staging, main]
+  workflow_dispatch: # re-run by hand from the Actions tab
+
+permissions:
+  contents: read
+
+# Never run two deploys of the same branch at once, and never cancel one
+# half-way (a cancelled migration is worse than a queued one).
+concurrency:
+  group: deploy-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  TF_TOKEN_app_terraform_io: ${{ secrets.TF_API_TOKEN }}
+  TF_IN_AUTOMATION: 'true'
+
+jobs:
+  staging:
+    if: github.ref_name == 'staging' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+      - name: Terraform apply (staging)
+        run: |
+          terraform -chdir=infra/envs/staging init -input=false
+          terraform -chdir=infra/envs/staging apply -input=false -auto-approve
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Migrate staging database
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: supabase db push --db-url "$SUPABASE_DB_URL"
+
+  production:
+    if: github.ref_name == 'main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: production # <- the approval gate
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+      - name: Terraform apply (shared, prod)
+        run: |
+          for ws in shared prod; do
+            echo "::group::$ws"
+            terraform -chdir=infra/envs/$ws init -input=false
+            terraform -chdir=infra/envs/$ws apply -input=false -auto-approve
+            echo "::endgroup::"
+          done
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Migrate prod database
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: supabase db push --db-url "$SUPABASE_DB_URL"
+      - name: Promote the Vercel production build
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: scripts/vercel-promote.sh

@@ -1,0 +1,25 @@
+# Supabase CLI config for the LOCAL dev stack only (`supabase start`).
+# Hosted staging and prod are created by Terraform (/infra); their schema
+# comes from /supabase/migrations via `supabase db push` in the Deploy workflow.
+# Keys left out here use the CLI's defaults.
+project_id = "elevate"
+
+[api]
+port = 54321
+schemas = ["public"]
+
+[db]
+port = 54322
+# Match the hosted projects (new Supabase projects run Postgres 17).
+major_version = 17
+
+[db.seed]
+enabled = false
+
+[studio]
+port = 54323
+
+[auth]
+# Vite's dev server.
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173"]

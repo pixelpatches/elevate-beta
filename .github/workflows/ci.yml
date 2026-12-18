@@ -1,0 +1,143 @@
+# CI: checks every pull request and every push to main/staging.
+#
+# CodePipeline terms: this file is one pipeline. `on:` is the source action
+# (the trigger). Each job is a CodeBuild action and its `steps:` are the
+# buildspec. Jobs run in parallel unless `needs:` orders them, like actions
+# sharing a run order in one stage.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, staging]
+
+# Least privilege for the GITHUB_TOKEN, like a narrow IAM role.
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels the older, now-stale run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Works out which parts of the repo changed, so untouched parts skip.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      api: ${{ steps.filter.outputs.api }}
+      web: ${{ steps.filter.outputs.web }}
+      db: ${{ steps.filter.outputs.db }}
+      infra: ${{ steps.filter.outputs.infra }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            api:
+              - 'api/**'
+              - '.github/workflows/ci.yml'
+            web:
+              - 'web/**'
+              - '.github/workflows/ci.yml'
+            db:
+              - 'supabase/**'
+              - '.github/workflows/ci.yml'
+            infra:
+              - 'infra/**'
+              - '.github/workflows/ci.yml'
+
+  api:
+    name: Go API
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: api/go.mod
+          cache-dependency-path: api/go.mod
+      - name: gofmt
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; echo "Run gofmt -w ."; exit 1; }
+      - run: go vet ./...
+      - run: go test -race ./...
+      - run: go build ./...
+
+  web:
+    name: Web app
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      # Every theme's text/background pairs must reach 4.5:1 (src/theme).
+      - run: npm run test:contrast
+      - run: npm run build
+
+  db:
+    name: Database migrations
+    needs: changes
+    if: needs.changes.outputs.db == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      # Starts a throwaway local Postgres and applies every migration in order.
+      - run: supabase db start
+      # pgTAP tests in supabase/tests: RLS on every table, money is bigint cents,
+      # one household can't read another's rows.
+      - run: supabase test db
+      - run: supabase db lint --level error
+
+  infra:
+    name: Terraform checks
+    needs: changes
+    if: needs.changes.outputs.infra == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive infra
+      # Offline checks only (no HCP login): syntax, types, references.
+      # The real `terraform plan` runs in terraform-plan.yml.
+      - name: terraform validate
+        run: |
+          for dir in infra/envs/*/; do
+            echo "::group::$dir"
+            terraform -chdir="$dir" init -backend=false -input=false
+            terraform -chdir="$dir" validate
+            echo "::endgroup::"
+          done
+
+  # One stable check name for branch rules to require, whatever was skipped.
+  ci-passed:
+    name: CI passed
+    needs: [changes, api, web, db, infra]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if any job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+      - run: echo "All checks passed or were skipped."
