@@ -2,6 +2,10 @@
 
 Newest first. One entry per change: **date, what changed, why, link to ADR.** Small changes (e.g. swapping a library) can be logged here without a full ADR.
 
+## 2026-12-18
+
+- **ADR 0006 text aligned with the public repo.** Why: the visibility section still read "private (chosen)" after the switch on 2026-12-14. No decision changed. ([0006](0006-ci.md))
+
 ## 2026-12-14
 
 - **Repo made public; environments (0007) and Terraform (0008) accepted.** Why: on GitHub Free, required reviewers, environment secrets and branch protection only work on public repos; the code holds no secrets. Also makes CI minutes unmetered. ([0006](0006-ci.md), [0007](0007-environments-and-promotion.md), [0008](0008-terraform.md))
