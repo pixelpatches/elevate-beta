@@ -13,8 +13,8 @@
  * src/theme/contrast.test.mjs checks each pair is at least 4.5:1 in every
  * theme (CI runs it). New themes must pass it.
  *
- * VALUES ARE PLACEHOLDERS from the 2026-12-18 color-roles proposal. Final
- * role names and palettes come from the color roles thread (Phase 1).
+ * Default theme: "Slate + spearmint", signed off by Valmé 2026-12-19.
+ * Rule: each color has one job. Nothing is red; late is neutral grey.
  */
 
 /* ---------------------------------------------------------------------------
@@ -26,38 +26,40 @@
   color-scheme: dark;
 
   /* shadcn/ui base roles */
-  --background: #0e1014;
-  --foreground: #eef0f4;
-  --card: #171a21;
-  --card-foreground: #eef0f4;
-  --popover: #171a21;
-  --popover-foreground: #eef0f4;
-  --primary: #f2f3f5; /* primary action: light ink with dark text */
-  --primary-foreground: #0e1014;
-  --secondary: #262a33;
-  --secondary-foreground: #eef0f4;
-  --muted: #1f232c; /* also the empty track behind bars and gauges */
-  --muted-foreground: #8b92a1;
-  --accent: #262a33;
-  --accent-foreground: #eef0f4;
-  --destructive: #fbbf77; /* Elevate never uses red; destructive = attention */
-  --destructive-foreground: #0e1014;
-  --border: #262a33;
-  --input: #262a33;
-  --ring: #3b9bff;
+  --background: #111318;
+  --foreground: #eff1f5;
+  --card: #1a1d24;
+  --card-foreground: #eff1f5;
+  --popover: #1a1d24;
+  --popover-foreground: #eff1f5;
+  --primary: #f3f4f7; /* primary action: light ink with dark text */
+  --primary-foreground: #111318;
+  --secondary: #2a2f39;
+  --secondary-foreground: #eff1f5;
+  --muted: #20242c; /* also the empty track behind bars and gauges */
+  --muted-foreground: #8e94a1;
+  --soft-foreground: #c9cdd5; /* secondary text, between foreground and muted */
+  --accent: #2a2f39;
+  --accent-foreground: #eff1f5;
+  --destructive: #ffc857; /* Elevate never uses red; destructive = attention */
+  --destructive-foreground: #111318;
+  --border: #2a2f39;
+  --input: #3f4552; /* input borders */
+  --ring: #f3f4f7;
 
   /* Elevate domain roles */
-  --progress: #6ee7b7; /* money made so far: bars, blocks, gauge arc, actual pace */
-  --progress-foreground: #0e1014;
-  --funded: #3b9bff; /* done / wins / success */
-  --funded-foreground: #0e1014;
-  --funded-tint: #102238; /* background of a funded card */
+  --progress: #5ed99e; /* money made so far: bars, blocks, gauge arc, actual pace */
+  --progress-foreground: #111318;
+  --funded: #6e7cff; /* done / wins / success */
+  --funded-foreground: #14162e;
+  --funded-tint: #272c47; /* background of a funded card */
+  --funded-soft: #afb7ff; /* funded-colored text on dark surfaces */
   --needed: #f0abfc; /* needed pace marker, ideal-today tick */
-  --needed-foreground: #0e1014;
-  --attention: #fbbf77; /* due soon, short, fields to fix (never red) */
-  --attention-foreground: #0e1014;
-  --info: #8b92a1; /* late, neutral notes */
-  --info-foreground: #0e1014;
+  --needed-foreground: #111318;
+  --attention: #ffc857; /* due <=2 days, "$X short", field warnings; text only (never red) */
+  --attention-foreground: #111318;
+  --info: #8e94a1; /* late, neutral notes */
+  --info-foreground: #111318;
 
   /* charts (shadcn convention) */
   --chart-1: var(--progress);
@@ -69,7 +71,7 @@
   --radius: 1rem;
 }
 
-/* Add more dark themes as one block each, e.g. (names and values come from the color roles thread)
+/* Add more dark themes as one block each, e.g.
  * [data-theme='tide'] { color-scheme: dark; --background: ...; ... }
  * Every variable above must be set; the contrast test checks the pairs. */
 
@@ -90,6 +92,7 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-soft-foreground: var(--soft-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
@@ -103,6 +106,7 @@
   --color-funded: var(--funded);
   --color-funded-foreground: var(--funded-foreground);
   --color-funded-tint: var(--funded-tint);
+  --color-funded-soft: var(--funded-soft);
   --color-needed: var(--needed);
   --color-needed-foreground: var(--needed-foreground);
   --color-attention: var(--attention);
