@@ -161,19 +161,19 @@ resource "github_repository_environment_deployment_policy" "branch" {
 }
 
 resource "github_actions_environment_secret" "database_url" {
-  repository      = var.github_repository
-  environment     = github_repository_environment.this.environment
-  secret_name     = "SUPABASE_DB_URL"
-  plaintext_value = local.database_url_session
+  repository  = var.github_repository
+  environment = github_repository_environment.this.environment
+  secret_name = "SUPABASE_DB_URL"
+  value       = local.database_url_session
 }
 
 resource "github_actions_environment_secret" "vercel_token" {
   count = var.vercel_api_token == "" ? 0 : 1
 
-  repository      = var.github_repository
-  environment     = github_repository_environment.this.environment
-  secret_name     = "VERCEL_TOKEN"
-  plaintext_value = var.vercel_api_token
+  repository  = var.github_repository
+  environment = github_repository_environment.this.environment
+  secret_name = "VERCEL_TOKEN"
+  value       = var.vercel_api_token
 }
 
 resource "github_actions_environment_variable" "project_ref" {
