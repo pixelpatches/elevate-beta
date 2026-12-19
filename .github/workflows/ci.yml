@@ -24,9 +24,6 @@ jobs:
   # Works out which parts of the repo changed, so untouched parts skip.
   changes:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: read
     outputs:
       api: ${{ steps.filter.outputs.api }}
       web: ${{ steps.filter.outputs.web }}
@@ -34,22 +31,41 @@ jobs:
       infra: ${{ steps.filter.outputs.infra }}
     steps:
       - uses: actions/checkout@v7
-      - uses: dorny/paths-filter@v3
-        id: filter
         with:
-          filters: |
-            api:
-              - 'api/**'
-              - '.github/workflows/ci.yml'
-            web:
-              - 'web/**'
-              - '.github/workflows/ci.yml'
-            db:
-              - 'supabase/**'
-              - '.github/workflows/ci.yml'
-            infra:
-              - 'infra/**'
-              - '.github/workflows/ci.yml'
+          fetch-depth: 0 # full history, so we can diff against the base
+      # Plain git instead of a paths-filter action: this repo uses SHA-256
+      # commit ids (64 characters), which some actions don't recognise yet.
+      - name: Detect changed areas
+        id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            base="$PR_BASE"; range="$PR_BASE...$PR_HEAD"
+          else
+            base="$PUSH_BEFORE"; range="$PUSH_BEFORE..$GITHUB_SHA"
+          fi
+          # New branch (before = all zeros) or unknown base: check everything.
+          if [ -z "$base" ] || [[ "$base" =~ ^0+$ ]] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            changed="EVERYTHING"
+          else
+            changed="$(git diff --name-only "$range")"
+          fi
+          echo "Changed files:"; echo "$changed"
+          area() { # area <output name> <path regex>
+            if [ "$changed" = "EVERYTHING" ] || grep -qE "$2|^\.github/workflows/ci\.yml$" <<<"$changed"; then
+              echo "$1=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "$1=false" >> "$GITHUB_OUTPUT"
+            fi
+          }
+          area api   '^api/'
+          area web   '^web/'
+          area db    '^supabase/'
+          area infra '^infra/'
 
   api:
     name: Go API
