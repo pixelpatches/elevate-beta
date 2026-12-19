@@ -56,7 +56,7 @@ jobs:
       - name: Migrate staging database
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-        run: supabase db push --db-url "$SUPABASE_DB_URL"
+        run: supabase db push --db-url "$SUPABASE_DB_URL" --yes # non-interactive: CI cannot answer the confirm prompt
 
   production:
     if: github.ref_name == 'main' && vars.DEPLOY_ENABLED == 'true'
@@ -81,7 +81,7 @@ jobs:
       - name: Migrate prod database
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-        run: supabase db push --db-url "$SUPABASE_DB_URL"
+        run: supabase db push --db-url "$SUPABASE_DB_URL" --yes # non-interactive: CI cannot answer the confirm prompt
       - name: Promote the Vercel production build
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
