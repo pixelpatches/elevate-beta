@@ -1,0 +1,80 @@
+package httpapi
+
+import (
+	"bufio"
+	"os"
+	"regexp"
+	"strings"
+	"testing"
+)
+
+// routes is every route NewServer registers. Keep it in step with
+// server.go: TestRoutesMatchOpenAPI fails when either side drifts.
+var routes = []string{
+	"GET /api/health",
+	"GET /api/household", "POST /api/household", "PATCH /api/household",
+	"GET /api/home",
+	"GET /api/accounts", "POST /api/accounts", "PATCH /api/accounts/{id}",
+	"GET /api/income-sources", "POST /api/income-sources",
+	"POST /api/bills/preview", "POST /api/bills",
+	"GET /api/targets/{id}", "PATCH /api/targets/{id}",
+	"POST /api/entries/add", "POST /api/entries/deduct", "POST /api/entries/{id}/undo",
+}
+
+// specRoutes reads "METHOD /path" pairs from the paths section of
+// openapi.yaml with a tiny indentation-based scan (no YAML dependency).
+func specRoutes(t *testing.T) map[string]bool {
+	f, err := os.Open("../../openapi.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	pathRe := regexp.MustCompile(`^  (/api/\S*):\s*$`)
+	methodRe := regexp.MustCompile(`^    (get|post|put|patch|delete):\s*$`)
+	out := map[string]bool{}
+	inPaths, current := false, ""
+	sc := bufio.NewScanner(f)
+	for sc.Scan() {
+		line := sc.Text()
+		if !strings.HasPrefix(line, " ") && line != "" {
+			inPaths = line == "paths:"
+			continue
+		}
+		if !inPaths {
+			continue
+		}
+		if m := pathRe.FindStringSubmatch(line); m != nil {
+			current = m[1]
+		} else if m := methodRe.FindStringSubmatch(line); m != nil && current != "" {
+			out[strings.ToUpper(m[1])+" "+current] = true
+		}
+	}
+	return out
+}
+
+func TestRoutesMatchOpenAPI(t *testing.T) {
+	spec := specRoutes(t)
+	for _, r := range routes {
+		if !spec[r] {
+			t.Errorf("%s is served but missing from openapi.yaml", r)
+		}
+		delete(spec, r)
+	}
+	for r := range spec {
+		t.Errorf("%s is in openapi.yaml but not in the routes list", r)
+	}
+}
+
+// TestRoutesAreServed checks each listed route is registered: an
+// unregistered pattern would 404 (or 405), a registered one reaches auth.
+func TestRoutesAreServed(t *testing.T) {
+	h := NewServer(Config{})
+	for _, r := range routes {
+		method, path, _ := strings.Cut(r, " ")
+		path = strings.ReplaceAll(path, "{id}", "00000000-0000-0000-0000-000000000000")
+		rec := serve(h, method, path)
+		if rec.Code == 404 || rec.Code == 405 {
+			t.Errorf("%s: status %d, route not registered", r, rec.Code)
+		}
+	}
+}

@@ -1,0 +1,259 @@
+package httpapi
+
+import (
+	"bytes"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"time"
+
+	"github.com/golang-jwt/jwt/v5"
+
+	"github.com/pixelpatches/elevate-beta/api/internal/auth"
+	"github.com/pixelpatches/elevate-beta/api/internal/money"
+	"github.com/pixelpatches/elevate-beta/api/internal/store/storetest"
+)
+
+const (
+	testSupabase = "http://supabase.test"
+	testSecret   = "test-secret-that-is-at-least-32-characters"
+)
+
+// client is one signed-in phone talking to the API.
+type client struct {
+	t     *testing.T
+	h     http.Handler
+	token string
+}
+
+func newUserID(t *testing.T) string {
+	b := make([]byte, 16)
+	if _, err := rand.Read(b); err != nil {
+		t.Fatal(err)
+	}
+	b[6] = (b[6] & 0x0f) | 0x40
+	b[8] = (b[8] & 0x3f) | 0x80
+	h := hex.EncodeToString(b)
+	return h[:8] + "-" + h[8:12] + "-" + h[12:16] + "-" + h[16:20] + "-" + h[20:]
+}
+
+func (c client) do(method, path string, body any, wantStatus int, out any) {
+	c.t.Helper()
+	var buf bytes.Buffer
+	if body != nil {
+		if err := json.NewEncoder(&buf).Encode(body); err != nil {
+			c.t.Fatal(err)
+		}
+	}
+	req := httptest.NewRequest(method, path, &buf)
+	if c.token != "" {
+		req.Header.Set("Authorization", "Bearer "+c.token)
+	}
+	rec := httptest.NewRecorder()
+	c.h.ServeHTTP(rec, req)
+	if rec.Code != wantStatus {
+		c.t.Fatalf("%s %s: status %d, want %d; body %s", method, path, rec.Code, wantStatus, rec.Body)
+	}
+	if out != nil {
+		if err := json.Unmarshal(rec.Body.Bytes(), out); err != nil {
+			c.t.Fatalf("%s %s: decode %s: %v", method, path, rec.Body, err)
+		}
+	}
+}
+
+func signIn(t *testing.T, h http.Handler, s interface{ EnsureUser(string) error }) client {
+	t.Helper()
+	id := newUserID(t)
+	if err := s.EnsureUser(id); err != nil {
+		t.Fatal(err)
+	}
+	tok, err := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+		"sub": id, "aud": "authenticated", "iss": testSupabase + "/auth/v1",
+		"exp": time.Now().Add(time.Hour).Unix(),
+	}).SignedString([]byte(testSecret))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return client{t: t, h: h, token: tok}
+}
+
+type errBody struct {
+	Error struct {
+		Code    string `json:"code"`
+		Message string `json:"message"`
+	} `json:"error"`
+}
+
+// TestMoneyFlow walks the first-run setup and the money flows end to end
+// against a real Postgres, on Sunday Dec 6 2026 in New York.
+func TestMoneyFlow(t *testing.T) {
+	db := storetest.Open(t, "httpapi")
+	v, err := auth.NewVerifier(auth.Config{SupabaseURL: testSupabase, HMACSecret: testSecret})
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, time.December, 6, 15, 0, 0, 0, time.UTC)
+	h := NewServer(Config{Store: db, Auth: v, Now: func() time.Time { return now }})
+	users := storetest.Users{Store: db}
+	a := signIn(t, h, users)
+
+	// No token, no entry.
+	client{t: t, h: h}.do("GET", "/api/home", nil, http.StatusUnauthorized, nil)
+
+	// First run: no household yet.
+	var e errBody
+	a.do("GET", "/api/household", nil, http.StatusNotFound, &e)
+	if e.Error.Code != "no_household" {
+		t.Fatalf("code %q", e.Error.Code)
+	}
+	a.do("POST", "/api/household", map[string]string{"name": "Home", "time_zone": "Mars/Base"}, http.StatusUnprocessableEntity, nil)
+	a.do("POST", "/api/household", map[string]string{"name": "Home", "time_zone": "America/New_York"}, http.StatusCreated, nil)
+	a.do("POST", "/api/household", map[string]string{"name": "Again", "time_zone": "America/New_York"}, http.StatusConflict, nil)
+
+	var acct struct{ ID string }
+	a.do("POST", "/api/accounts", map[string]string{"name": "Checking A"}, http.StatusCreated, &acct)
+	a.do("POST", "/api/accounts", map[string]string{"name": "checking a"}, http.StatusConflict, nil)
+
+	// Split preview: $1,000 due Sat Dec 26 -> three Saturday slices, with
+	// $400 already set aside filling slice 1 and rolling into slice 2.
+	rent := map[string]any{
+		"account_id": acct.ID, "name": "Rent", "amount_cents": 100000, "due_on": "2026-12-26",
+		"repeats": map[string]any{"unit": "month", "every": 1}, "starting_cents": 40000,
+	}
+	var preview BillPreview
+	a.do("POST", "/api/bills/preview", rent, http.StatusOK, &preview)
+	if !preview.Split || len(preview.Slices) != 3 || preview.Slices[0].DueOn.String() != "2026-12-12" ||
+		preview.Slices[2].Goal != 33334 || preview.Slices[1].Credited != 6667 {
+		t.Fatalf("preview = %+v", preview)
+	}
+	a.do("POST", "/api/bills/preview", map[string]any{"amount_cents": 50000, "due_on": "2026-12-09"}, http.StatusOK, &preview)
+	if !preview.ShortRunway || preview.Split {
+		t.Fatalf("short runway preview = %+v", preview)
+	}
+	a.do("POST", "/api/bills/preview", map[string]any{"amount_cents": 50000}, http.StatusUnprocessableEntity, &e)
+	if e.Error.Message != "due date is required" {
+		t.Fatalf("message %q", e.Error.Message)
+	}
+
+	var bill struct {
+		BillID          string   `json:"bill_id"`
+		TargetIDs       []string `json:"target_ids"`
+		StartingEntryID string   `json:"starting_entry_id"`
+	}
+	a.do("POST", "/api/bills", rent, http.StatusCreated, &bill)
+	if len(bill.TargetIDs) != 3 || bill.StartingEntryID == "" {
+		t.Fatalf("bill = %+v", bill)
+	}
+	var phone struct {
+		TargetIDs []string `json:"target_ids"`
+	}
+	a.do("POST", "/api/bills", map[string]any{
+		"account_id": acct.ID, "name": "T-Mobile", "amount_cents": 9000, "due_on": "2026-12-08",
+	}, http.StatusCreated, &phone)
+	if len(phone.TargetIDs) != 1 {
+		t.Fatalf("phone = %+v", phone)
+	}
+	tmo, slice2 := phone.TargetIDs[0], bill.TargetIDs[1]
+
+	var src struct{ ID string }
+	a.do("POST", "/api/income-sources", map[string]string{"name": "Paycheck"}, http.StatusCreated, &src)
+
+	// Add funds: every dollar must land on a target.
+	add := map[string]any{
+		"amount_cents": 12000, "income_source_id": src.ID, "note": "Friday pay",
+		"allocations": []map[string]any{{"target_id": slice2, "amount_cents": 10000}, {"target_id": tmo, "amount_cents": 2000}},
+	}
+	a.do("POST", "/api/entries/add", map[string]any{
+		"amount_cents": 12000, "allocations": []map[string]any{{"target_id": tmo, "amount_cents": 2000}},
+	}, http.StatusUnprocessableEntity, nil)
+	a.do("POST", "/api/entries/add", map[string]any{
+		"amount_cents": 100, "allocations": []map[string]any{{"target_id": newUserID(t), "amount_cents": 100}},
+	}, http.StatusUnprocessableEntity, nil)
+	a.do("POST", "/api/entries/add", map[string]any{
+		"amount_cents": 100, "allocations": []map[string]any{{"target_id": "not-a-uuid", "amount_cents": 100}},
+	}, http.StatusUnprocessableEntity, nil)
+	var added struct{ ID string }
+	a.do("POST", "/api/entries/add", add, http.StatusCreated, &added)
+
+	var home money.Home
+	a.do("GET", "/api/home", nil, http.StatusOK, &home)
+	if home.Today.String() != "2026-12-06" || home.Week.StartsOn.String() != "2026-12-06" {
+		t.Fatalf("today %s week %s", home.Today, home.Week.StartsOn)
+	}
+	if len(home.ComingUp) != 2 || home.ComingUp[0].Name != "T-Mobile" || home.ComingUp[1].Status != money.SliceFunded {
+		t.Fatalf("coming up = %+v", home.ComingUp)
+	}
+	if len(home.Shelf) != 1 || home.Shelf[0].TargetID != slice2 || home.Shelf[0].Credited != 16667 {
+		t.Fatalf("shelf = %+v", home.Shelf)
+	}
+	if home.Week.Needed != 9000+33333 || home.Week.Made != 2000+33333 {
+		t.Fatalf("week = %+v", home.Week)
+	}
+	// Starting amount counts toward actual pace: $520 saved today.
+	if home.Pace.ActualPerDay != 52000 || home.Pace.Days != 1 {
+		t.Fatalf("pace = %+v", home.Pace)
+	}
+
+	// Deduct: can't take more than a target holds.
+	a.do("POST", "/api/entries/deduct", map[string]any{
+		"amount_cents": 2001, "allocations": []map[string]any{{"target_id": tmo, "amount_cents": 2001}},
+	}, http.StatusUnprocessableEntity, &e)
+	if e.Error.Message != "can't deduct $20.01 from a target holding $20.00" {
+		t.Fatalf("message %q", e.Error.Message)
+	}
+	var deducted struct{ ID string }
+	a.do("POST", "/api/entries/deduct", map[string]any{
+		"amount_cents": 5000, "note": "vet visit",
+		"allocations": []map[string]any{{"target_id": slice2, "amount_cents": 5000}},
+	}, http.StatusCreated, &deducted)
+
+	// Undo the add now would leave slice 2 below $0, so it is refused
+	// until the deduct is undone first.
+	a.do("POST", "/api/entries/"+added.ID+"/undo", nil, http.StatusConflict, nil)
+	a.do("POST", "/api/entries/"+deducted.ID+"/undo", nil, http.StatusNoContent, nil)
+	a.do("POST", "/api/entries/"+deducted.ID+"/undo", nil, http.StatusConflict, nil)
+	a.do("POST", "/api/entries/"+added.ID+"/undo", nil, http.StatusNoContent, nil)
+
+	var details TargetDetails
+	a.do("GET", "/api/targets/"+slice2, nil, http.StatusOK, &details)
+	if details.Slice.Number != 2 || details.Slice.Credited != 6667 || details.Plan.Funded != 40000 ||
+		len(details.Plan.Slices) != 3 || details.Plan.Pace.NeededPerDay != 2858 { // $600 over 21 days
+		t.Fatalf("details = %+v", details)
+	}
+
+	a.do("PATCH", "/api/targets/"+slice2, map[string]bool{"user_priority": true}, http.StatusNoContent, nil)
+	a.do("GET", "/api/home", nil, http.StatusOK, &home)
+	if len(home.ComingUp) != 3 || home.ComingUp[2].Priority != money.PriorityFlagged || len(home.Shelf) != 0 {
+		t.Fatalf("flagged home = %+v / shelf %+v", home.ComingUp, home.Shelf)
+	}
+
+	var accounts []struct {
+		Name         string
+		BalanceCents int64 `json:"balance_cents"`
+		TargetCount  int   `json:"target_count"`
+	}
+	a.do("GET", "/api/accounts", nil, http.StatusOK, &accounts)
+	if len(accounts) != 1 || accounts[0].BalanceCents != 40000 || accounts[0].TargetCount != 4 {
+		t.Fatalf("accounts = %+v", accounts)
+	}
+
+	// Another household can't see or touch these targets.
+	b := signIn(t, h, users)
+	b.do("GET", "/api/home", nil, http.StatusNotFound, nil)
+	b.do("POST", "/api/household", map[string]string{"name": "Other", "time_zone": "UTC"}, http.StatusCreated, nil)
+	b.do("GET", "/api/targets/"+slice2, nil, http.StatusNotFound, nil)
+	b.do("POST", "/api/entries/add", map[string]any{
+		"amount_cents": 100, "allocations": []map[string]any{{"target_id": tmo, "amount_cents": 100}},
+	}, http.StatusUnprocessableEntity, nil)
+	b.do("POST", "/api/entries/"+bill.StartingEntryID+"/undo", nil, http.StatusNotFound, nil)
+
+	// Household settings: time zone is household-wide.
+	a.do("PATCH", "/api/household", map[string]string{"time_zone": "Pacific/Auckland"}, http.StatusOK, nil)
+	a.do("GET", "/api/home", nil, http.StatusOK, &home)
+	if home.Today.String() != "2026-12-07" {
+		t.Fatalf("Auckland today = %s", home.Today)
+	}
+}

@@ -32,7 +32,21 @@ cd web && npm install && npm run dev
 # Local database (needs Docker): Postgres + Auth + Studio, migrations applied
 supabase start
 supabase test db                     # RLS and money-type tests
+
+# API against the local stack (keys from `supabase status`)
+cd api && DATABASE_URL=postgres://postgres:postgres@127.0.0.1:54322/postgres \
+  SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_JWT_SECRET=<jwt secret> go run ./cmd/api
+
+# API tests; database tests run when TEST_DATABASE_URL points at any Postgres
+cd api && TEST_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:54322/postgres go test ./...
+
+# After changing a query in api/internal/store/queries or a migration
+cd api && sqlc generate
 ```
+
+The money rules (splitting, catch-up, surplus, pace, Home) are written up in
+[docs/money-rules.md](docs/money-rules.md); the routes are in
+[api/openapi.yaml](api/openapi.yaml).
 
 ## Ground rules
 

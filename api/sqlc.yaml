@@ -1,0 +1,40 @@
+# sqlc turns the SQL in internal/store/queries into typed Go (ADR 0003).
+# Regenerate after changing a query or a migration:  sqlc generate
+# CI fails if the generated code is out of date (sqlc diff).
+version: "2"
+sql:
+  - engine: postgresql
+    schema:
+      - internal/store/supabase_stub.sql
+      - ../supabase/migrations
+    queries: internal/store/queries
+    gen:
+      go:
+        package: sqlcdb
+        out: internal/store/sqlcdb
+        sql_package: pgx/v5
+        emit_json_tags: false
+        emit_empty_slices: true
+        overrides:
+          - db_type: uuid
+            go_type: string
+          - db_type: uuid
+            nullable: true
+            go_type:
+              type: string
+              pointer: true
+          - db_type: date
+            go_type: github.com/pixelpatches/elevate-beta/api/internal/money.Date
+          - db_type: date
+            nullable: true
+            go_type:
+              import: github.com/pixelpatches/elevate-beta/api/internal/money
+              type: Date
+              pointer: true
+          - db_type: text
+            nullable: true
+            go_type:
+              type: string
+              pointer: true
+          - column: "*.*_cents"
+            go_type: github.com/pixelpatches/elevate-beta/api/internal/money.Cents
