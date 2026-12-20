@@ -110,8 +110,11 @@ type Household struct {
 	SplitThreshold money.Cents  `json:"split_threshold_cents"`
 	// FirstWinSeen: the full-screen first win was already shown on some
 	// phone, so it never shows again (D113).
-	FirstWinSeen bool           `json:"first_win_seen"`
-	Location     *time.Location `json:"-"`
+	FirstWinSeen bool `json:"first_win_seen"`
+	// SetupDone: someone finished Setup ("Take me Home", D114). Until then
+	// the app sends you back to Setup.
+	SetupDone bool           `json:"setup_done"`
+	Location  *time.Location `json:"-"`
 }
 
 // Today is the household's current calendar day in its time zone.
@@ -125,7 +128,7 @@ func toHousehold(r sqlcdb.Household) Household {
 	return Household{
 		ID: r.ID, Name: r.Name, TimeZone: r.TimeZone,
 		WeekStartsOn: time.Weekday(r.WeekStartsOn), SplitThreshold: r.SplitThresholdCents,
-		FirstWinSeen: r.FirstWinSeenAt.Valid, Location: loc,
+		FirstWinSeen: r.FirstWinSeenAt.Valid, SetupDone: r.SetupDoneAt.Valid, Location: loc,
 	}
 }
 
@@ -183,12 +186,17 @@ func (s *Store) CreateHousehold(ctx context.Context, userID, name, tz string) (H
 	return out, err
 }
 
-// UpdateHousehold changes the name and/or time zone (household-wide).
+// MarkSetupDone records that Setup was finished (D114).
+func (s *Store) MarkSetupDone(ctx context.Context, id string) error {
+	return s.q().MarkSetupDone(ctx, id)
+}
+
 // MarkFirstWinSeen records that the first win was shown (D113).
 func (s *Store) MarkFirstWinSeen(ctx context.Context, id string) error {
 	return s.q().MarkFirstWinSeen(ctx, id)
 }
 
+// UpdateHousehold changes the name and/or time zone (household-wide).
 func (s *Store) UpdateHousehold(ctx context.Context, id string, name, tz *string) (Household, error) {
 	if tz != nil {
 		if err := ValidateTimeZone(*tz); err != nil {

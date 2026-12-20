@@ -5,8 +5,8 @@
 //   /reset-sent     after asking for a reset link (?email=)
 //   /reset-expired  a reset link that was used or ran out
 //   /new-password   from a reset link (Supabase signs the link in first)
-//   /setup          signed in, setup not done (no household, or no account yet: D107)
-//   /               Home: signed in, household with at least one account
+//   /setup          signed in, setup not finished yet (D114); ?step= keeps your place
+//   /               Home: signed in, setup finished
 //   /add-funds      Add funds flow (same rule as Home)
 //   /deduct         Deduct flow (same rule as Home)
 
@@ -72,18 +72,30 @@ const newPasswordRoute = createRoute({
   component: NewPasswordScreen,
 })
 
-/** Setup counts as done once the household has an account (D107). */
+/**
+ * Setup is done once someone taps "Take me Home" (D114). Until then every
+ * screen sends you back to Setup, at the step you left.
+ */
 async function setupDone(queryClient: QueryClient) {
-  if (!(await queryClient.ensureQueryData(householdQuery))) return false
-  return (await queryClient.ensureQueryData(accountsQuery)).length > 0
+  const household = await queryClient.ensureQueryData(householdQuery)
+  return Boolean(household?.setup_done)
 }
+
+const setupSteps = ['welcome', 'account', 'accounts', 'name', 'due', 'which', 'preview', 'targets'] as const
+export type SetupStep = (typeof setupSteps)[number]
 
 const setupRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/setup',
+  // The step lives in the URL (?step=due), so the phone's back and forward
+  // gestures move between Setup's steps instead of leaving Setup.
+  validateSearch: (search: Record<string, unknown>): { step?: SetupStep } =>
+    setupSteps.includes(search.step as SetupStep) ? { step: search.step as SetupStep } : {},
   beforeLoad: async ({ context }) => {
     await requireSession()
     if (await setupDone(context.queryClient)) throw redirect({ to: '/', replace: true })
+    // Loaded before Setup shows, so it can open at the step you left.
+    if (context.queryClient.getQueryData(householdQuery.queryKey)) await context.queryClient.ensureQueryData(accountsQuery)
   },
   component: SetupScreen,
 })

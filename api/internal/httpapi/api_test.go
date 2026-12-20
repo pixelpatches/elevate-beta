@@ -127,6 +127,18 @@ func TestMoneyFlow(t *testing.T) {
 	if !hh.FirstWinSeen {
 		t.Fatal("first win not remembered")
 	}
+	var setup struct {
+		SetupDone bool `json:"setup_done"`
+	}
+	a.do("GET", "/api/household", nil, http.StatusOK, &setup)
+	if setup.SetupDone {
+		t.Fatal("setup done before Take me Home")
+	}
+	a.do("POST", "/api/household/setup-done", nil, http.StatusNoContent, nil)
+	a.do("GET", "/api/household", nil, http.StatusOK, &setup)
+	if !setup.SetupDone {
+		t.Fatal("setup done not remembered")
+	}
 
 	var acct struct{ ID string }
 	a.do("POST", "/api/accounts", map[string]string{"name": "Checking A"}, http.StatusCreated, &acct)

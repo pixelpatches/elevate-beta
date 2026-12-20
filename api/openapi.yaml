@@ -72,6 +72,11 @@ paths:
       summary: Record that the full-screen first win was shown (it shows once per household)
       responses:
         "204": { description: Saved }
+  /api/household/setup-done:
+    post:
+      summary: Record that Setup was finished (Take me Home)
+      responses:
+        "204": { description: Saved }
   /api/home:
     get:
       summary: Everything the Home screen shows
@@ -355,6 +360,7 @@ components:
         week_starts_on: { type: integer, description: 0 = Sunday }
         split_threshold_cents: { type: integer }
         first_win_seen: { type: boolean, description: the full-screen first win was already shown on some phone }
+        setup_done: { type: boolean, description: "Setup was finished (Take me Home); until then the app returns to Setup (D114)" }
     Account:
       type: object
       properties:

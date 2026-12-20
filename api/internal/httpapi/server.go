@@ -62,6 +62,7 @@ func NewServer(cfg Config) http.Handler {
 	// Signed in with a household.
 	mux.Handle("PATCH /api/household", s.household(s.updateHousehold))
 	mux.Handle("POST /api/household/first-win-seen", s.household(s.firstWinSeen))
+	mux.Handle("POST /api/household/setup-done", s.household(s.setupDone))
 	mux.Handle("GET /api/home", s.household(s.home))
 	mux.Handle("GET /api/accounts", s.household(s.listAccounts))
 	mux.Handle("POST /api/accounts", s.household(s.createAccount))
@@ -175,6 +176,15 @@ func (s *server) updateHousehold(w http.ResponseWriter, r *http.Request, _ strin
 // other phone never shows it again (D113).
 func (s *server) firstWinSeen(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
 	if err := s.db.MarkFirstWinSeen(r.Context(), hh.ID); err != nil {
+		s.fail(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// setupDone records that Setup was finished ("Take me Home", D114).
+func (s *server) setupDone(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
+	if err := s.db.MarkSetupDone(r.Context(), hh.ID); err != nil {
 		s.fail(w, err)
 		return
 	}
