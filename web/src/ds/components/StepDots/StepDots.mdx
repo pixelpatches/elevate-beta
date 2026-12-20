@@ -1,0 +1,46 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './StepDots.stories'
+
+<Meta of={Stories} />
+
+# StepDots
+
+**Status: beta** · Where you are in a paged form.
+
+<Canvas of={Stories.FirstStep} />
+
+<Canvas of={Stories.LastStep} />
+
+## Use when
+
+- At the top of every PagedForm step.
+
+## Don't use when
+
+- Progress toward money goals: use progress bars and blocks.
+
+## Anatomy
+
+1 Dots (the current one is long) · 2 “Step n of N”.
+
+## States
+
+- Each step from 1 to N
+
+## Accessibility
+
+- Dots are decorative; the “Step n of N” text carries the meaning.
+
+## Code
+
+```tsx
+import { StepDots } from '@/ds'
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+PagedForm

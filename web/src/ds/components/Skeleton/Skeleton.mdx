@@ -1,0 +1,51 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './Skeleton.stories'
+
+<Meta of={Stories} />
+
+# Skeleton
+
+**Status: beta** · Grey bones that stand in for loading content, shaped like the real layout.
+
+<Canvas of={Stories.Line} />
+
+<Canvas of={Stories.TargetCard} />
+
+<Canvas of={Stories.ShelfRows} />
+
+## Use when
+
+- Content that takes longer than ~300ms to arrive (use `useDelayedFlag`).
+
+## Don't use when
+
+- Actions in progress: use Button `pending`.
+- Whole-screen spinners: never.
+
+## Anatomy
+
+Compose `line`, `pill`, `circle` and `block` bones inside the real frames (cards, rows). Text that’s already known (dates, headings) shows for real.
+
+## States
+
+- Shimmer: a slow, faint sweep (1.6s)
+- Reduce Motion: plain grey, no sweep
+
+## Accessibility
+
+- Bones are `aria-hidden`; `SkeletonGroup` announces its `label` once (“Loading your week”).
+- `aria-busy` on the group.
+
+## Code
+
+```tsx
+import { Skeleton } from '@/ds'
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+InlineMessage (when loading fails)

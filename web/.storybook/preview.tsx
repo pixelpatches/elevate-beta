@@ -17,7 +17,6 @@ const preview: Preview = {
     docs: { codePanel: true, theme: elevateTheme },
   },
   initialGlobals: { backgrounds: { disable: true } },
-  tags: ['autodocs'],
 }
 
 export default preview

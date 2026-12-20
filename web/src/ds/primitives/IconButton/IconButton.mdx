@@ -1,0 +1,51 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './IconButton.stories'
+
+<Meta of={Stories} />
+
+# IconButton
+
+**Status: beta** · A round, icon-only button with a required label.
+
+<Canvas of={Stories.Default} />
+
+<Canvas of={Stories.Back} />
+
+<Canvas of={Stories.MenuInBottomBar} />
+
+## Use when
+
+- Back, Close and Menu: actions everyone recognizes from the icon alone.
+
+## Don't use when
+
+- Anything that needs words to be understood: use Button with an icon.
+
+## Anatomy
+
+1 Round fill (secondary) or outline · 2 Icon (20px).
+
+## States
+
+- Rest
+- Pending (spinner)
+- Unavailable (dimmed, `aria-disabled`), e.g. Back while money saves
+
+## Accessibility
+
+- 44px (48px in the bottom bar).
+- `label` is required and becomes `aria-label`.
+
+## Code
+
+```tsx
+import { IconButton } from '@/ds'
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+Button, PagedForm

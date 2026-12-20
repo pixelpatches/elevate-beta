@@ -1,0 +1,46 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './Icon.stories'
+
+<Meta of={Stories} />
+
+# Icon
+
+**Status: beta** · Line icons in the text color.
+
+<Canvas of={Stories.Default} />
+
+<Canvas of={Stories.AllIcons} />
+
+## Use when
+
+- Next to words, or inside an IconButton.
+
+## Don't use when
+
+- As the only signal of meaning: always pair an icon with words or a label.
+
+## Anatomy
+
+24px grid, round caps and joins, `currentColor` stroke.
+
+## States
+
+- Sizes 16, 18, 20, 24, 32
+
+## Accessibility
+
+- Always `aria-hidden`; the control around it has the name.
+
+## Code
+
+```tsx
+import { Icon } from '@/ds'
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+IconButton, InlineMessage

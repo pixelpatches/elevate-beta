@@ -1,0 +1,62 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useState } from 'react'
+import { fn } from 'storybook/test'
+import { Button } from './Button'
+
+const meta = {
+  title: 'Primitives/Button',
+  component: Button,
+  tags: ['beta'],
+  args: { children: 'Add $420', onClick: fn() },
+  argTypes: { icon: { control: 'select', options: [undefined, 'plus', 'minus', 'check', 'refresh'] } },
+} satisfies Meta<typeof Button>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+export const Primary: Story = {}
+
+export const Secondary: Story = { args: { variant: 'secondary', children: 'Back' } }
+
+export const Text: Story = { args: { variant: 'text', children: 'Skip for now' } }
+
+export const WithIcon: Story = { args: { icon: 'plus', children: 'Add a target' } }
+
+export const Small: Story = { args: { size: 'sm', variant: 'secondary', icon: 'refresh', children: 'Try again' } }
+
+/** The button you tapped does the waiting: spinner + a verb in progress. */
+export const Pending: Story = { args: { pending: true, pendingLabel: 'Adding $420…' } }
+
+/** Not ready yet: the reason sits inside the dimmed button and it stays focusable. */
+export const Blocked: Story = { args: { blockedReason: '$234 left to allocate' } }
+
+/** Success: the label becomes a check, then the screen moves on. */
+export const Done: Story = { args: { done: true } }
+
+export const FullWidth: Story = {
+  args: { fullWidth: true },
+  decorators: [(Story) => <div className="w-80">{Story()}</div>],
+}
+
+/** Click it: pending while the "request" runs, then done. */
+export const SaveSequence: Story = {
+  render: function Render(args) {
+    const [state, setState] = useState<'rest' | 'pending' | 'done'>('rest')
+    return (
+      <div className="w-80">
+        <Button
+          {...args}
+          fullWidth
+          pending={state === 'pending'}
+          done={state === 'done'}
+          pendingLabel="Adding $420…"
+          onClick={() => {
+            setState('pending')
+            setTimeout(() => setState('done'), 1200)
+            setTimeout(() => setState('rest'), 2600)
+          }}
+        />
+      </div>
+    )
+  },
+}
