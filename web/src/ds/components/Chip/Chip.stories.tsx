@@ -37,3 +37,7 @@ export const SavedSources: Story = {
 // a long name, like "Birthday money from Grandma". Copy the shape of
 // WithPrefix above: export const LongLabel: Story = { args: { ... } }
 // Then check it in Storybook: does the chip still look right?
+
+export const LongLabel: Story = {
+  args: { prefix: undefined, children: 'Birthday money from Grandma' },
+}
