@@ -1,0 +1,47 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './Card.stories'
+
+<Meta of={Stories} />
+
+# Card
+
+**Status: beta** · A plain surface that groups related content.
+
+<Canvas of={Stories.Raised} />
+
+## Use when
+
+- Grouping a preview or summary (Setup’s preview card).
+
+## Don't use when
+
+- Anything tappable: ActionRow or Button.
+- Help text: NoteCard. Status: InlineMessage.
+
+## Anatomy
+
+Border, 16px padding, 16px between children. Raised = card fill, 20px corners. Sunken = page fill, 16px corners (inside a sheet or card).
+
+## States
+
+Raised · sunken.
+
+## Accessibility
+
+Just a box. Add a heading inside if the group needs a name.
+
+## Code
+
+```tsx
+import { Card } from '@/ds'
+
+<Card>…</Card>
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+NoteCard, InlineMessage

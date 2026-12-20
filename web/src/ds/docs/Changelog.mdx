@@ -16,6 +16,28 @@ Newest first. Dates are when the change merged into `staging`.
   `text-amount-sign-sm` / `text-amount-sm` (36/44px);
   utilities `bg-stripes-adding` and `h-bar-sm` (the 6px bar stroke).
 
+## 2026-12-20 (setup pieces)
+
+- **New, beta**: DatePicker, RadioCardGroup, ListRow, DashedButton,
+  IntroList, SliceTimeline, ActionRow, Card and MetaLine. Built from the
+  signed-off Phase 3 Setup boards (decision D103).
+- **Changed**: PagedForm's `step`, `total` and `onClose` are now optional
+  (Setup can't be left, and its lists have no steps), and it gains
+  `description`. Icon gains `wallet`, `target`, `sparkle`, `pencil`.
+- **New utility**: `animation-delay-<ms>` for lists that rise in one row
+  after another.
+- Lesson 4 of Working with Storybook: keyboard tests.
+
+## 2026-12-20 (sign-in pieces)
+
+- **New, beta**: TextField, PasswordField (Show/Hide, password rules),
+  PageHeading, IconTile, NoteCard, Logo, and the Screen pattern for
+  standalone pages. Built from the signed-off Phase 3 sign-in boards
+  (decision D103).
+- **Changed**: IconButton gains a `ghost` variant (inside a field). Icon
+  gains `eye`, `eyeOff`, `mail`, `lock`.
+- Lesson 3 of Working with Storybook: interaction tests.
+
 ## 2026-12-20 (chip fix)
 
 - **Fixed**: Chip with a long label. It now wraps onto a second line,

@@ -45,3 +45,12 @@ order by lower(name);
 insert into income_sources (household_id, name)
 values ($1, $2)
 returning id, name;
+
+-- name: LastAddAmount :one
+-- The newest live add entry's amount, for the "Last added" chip. Starting
+-- amounts saved at setup don't count as something that came in.
+select amount_cents from entries
+where household_id = $1 and kind = 'add' and voided_at is null
+  and note is distinct from 'Starting amount'
+order by occurred_at desc, created_at desc
+limit 1;
