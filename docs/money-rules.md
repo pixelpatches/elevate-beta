@@ -70,6 +70,10 @@ first.
   mark assumes each one is saved evenly from Sunday to its due day.
   `to_todays_mark_cents` is positive for "$X to today's mark" and negative
   for "$X past today's mark". Flagged targets due later are not in the gauge.
+  The "Whole bill" bar has `bill.dollars` (total up, credited down). `remaining_cents` is "$X to go this week". `standing` is `on_pace` within
+  $5 of today's mark either way, otherwise `ahead` or `behind` (D112).
+- **Wins**: a card's `logged` is true once money was logged to that target
+  after Setup. A target funded only by a starting amount never celebrates.
 - **Quiet week**: nothing due this week, so `next_up` holds the soonest shelf
   target for the runway view. **All funded**: `all_funded` is true and
   `next_week` lists next week's open slices to offer first.

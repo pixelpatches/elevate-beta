@@ -214,6 +214,11 @@ func TestMoneyFlow(t *testing.T) {
 	if len(home.ComingUp) != 2 || home.ComingUp[0].Name != "T-Mobile" || home.ComingUp[1].Status != money.SliceFunded {
 		t.Fatalf("coming up = %+v", home.ComingUp)
 	}
+	// Slice 1 was covered by the starting amount only (no win); T-Mobile got
+	// logged money.
+	if !home.ComingUp[0].Logged || home.ComingUp[1].Logged {
+		t.Fatalf("logged = %v, %v", home.ComingUp[0].Logged, home.ComingUp[1].Logged)
+	}
 	if len(home.Shelf) != 1 || home.Shelf[0].TargetID != slice2 || home.Shelf[0].Credited != 16667 {
 		t.Fatalf("shelf = %+v", home.Shelf)
 	}

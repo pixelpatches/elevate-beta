@@ -26,3 +26,6 @@ export const OneBlock: Story = { args: { blocks: 1, goalCents: 2000, creditedCen
 
 /** Every block full. */
 export const Full: Story = { args: { creditedCents: 26391, valueText: '$264 of $264 saved' } }
+
+/** On a win card the blocks merge into one funded bar. */
+export const Funded: Story = { args: { creditedCents: 26391, valueText: '$264 of $264 saved', funded: true } }

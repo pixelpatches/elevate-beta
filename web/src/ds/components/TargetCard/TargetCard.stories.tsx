@@ -27,6 +27,9 @@ export const Default: Story = {}
 /** Two days or fewer: the day count turns amber. */
 export const DueSoon: Story = { args: { daysLeft: 1 } }
 
+/** A final slice whose day passed: amber, counting days late (never red). */
+export const Late: Story = { args: { daysLeft: -2 } }
+
 /** A slice of a split bill shows the whole bill underneath. */
 export const SplitSlice: Story = {
   args: {

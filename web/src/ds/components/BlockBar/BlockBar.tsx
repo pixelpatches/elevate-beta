@@ -11,6 +11,8 @@ export type BlockBarProps = {
   label: string
   /** The numbers in words: "$150 of $264 saved". */
   valueText: string
+  /** funded: the blocks merge into one solid funded bar (a win card, board P3HomeFirstWin). */
+  funded?: boolean
   className?: string
 }
 
@@ -19,7 +21,7 @@ export type BlockBarProps = {
  * quick-win bar on Home's cards. Blocks only turn the API's cents into
  * fill widths; "$X to the next block" comes from the API.
  */
-export function BlockBar({ blocks, goalCents, creditedCents, label, valueText, className }: BlockBarProps) {
+export function BlockBar({ blocks, goalCents, creditedCents, label, valueText, funded = false, className }: BlockBarProps) {
   const n = Math.max(1, Math.min(12, Math.round(blocks)))
   const filled = goalCents > 0 ? Math.min(1, Math.max(0, creditedCents / goalCents)) * n : 0
   return (
@@ -33,7 +35,8 @@ export function BlockBar({ blocks, goalCents, creditedCents, label, valueText, c
       aria-valuetext={valueText}
       className={cx('flex w-full gap-1', className)}
     >
-      {Array.from({ length: n }, (_, i) => (
+      {funded ? <span className="block h-4 w-full animate-fade-in rounded-full bg-funded motion-reduce:animate-none" /> : null}
+      {funded ? null : Array.from({ length: n }, (_, i) => (
         <span key={i} className="block h-4 flex-1 overflow-hidden rounded-2xs bg-secondary">
           <span
             className="block h-full bg-progress transition-all duration-500 ease-pop motion-reduce:transition-none"

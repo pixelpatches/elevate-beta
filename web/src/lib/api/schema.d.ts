@@ -926,6 +926,8 @@ export interface components {
             blocks?: number;
             /** @description what fills the next block; 0 once funded */
             to_next_block_cents?: number;
+            /** @description money was logged to it after Setup; a target funded only by a starting amount never celebrates */
+            logged?: boolean;
             /** @description the "Whole bill" bar, only on slices of a split bill */
             bill?: {
                 total_cents?: number;
@@ -934,6 +936,13 @@ export interface components {
                 standing?: string;
                 ahead_cents?: number;
                 weeks_early?: number;
+                /** @description whole-dollar labels for the bar */
+                dollars?: {
+                    /** @description rounded up */
+                    total?: number;
+                    /** @description rounded down */
+                    credited?: number;
+                };
             };
         };
         PickTarget: {
@@ -1052,9 +1061,20 @@ export interface components {
                 ideal_today_cents?: number;
                 /** @description positive: $X to today's mark; negative: past it */
                 to_todays_mark_cents?: number;
+                /** @description needed - made: $X to go this week */
+                remaining_cents?: number;
+                /**
+                 * @description against today's mark; within $5 either way is on_pace (D112)
+                 * @enum {string}
+                 */
+                standing?: "on_pace" | "ahead" | "behind";
                 dollars?: {
                     needed?: number;
                     made?: number;
+                    /** @description rounded up */
+                    remaining?: number;
+                    /** @description rounded up; 0 at or past the mark */
+                    to_todays_mark?: number;
                 };
             };
             pace?: components["schemas"]["Pace"];

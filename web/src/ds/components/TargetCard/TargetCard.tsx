@@ -9,7 +9,7 @@ export type TargetCardProps = {
   saved: string
   /** The goal, formatted: "$264". */
   goal: string
-  /** Days until it's due. Leave out on a funded card. */
+  /** Days until it's due; negative once late ("2 late"). Leave out on a funded card. */
   daysLeft?: number
   /** The bar: a BlockBar (or a full bar once funded). */
   bar: ReactNode
@@ -47,9 +47,9 @@ export function TargetCard({ title, saved, goal, daysLeft, bar, footnote, childr
         ) : daysLeft !== undefined ? (
           <>
             <span className={cx('font-display text-title font-bold', daysLeft <= URGENT_DAYS ? 'text-attention' : 'text-primary')}>
-              {Math.max(daysLeft, 0)}
+              {Math.abs(daysLeft)}
             </span>
-            <span className="text-caption text-muted-foreground">{Math.max(daysLeft, 0) === 1 ? 'day' : 'days'}</span>
+            <span className="text-caption text-muted-foreground">{daysLeft < 0 ? 'late' : daysLeft === 1 ? 'day' : 'days'}</span>
           </>
         ) : null}
       </div>
@@ -68,7 +68,7 @@ export function TargetCard({ title, saved, goal, daysLeft, bar, footnote, childr
         <div className="flex justify-between gap-2">
           <h3 className="m-0 text-body font-semibold">
             {title}
-            {daysLeft !== undefined && !win ? <span className="sr-only">, due in {daysLeft} {daysLeft === 1 ? 'day' : 'days'}</span> : null}
+            {daysLeft !== undefined && !win ? <span className="sr-only">, {daysPhrase(daysLeft)}</span> : null}
           </h3>
           <span className={cx('text-small whitespace-nowrap', win ? 'font-semibold text-funded-soft' : 'text-soft-foreground')}>
             {win ? (
@@ -107,4 +107,10 @@ export function FundedRow({ title, detail, className }: FundedRowProps) {
       <span className="text-meta whitespace-nowrap text-muted-foreground">{detail}</span>
     </div>
   )
+}
+
+function daysPhrase(days: number) {
+  if (days < 0) return `${-days} ${days === -1 ? 'day' : 'days'} late`
+  if (days === 0) return 'due today'
+  return `due in ${days} ${days === 1 ? 'day' : 'days'}`
 }
