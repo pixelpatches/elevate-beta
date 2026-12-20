@@ -7,21 +7,30 @@
 //   /new-password   from a reset link (Supabase signs the link in first)
 //   /setup          signed in, setup not done (no household, or no account yet: D107)
 //   /               Home: signed in, household with at least one account
+//   /add-funds      Add funds flow (same rule as Home)
 
 import type { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext, createRoute, createRouter, Outlet, redirect } from '@tanstack/react-router'
+import { AddFundsScreen } from '@/features/add-funds'
 import { NewPasswordScreen, ResetExpiredScreen, ResetSentScreen, SignInScreen } from '@/features/auth'
 import { HomeScreen } from '@/features/home'
 import { SetupScreen } from '@/features/setup'
 import { accountsQuery, householdQuery } from '@/lib/api'
 import { getSession, startedFromExpiredLink } from '@/lib/auth'
+import { EntryToastHost } from './EntryToastHost'
 import { LoadFailed } from './LoadFailed'
 import { queryClient } from './queryClient'
 
 type RouterContext = { queryClient: QueryClient }
 
 const rootRoute = createRootRouteWithContext<RouterContext>()({
-  component: Outlet,
+  // The undo toast lives above every screen, so it survives the trip Home.
+  component: () => (
+    <>
+      <Outlet />
+      <EntryToastHost />
+    </>
+  ),
   errorComponent: LoadFailed,
 })
 
@@ -87,7 +96,25 @@ const homeRoute = createRoute({
   component: HomeScreen,
 })
 
-const routeTree = rootRoute.addChildren([signInRoute, resetSentRoute, resetExpiredRoute, newPasswordRoute, setupRoute, homeRoute])
+const addFundsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/add-funds',
+  beforeLoad: async ({ context }) => {
+    await requireSession()
+    if (!(await setupDone(context.queryClient))) throw redirect({ to: '/setup', replace: true })
+  },
+  component: AddFundsScreen,
+})
+
+const routeTree = rootRoute.addChildren([
+  signInRoute,
+  resetSentRoute,
+  resetExpiredRoute,
+  newPasswordRoute,
+  setupRoute,
+  homeRoute,
+  addFundsRoute,
+])
 
 export const router = createRouter({
   routeTree,

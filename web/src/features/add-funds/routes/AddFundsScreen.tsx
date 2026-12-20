@@ -1,0 +1,96 @@
+import { useNavigate } from '@tanstack/react-router'
+import { useState } from 'react'
+import type { EntryPreview } from '@/lib/api'
+import { parseCents } from '@/lib/money'
+import { useSplit } from '@/lib/split'
+import { showEntryToast } from '@/lib/toast'
+import { AmountStep } from '../components/AmountStep'
+import { PickStep } from '../components/PickStep'
+import { PreviewStep } from '../components/PreviewStep'
+import { SourceStep } from '../components/SourceStep'
+import { toastWords } from '../copy'
+import { usePickList, useSaveAdd } from '../hooks/useAddFunds'
+
+/**
+ * Add funds: four full pages (signed off): 1 Amount, 2 Source + optional
+ * note, 3 Pick targets, 4 Preview; then Home with the undo toast.
+ * The draft lives here, so Back never loses what was typed.
+ */
+export function AddFundsScreen() {
+  const navigate = useNavigate()
+  const [step, setStep] = useState(1)
+  const [amount, setAmount] = useState('')
+  const [source, setSource] = useState<{ id: string; name: string } | null>(null)
+  const [note, setNote] = useState('')
+  const amountCents = parseCents(amount) ?? 0
+  const rows = usePickList()
+  const split = useSplit(amountCents, (rows.data ?? []).map((r) => r.target_id))
+  const save = useSaveAdd()
+  const [saved, setSaved] = useState(false)
+
+  const close = () => void navigate({ to: '/' })
+  const top = () => window.scrollTo({ top: 0 })
+  const go = (n: number) => {
+    setStep(n)
+    top()
+  }
+
+  const onSave = (p: EntryPreview) =>
+    save.mutate(
+      { amountCents, allocations: split.allocations, note: note.trim() || undefined, incomeSourceId: source?.id },
+      {
+        onSuccess: (entry) => {
+          setSaved(true)
+          // Let the label morph into a check (~300ms), then Home + toast.
+          setTimeout(() => {
+            if (entry.id) showEntryToast({ entryId: entry.id, ...toastWords(amountCents, p.targets) })
+            void navigate({ to: '/' })
+          }, 400)
+        },
+      },
+    )
+
+  switch (step) {
+    case 1:
+      return <AmountStep value={amount} onChange={setAmount} onNext={() => go(2)} onClose={close} />
+    case 2:
+      return (
+        <SourceStep
+          amountCents={amountCents}
+          sourceId={source?.id ?? null}
+          note={note}
+          onSourceChange={(id, name) => setSource(id ? { id, name } : null)}
+          onNoteChange={setNote}
+          onBack={() => go(1)}
+          onNext={() => go(3)}
+          onClose={close}
+        />
+      )
+    case 3:
+      return (
+        <PickStep
+          amountCents={amountCents}
+          sourceName={source?.name ?? ''}
+          rows={rows}
+          split={split}
+          onBack={() => go(2)}
+          onNext={() => go(4)}
+          onClose={close}
+        />
+      )
+    default:
+      return (
+        <PreviewStep
+          amountCents={amountCents}
+          sourceName={source?.name ?? ''}
+          allocations={split.allocations}
+          saving={save.isPending}
+          saved={saved}
+          saveError={save.isError ? save.error.message : null}
+          onSave={onSave}
+          onBack={() => go(3)}
+          onClose={close}
+        />
+      )
+  }
+}

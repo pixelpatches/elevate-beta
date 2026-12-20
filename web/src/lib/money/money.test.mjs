@@ -1,7 +1,7 @@
 // Run with: npm run test:unit (Node strips the TypeScript types).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { centsToInput, formatCents, formatDollars, parseCents } from './index.ts'
+import { centsToInput, formatCents, formatDollars, parseCents, sumCents } from './index.ts'
 
 test('parseCents reads typed amounts without floats', () => {
   const ok = { '420': 42000, '420.5': 42050, '420.50': 42050, '.75': 75, '$1,234.56': 123456, ' 0.07 ': 7, '0': 0, '19.99': 1999, '420.': 42000 }
@@ -38,4 +38,9 @@ test('formatDollars shows API-rounded whole dollars', () => {
 test('centsToInput round-trips with parseCents', () => {
   for (const c of [0, 5, 42000, 42050, 123456]) assert.equal(parseCents(centsToInput(c)), c)
   assert.equal(centsToInput(42050), '420.50')
+})
+
+test('sumCents adds typed amounts, skipping blanks', () => {
+  assert.equal(sumCents([18600, null, 23400]), 42000)
+  assert.equal(sumCents([]), 0)
 })

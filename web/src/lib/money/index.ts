@@ -65,3 +65,15 @@ export function centsToInput(cents: number): string {
   const dollars = Math.trunc(cents / 100)
   return rest === 0 ? String(dollars) : `${dollars}.${String(rest).padStart(2, '0')}`
 }
+
+/**
+ * Adds up typed amounts (integer cents) for a form's running total:
+ * "Allocated $186 of $420" and "$234 left to allocate" answer at once while
+ * people type. Form totals only, never a money rule; the API checks the
+ * split again before anything is saved.
+ */
+export function sumCents(amounts: ReadonlyArray<number | null>): number {
+  let total = 0
+  for (const a of amounts) if (a !== null) total += a
+  return total
+}
