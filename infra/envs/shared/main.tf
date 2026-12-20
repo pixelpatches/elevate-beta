@@ -1,7 +1,8 @@
 # Shared workspace: things that exist once, not per environment.
 #   - the Vercel project (one project serves staging previews and production)
 #   - the staging branch (also the default branch) and the branch rules
-#   - the label that approves changes to protected files
+#   - the label that approves changes to protected files, and the ticket
+#     labels (labels.tf)
 #
 # Apply this before envs/staging and envs/prod: they look the Vercel project up
 # by name.

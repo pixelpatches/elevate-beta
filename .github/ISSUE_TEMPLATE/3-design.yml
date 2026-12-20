@@ -1,0 +1,46 @@
+name: Design tweak
+description: "Looks or feels off: spacing, color, motion, layout, hard to tap or read."
+title: "Design: "
+labels: ["design"]
+body:
+  - type: textarea
+    id: did
+    attributes:
+      label: What you did or saw
+      description: Which screen or piece, and what caught your eye.
+      placeholder: "The target cards on Home in a narrow window."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: How it should look or feel. Link the mock if you know it.
+    validations:
+      required: false
+  - type: textarea
+    id: instead
+    attributes:
+      label: What happened instead
+      description: A screenshot is welcome. Paste or drag it here.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      description: Which phone or computer, and which browser. Say if it was the installed app.
+      placeholder: "iPhone 15, Safari, installed app"
+    validations:
+      required: false
+  - type: dropdown
+    id: priority
+    attributes:
+      label: How much does it get in the way?
+      description: Picks the priority label. Not sure? Leave it blank and it gets sorted in triage.
+      options:
+        - "High: blocks me or gets money wrong"
+        - "Medium: annoying, but I can carry on"
+        - "Low: small polish, whenever"
+    validations:
+      required: false
