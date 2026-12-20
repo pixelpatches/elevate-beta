@@ -43,5 +43,53 @@ code for that state.
 3. Open `/tokens.json` from the Getting started page. It's the same colors as
    data that agents and design tools can read.
 
-**Coming in Lesson 2** (the components PR): the stories file (`*.stories.tsx`),
-args and controls, and a small story for you to write yourself.
+---
+
+## Lesson 2: stories, args and controls
+
+Every component lives in its own folder with three files:
+
+```
+src/ds/components/Chip/
+  Chip.tsx           the component (the real code the app uses)
+  Chip.stories.tsx   its stories (saved states)
+  Chip.mdx           its docs page (Use when, Don't use when, Anatomy, States…)
+```
+
+**A stories file** has one `meta` (which component, its sidebar title, and
+default `args`) and one export per story:
+
+```tsx
+const meta = {
+  title: 'Components/Chip',   // where it shows in the sidebar
+  component: Chip,            // the real component
+  args: { children: 'Paycheck' },  // default props for every story
+} satisfies Meta<typeof Chip>
+
+export const Selected: Story = { args: { selected: true } }
+```
+
+- **Args** are the props a story passes in. A story only lists what's
+  different from the defaults (`Selected` adds `selected: true`).
+- **Controls** in the addons panel are built from those args and from the
+  component's TypeScript props. Change one, and the story re-renders.
+- The **props table** on the docs page reads the one-line comment above
+  each prop in the component file. That's why every prop has one: people
+  and agents both read it.
+- A story can also have a `render` function for something interactive.
+  `Button → Save sequence` clicks through pending and then done.
+
+**Your turn (10 minutes):**
+
+1. Open `web/src/ds/components/Chip/Chip.stories.tsx`. At the bottom there's
+   a comment that starts with “Lesson 2, your turn”.
+2. Add a story called `LongLabel` that shows a chip reading “Birthday money
+   from Grandma”. Copy the shape of `WithPrefix` just above it.
+3. Run `npm run storybook`, open **Components → Chip → Long Label** and check
+   it in the **Phone** viewport. Does the chip wrap well in a row of chips?
+4. Open the **Accessibility** tab. It should be all green.
+
+Commit it on a branch and open a PR into `staging`, like any other change.
+
+**Coming in Lesson 3:** interaction tests, where a story clicks through
+itself and checks the result.

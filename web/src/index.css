@@ -131,6 +131,48 @@
   /* Motion. Every animation also has a Reduce Motion version (fade or none). */
   --ease-calm: cubic-bezier(0.2, 0.9, 0.3, 1); /* things arriving: sheets, toasts, cards */
   --ease-pop: cubic-bezier(0.3, 1.5, 0.5, 1); /* small wins: checks, blocks filling */
+
+  /* Named animations (class animate-<name>). Each has a motion-reduce: fallback in the DS. */
+  --animate-shimmer: shimmer 1600ms ease-in-out infinite; /* skeleton bones */
+  --animate-spin-slow: spin 2400ms linear infinite; /* spinner under Reduce Motion */
+  --animate-rise: rise 260ms var(--ease-calm) both; /* toasts, messages, sheets arriving */
+  --animate-pop-in: pop-in 360ms var(--ease-pop) both; /* a check landing */
+  --animate-fade-in: fade-in 200ms ease-out both; /* the Reduce Motion stand-in */
+  --animate-drain: drain 6000ms linear forwards; /* toast timer bar */
+
+  @keyframes shimmer {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(100%); }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(8px); }
+  }
+  @keyframes pop-in {
+    from { opacity: 0; transform: scale(0.6); }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+  }
+  @keyframes drain {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
+  }
+}
+
+/*
+ * Safe areas (notch, home indicator). Only the app shell, the bottom bar and
+ * full-page patterns use these; screens never add their own.
+ * Needs viewport-fit=cover in index.html.
+ */
+@utility pt-safe {
+  padding-top: max(env(safe-area-inset-top), 12px);
+}
+@utility pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 12px);
+}
+@utility px-safe {
+  padding-left: max(env(safe-area-inset-left), 20px);
+  padding-right: max(env(safe-area-inset-right), 20px);
 }
 
 @theme inline {

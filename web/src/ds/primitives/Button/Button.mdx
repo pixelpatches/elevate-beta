@@ -1,0 +1,59 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './Button.stories'
+
+<Meta of={Stories} />
+
+# Button
+
+**Status: beta** · The pill buttons: primary, secondary and text, with the states that answer the person (pending, blocked, done).
+
+<Canvas of={Stories.Primary} />
+
+<Canvas of={Stories.Pending} />
+
+<Canvas of={Stories.Blocked} />
+
+## Use when
+
+- The one main action on a screen (primary), or any other action (secondary).
+- A quiet extra step like “Skip for now” (text).
+
+## Don't use when
+
+- Navigation between top-level screens (the bottom bar uses its own layout).
+- Icon-only actions: use IconButton.
+- Picking a value from a set: use Chip.
+
+## Anatomy
+
+1 Optional icon · 2 Label (a verb: “Add $420”) · 3 Pending spinner, which replaces the icon · 4 Done check, which replaces everything.
+
+## States
+
+- Rest
+- Pressed (darker)
+- Focus (2px ring outline)
+- Pending: spinner + `pendingLabel`, `aria-busy`, no repeat taps, at least 400ms
+- Blocked: the reason inside the dimmed button, `aria-disabled` (still focusable)
+- Done: the label morphs into a check (pop, or a fade under Reduce Motion)
+
+## Accessibility
+
+- 52px tall (44px small): above the 44px minimum.
+- `aria-disabled`, never `disabled`, so keyboard users can reach the button and hear why.
+- Pending sets `aria-busy`; done adds a hidden “Done” for screen readers. Pair it with a Toast or status line.
+- Focus ring is `ring` on `background`, 3:1 or more.
+
+## Code
+
+```tsx
+import { Button } from '@/ds'
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+IconButton, CtaFooter, Chip

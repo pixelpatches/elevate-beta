@@ -1,0 +1,50 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './PagedForm.stories'
+
+<Meta of={Stories} />
+
+# PagedForm
+
+**Status: beta** · One full page per step of a flow.
+
+<Canvas of={Stories.Step1Amount} />
+
+<Canvas of={Stories.SavingLocked} />
+
+## Use when
+
+- Add funds, Deduct, setup, add or edit a target.
+
+## Don't use when
+
+- One quick value: use BottomSheet.
+
+## Anatomy
+
+1 Back (not on step 1) · 2 StepDots · 3 Close · 4 Eyebrow · 5 Question as h1 · 6 Content · 7 CtaFooter.
+
+## States
+
+- Step 1 (Close only)
+- Middle steps (Back + Close)
+- Locked while saving
+
+## Accessibility
+
+- `min-h-dvh` and safe-area padding.
+- The question is the page’s h1.
+- 44px Back and Close.
+
+## Code
+
+```tsx
+import { PagedForm } from '@/ds'
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+CtaFooter, StepDots, Button

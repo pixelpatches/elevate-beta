@@ -1,0 +1,54 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './Toast.stories'
+
+<Meta of={Stories} />
+
+# Toast
+
+**Status: beta** · A short confirmation at the bottom of the screen, with an optional Undo.
+
+<Canvas of={Stories.UndoAdd} />
+
+<Canvas of={Stories.UndoDeduct} />
+
+<Canvas of={Stories.Undone} />
+
+## Use when
+
+- After a change is saved (with Undo).
+- To explain a tap that can’t work right now (offline).
+
+## Don't use when
+
+- Failures that need fixing: use InlineMessage.
+- Anything people must read to continue.
+
+## Anatomy
+
+1 Message · 2 Optional detail line · 3 One action (Undo) · 4 Timer bar.
+
+## States
+
+- Showing (~6s, timer drains)
+- Paused while hovered or focused
+- Undone (check + “Undone…”, ~2s)
+
+## Accessibility
+
+- `role="status"` (polite live region, WCAG 4.1.3).
+- The timer pauses on hover and focus (WCAG 2.2.1).
+- The Undo button is 44px.
+
+## Code
+
+```tsx
+import { Toast } from '@/ds'
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+InlineMessage, Button

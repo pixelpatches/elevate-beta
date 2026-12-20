@@ -6,13 +6,15 @@ Every shared piece of UI lives here, and Storybook is its website
 ```
 ds/
   docs/        site pages: Getting started, Foundations, Governance, Changelog
-  tokens/      theme CSS, spacing, radius, type scale, motion, z-index
-  primitives/  Text, Icon, Button, IconButton, Stack, Surface
-  components/  Chip, AmountField, ProgressBar, Gauge, Blocks, StepDots, BottomSheet, Toast,
-               Skeleton, InlineMessage, EmptyState
-  patterns/    PagedForm, CtaFooter, PreviewStep, UndoToast, BottomBar
+  primitives/  Icon, Spinner, Button, IconButton
+  components/  Chip, Skeleton, InlineMessage, EmptyState, Toast, BottomSheet, StepDots
+               (next: AmountField, ProgressBar, Blocks, Gauge)
+  patterns/    CtaFooter, PagedForm (next: PreviewStep, BottomBar)
+  utils/       cx, useDelayedFlag, useMinDuration
   index.ts     public entry
 ```
+
+Each piece has its own folder: `Name.tsx`, `Name.stories.tsx`, `Name.mdx`.
 
 Each component ships with: a story for every state, a docs page with the
 same headings (Use when, Don't use when, Anatomy, States, Accessibility,

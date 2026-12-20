@@ -1,0 +1,54 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './Chip.stories'
+
+<Meta of={Stories} />
+
+# Chip
+
+**Status: beta** · A pill you tap to pick a value.
+
+<Canvas of={Stories.Default} />
+
+<Canvas of={Stories.Selected} />
+
+<Canvas of={Stories.WithPrefix} />
+
+## Use when
+
+- Saved sources (Paycheck, Side gig).
+- Quick amounts ($50, $100, $250, Last added $420).
+
+## Don't use when
+
+- Actions: use Button.
+- On/off settings: a switch (not built yet).
+
+## Anatomy
+
+1 Filled check (selected only) · 2 Optional quiet prefix · 3 Label.
+
+## States
+
+- Default
+- Selected: light outline + filled check, `aria-pressed="true"`
+- Focus ring
+
+## Accessibility
+
+- 44px tall.
+- Selected is shown by the check and outline, never color alone.
+- `aria-pressed` tells screen readers it is a toggle.
+
+## Code
+
+```tsx
+import { Chip } from '@/ds'
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+Button

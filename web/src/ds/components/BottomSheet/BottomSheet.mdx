@@ -1,0 +1,47 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './BottomSheet.stories'
+
+<Meta of={Stories} />
+
+# BottomSheet
+
+**Status: beta** · A panel that slides up for a short, focused task.
+
+<Canvas of={Stories.Default} />
+
+## Use when
+
+- Editing one value, or a quick choice, without leaving the page (“Already set aside?”).
+
+## Don't use when
+
+- Whole flows: use PagedForm pages (signed off: Pick targets is a full page).
+
+## Anatomy
+
+1 Handle · 2 Optional eyebrow · 3 Title · 4 Close · 5 Content with its own CTA.
+
+## States
+
+- Open (rises in; fades under Reduce Motion)
+- Closed
+
+## Accessibility
+
+- Native `<dialog>`: focus moves in and is trapped, Escape closes, focus returns to the opener.
+- The title names the dialog.
+- Close is 44px.
+
+## Code
+
+```tsx
+import { BottomSheet } from '@/ds'
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+PagedForm, Button
