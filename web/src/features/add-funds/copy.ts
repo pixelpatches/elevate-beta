@@ -1,6 +1,9 @@
 // Words for Add funds, from the signed-off boards (P4Add*). Lines marked
 // NEW weren't on a board; they're listed in the PR for Valmé to check.
 import { formatCents } from '@/lib/money'
+import { namesList } from '@/lib/words'
+
+export { targetName } from '@/lib/words'
 
 export const copy = {
   flow: 'Add funds',
@@ -55,18 +58,6 @@ export const copy = {
     loadFailed: "Couldn't load the preview.", // NEW
   },
   retry: 'Try again',
-}
-
-/** "Mortgage", "Mortgage and Property Tax", "Mortgage, Geico and 2 more" (signed off, shared patterns). */
-export function namesList(names: string[]): string {
-  if (names.length <= 1) return names[0] ?? ''
-  if (names.length === 2) return `${names[0]} and ${names[1]}`
-  return `${names[0]}, ${names[1]} and ${names.length - 2} more`
-}
-
-/** "Mortgage · slice 1 of 4" for a split bill's slice, else just the name. */
-export function targetName(t: { name: string; slice_number: number; slice_count: number }): string {
-  return t.slice_count > 1 ? `${t.name} · slice ${t.slice_number} of ${t.slice_count}` : t.name
 }
 
 /** Undo toast words after a save (signed off: P4AddHome, P4UndoAdd; shared patterns). */

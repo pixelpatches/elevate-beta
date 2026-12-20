@@ -8,10 +8,12 @@
 //   /setup          signed in, setup not done (no household, or no account yet: D107)
 //   /               Home: signed in, household with at least one account
 //   /add-funds      Add funds flow (same rule as Home)
+//   /deduct         Deduct flow (same rule as Home)
 
 import type { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext, createRoute, createRouter, Outlet, redirect } from '@tanstack/react-router'
 import { AddFundsScreen } from '@/features/add-funds'
+import { DeductScreen } from '@/features/deduct'
 import { NewPasswordScreen, ResetExpiredScreen, ResetSentScreen, SignInScreen } from '@/features/auth'
 import { HomeScreen } from '@/features/home'
 import { SetupScreen } from '@/features/setup'
@@ -106,6 +108,16 @@ const addFundsRoute = createRoute({
   component: AddFundsScreen,
 })
 
+const deductRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/deduct',
+  beforeLoad: async ({ context }) => {
+    await requireSession()
+    if (!(await setupDone(context.queryClient))) throw redirect({ to: '/setup', replace: true })
+  },
+  component: DeductScreen,
+})
+
 const routeTree = rootRoute.addChildren([
   signInRoute,
   resetSentRoute,
@@ -114,6 +126,7 @@ const routeTree = rootRoute.addChildren([
   setupRoute,
   homeRoute,
   addFundsRoute,
+  deductRoute,
 ])
 
 export const router = createRouter({
