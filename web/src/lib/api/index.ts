@@ -1,5 +1,6 @@
 export { api, unwrap, ApiError, type Schemas } from './client'
 export { householdQuery, markSetupDone, type Household } from './household'
+export { markFirstWinSeen, type Home, type HomeCard } from './home'
 export {
   accountsQuery,
   createAccount,

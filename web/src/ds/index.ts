@@ -41,6 +41,7 @@ export { TargetCard, FundedRow, type TargetCardProps, type FundedRowProps } from
 export { ShelfList, type ShelfListProps, type ShelfItem } from './components/ShelfList/ShelfList'
 export { BottomBar, type BottomBarProps } from './components/BottomBar/BottomBar'
 export { Celebration, type CelebrationProps } from './components/Celebration/Celebration'
+export { RunwayCard, type RunwayCardProps, type RunwayItem } from './components/RunwayCard/RunwayCard'
 
 export { CtaFooter, type CtaFooterProps } from './patterns/CtaFooter/CtaFooter'
 export { PagedForm, type PagedFormProps } from './patterns/PagedForm/PagedForm'

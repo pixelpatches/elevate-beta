@@ -30,7 +30,7 @@ export const incomeSourcesQuery = queryOptions({
   staleTime: 5 * 60_000,
 })
 
-/** Home, for the "Last added" amount chip. */
+/** Everything Home shows (also the "Last added" amount chip). */
 export const homeQuery = queryOptions({
   queryKey: ['home'],
   queryFn: () => unwrap(api.GET('/api/home')),

@@ -18,6 +18,8 @@ type TargetMeta struct {
 	Name         string
 	AccountID    string
 	UserPriority bool
+	// Logged: money was logged to it after Setup (not only a starting amount).
+	Logged bool
 }
 
 // HomePlan is one active plan (a bill occurrence or a standalone goal) with
@@ -54,6 +56,14 @@ type BillProgress struct {
 	Standing   Standing `json:"standing"`
 	Ahead      Cents    `json:"ahead_cents"`
 	WeeksEarly int      `json:"weeks_early"`
+	// Dollars are the bar's whole-dollar labels ("$450 / $3,144").
+	Dollars BillDollars `json:"dollars"`
+}
+
+// BillDollars round like CardDollars: total up, credited down.
+type BillDollars struct {
+	Total    int64 `json:"total"`
+	Credited int64 `json:"credited"`
 }
 
 // Card is one target as Home shows it.
@@ -78,6 +88,9 @@ type Card struct {
 	// what fills the next one ("$18 to the next block"). See Blocks.
 	Blocks      int   `json:"blocks"`
 	ToNextBlock Cents `json:"to_next_block_cents"`
+	// Logged is true once money was logged to this target after Setup. A
+	// target funded only by Setup's starting amount never celebrates.
+	Logged bool `json:"logged"`
 }
 
 // BlockSize and MaxBlocks shape Home's block bars (D110): one block per
@@ -117,14 +130,48 @@ type Week struct {
 	IdealToday Cents `json:"ideal_today_cents"`
 	// ToTodaysMark is IdealToday - Made: positive is "$X to today's mark",
 	// negative is "$X past today's mark".
-	ToTodaysMark Cents       `json:"to_todays_mark_cents"`
-	Dollars      WeekDollars `json:"dollars"`
+	ToTodaysMark Cents `json:"to_todays_mark_cents"`
+	// Remaining is Needed - Made: "$X to go this week".
+	Remaining Cents `json:"remaining_cents"`
+	// Standing says how Made compares with today's mark (D112): within
+	// OnPaceSlack either way is on pace.
+	Standing WeekStanding `json:"standing"`
+	Dollars  WeekDollars  `json:"dollars"`
+}
+
+// WeekStanding is the week against today's mark, for the line under the
+// gauge: "Right on pace.", "Way ahead of today's mark." or "$X to today's mark."
+type WeekStanding string
+
+const (
+	WeekOnPace WeekStanding = "on_pace"
+	WeekAhead  WeekStanding = "ahead"
+	WeekBehind WeekStanding = "behind"
+)
+
+// OnPaceSlack is how far from today's mark still counts as "Right on
+// pace." (D112: within $5).
+const OnPaceSlack Cents = 500
+
+func weekStanding(toMark Cents) WeekStanding {
+	switch {
+	case toMark > OnPaceSlack:
+		return WeekBehind
+	case toMark < -OnPaceSlack:
+		return WeekAhead
+	default:
+		return WeekOnPace
+	}
 }
 
 // WeekDollars are the gauge's whole-dollar numbers.
 type WeekDollars struct {
 	Needed int64 `json:"needed"` // rounded up
 	Made   int64 `json:"made"`   // rounded down
+	// Remaining is "$X to go this week" (rounded up).
+	Remaining int64 `json:"remaining"`
+	// ToTodaysMark is "$X to today's mark" (rounded up); 0 at or past it.
+	ToTodaysMark int64 `json:"to_todays_mark"`
 }
 
 // Home is everything the Home screen shows.
@@ -219,7 +266,14 @@ func BuildHome(plans []HomePlan, today Date, weekStartsOn time.Weekday) Home {
 	sortCards(h.Shelf)
 	sortCards(h.NextWeek)
 	h.Week.ToTodaysMark = h.Week.IdealToday - h.Week.Made
-	h.Week.Dollars = WeekDollars{Needed: RoundUpDollars(h.Week.Needed), Made: RoundDownDollars(h.Week.Made)}
+	h.Week.Remaining = h.Week.Needed - h.Week.Made
+	h.Week.Standing = weekStanding(h.Week.ToTodaysMark)
+	h.Week.Dollars = WeekDollars{
+		Needed:       RoundUpDollars(h.Week.Needed),
+		Made:         RoundDownDollars(h.Week.Made),
+		Remaining:    RoundUpDollars(h.Week.Remaining),
+		ToTodaysMark: RoundUpDollars(max(h.Week.ToTodaysMark, 0)),
+	}
 	h.AllFunded = system > 0 && system == systemFunded
 	if system == 0 && len(h.Shelf) > 0 {
 		next := h.Shelf[0]
@@ -236,7 +290,7 @@ func newCard(p HomePlan, v PlanView, i int, meta TargetMeta) Card {
 		SliceNumber: s.Number, SliceCount: len(v.Slices),
 		DueOn: s.DueOn, DaysLeft: s.DaysLeft,
 		Goal: s.Goal, Credited: s.Credited, Remaining: s.Remaining,
-		Status: s.Status, UserPriority: meta.UserPriority && s.Status != SliceFunded,
+		Status: s.Status, UserPriority: meta.UserPriority && s.Status != SliceFunded, Logged: meta.Logged,
 		Dollars: CardDollars{
 			Goal:      RoundUpDollars(s.Goal),
 			Saved:     RoundDownDollars(s.Credited),
@@ -249,6 +303,7 @@ func newCard(p HomePlan, v PlanView, i int, meta TargetMeta) Card {
 		c.Bill = &BillProgress{
 			Total: v.Total, Credited: v.Total - v.Remaining, Remaining: v.Remaining,
 			Standing: v.Standing, Ahead: v.Ahead, WeeksEarly: v.WeeksEarly,
+			Dollars: BillDollars{Total: RoundUpDollars(v.Total), Credited: RoundDownDollars(v.Total - v.Remaining)},
 		}
 	}
 	return c

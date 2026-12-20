@@ -98,6 +98,9 @@ func TestBuildHome(t *testing.T) {
 	if h.Week.IdealToday != 3000+25000+9000+12000 || h.Week.ToTodaysMark != 9000 {
 		t.Fatalf("ideal today = %d, to mark %d", h.Week.IdealToday, h.Week.ToTodaysMark)
 	}
+	if h.Week.Remaining != h.Week.Needed-h.Week.Made || h.Week.Standing != WeekBehind || h.Week.Dollars.ToTodaysMark != 90 {
+		t.Fatalf("remaining %d, standing %s, dollars %+v", h.Week.Remaining, h.Week.Standing, h.Week.Dollars)
+	}
 	if h.AllFunded || h.NextUp != nil {
 		t.Fatalf("all funded %v next up %v", h.AllFunded, h.NextUp)
 	}
@@ -172,6 +175,17 @@ func TestBlocks(t *testing.T) {
 		n, next := Blocks(c.goal, c.credited)
 		if n != c.n || next != c.toNext {
 			t.Errorf("Blocks(%d, %d) = %d, %d; want %d, %d", c.goal, c.credited, n, next, c.n, c.toNext)
+		}
+	}
+}
+
+func TestWeekStanding(t *testing.T) {
+	for _, c := range []struct {
+		toMark Cents
+		want   WeekStanding
+	}{{0, WeekOnPace}, {500, WeekOnPace}, {-500, WeekOnPace}, {501, WeekBehind}, {-501, WeekAhead}, {-26500, WeekAhead}} {
+		if got := weekStanding(c.toMark); got != c.want {
+			t.Errorf("weekStanding(%d) = %s, want %s", c.toMark, got, c.want)
 		}
 	}
 }

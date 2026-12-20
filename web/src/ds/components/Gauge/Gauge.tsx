@@ -1,3 +1,4 @@
+import { Icon } from '../../primitives/Icon/Icon'
 import { useId } from 'react'
 import { cx } from '../../utils/cx'
 
@@ -88,7 +89,12 @@ export function Gauge({ madeCents, neededCents, markCents, value, caption, label
         ) : null}
       </svg>
       <div className="absolute inset-x-0 bottom-2 flex flex-col items-center gap-0.5">
-        <span className="font-display text-display font-bold tracking-tight">{value}</span>
+        {funded ? (
+          <span aria-hidden="true" className="mb-1 flex size-9 animate-pop-in items-center justify-center rounded-full bg-funded text-funded-foreground motion-reduce:animate-fade-in">
+            <Icon name="check" size={20} strokeWidth={3} />
+          </span>
+        ) : null}
+        <span className={cx('font-display text-display font-bold tracking-tight', funded && 'text-funded')}>{value}</span>
         <span className="text-small text-muted-foreground">{caption}</span>
       </div>
     </div>

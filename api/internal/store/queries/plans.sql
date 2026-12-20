@@ -26,7 +26,15 @@ select
   coalesce(b.amount_cents, t.goal_cents)::bigint as plan_total_cents,
   coalesce(b.starts_on, (t.created_at at time zone h.time_zone)::date)::date as plan_starts_on,
   b.recurrence_unit,
-  coalesce(tb.funded_cents, 0)::bigint as funded_cents
+  coalesce(tb.funded_cents, 0)::bigint as funded_cents,
+  -- Money logged after Setup (not a starting amount): only then is a
+  -- funded target a win worth celebrating.
+  exists (
+    select 1 from allocations a
+    join entries e on e.id = a.entry_id and e.household_id = a.household_id
+    where a.target_id = t.id and a.household_id = t.household_id and a.amount_cents > 0
+      and e.kind = 'add' and e.voided_at is null and e.note is distinct from 'Starting amount'
+  ) as logged
 from targets t
 join households h on h.id = t.household_id
 left join bills b on b.id = t.bill_id

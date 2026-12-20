@@ -435,7 +435,7 @@ func (s *Store) LoadPlans(ctx context.Context, hh string) ([]money.HomePlan, err
 			ID: r.ID, Number: int(r.SliceNumber), DueOn: r.DueOn, Goal: r.GoalCents,
 			Funded: money.Cents(r.FundedCents),
 		})
-		p.Targets[r.ID] = money.TargetMeta{Name: r.Name, AccountID: r.AccountID, UserPriority: r.UserPriority}
+		p.Targets[r.ID] = money.TargetMeta{Name: r.Name, AccountID: r.AccountID, UserPriority: r.UserPriority, Logged: r.Logged}
 	}
 	return plans, nil
 }

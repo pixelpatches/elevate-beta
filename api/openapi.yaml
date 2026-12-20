@@ -502,6 +502,7 @@ components:
             to_next_block: { type: integer, description: rounded up }
         blocks: { type: integer, description: "even blocks in the card's bar: one per $25, 1 to 12 (D110)" }
         to_next_block_cents: { type: integer, description: what fills the next block; 0 once funded }
+        logged: { type: boolean, description: "money was logged to it after Setup; a target funded only by a starting amount never celebrates" }
         bill:
           type: object
           description: the "Whole bill" bar, only on slices of a split bill
@@ -512,6 +513,12 @@ components:
             standing: { type: string }
             ahead_cents: { type: integer }
             weeks_early: { type: integer }
+            dollars:
+              type: object
+              description: whole-dollar labels for the bar
+              properties:
+                total: { type: integer, description: rounded up }
+                credited: { type: integer, description: rounded down }
     PickTarget:
       type: object
       required: [target_id, name, account_id, slice_number, slice_count, due_on, days_left, goal_cents, credited_cents, remaining_cents, status, this_week, deductible_cents, dollars]
@@ -642,11 +649,18 @@ components:
             made_cents: { type: integer }
             ideal_today_cents: { type: integer }
             to_todays_mark_cents: { type: integer, description: "positive: $X to today's mark; negative: past it" }
+            remaining_cents: { type: integer, description: "needed - made: $X to go this week" }
+            standing:
+              type: string
+              enum: [on_pace, ahead, behind]
+              description: "against today's mark; within $5 either way is on_pace (D112)"
             dollars:
               type: object
               properties:
                 needed: { type: integer }
                 made: { type: integer }
+                remaining: { type: integer, description: rounded up }
+                to_todays_mark: { type: integer, description: "rounded up; 0 at or past the mark" }
         pace: { $ref: "#/components/schemas/Pace" }
         coming_up: { type: array, items: { $ref: "#/components/schemas/Card" } }
         shelf: { type: array, items: { $ref: "#/components/schemas/Card" } }
