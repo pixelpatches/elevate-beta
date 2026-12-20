@@ -329,6 +329,17 @@ components:
         short_runway: { type: boolean, description: over the threshold but due in under a week }
         slices: { type: array, items: { $ref: "#/components/schemas/Slice" } }
         pace: { $ref: "#/components/schemas/Pace" }
+        head_starts:
+          type: array
+          description: >-
+            Quick picks for "Already set aside?" on a split bill: the amount that
+            covers the first n slices, rounded up to whole dollars (never past
+            the total). Empty for a single target.
+          items:
+            type: object
+            properties:
+              slices: { type: integer }
+              cents: { type: integer }
     Slice:
       type: object
       properties:

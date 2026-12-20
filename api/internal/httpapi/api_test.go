@@ -126,7 +126,8 @@ func TestMoneyFlow(t *testing.T) {
 	var preview BillPreview
 	a.do("POST", "/api/bills/preview", rent, http.StatusOK, &preview)
 	if !preview.Split || len(preview.Slices) != 3 || preview.Slices[0].DueOn.String() != "2026-12-12" ||
-		preview.Slices[2].Goal != 33334 || preview.Slices[1].Credited != 6667 {
+		preview.Slices[2].Goal != 33334 || preview.Slices[1].Credited != 6667 ||
+		len(preview.HeadStarts) != 2 || preview.HeadStarts[1].Cents != 66700 {
 		t.Fatalf("preview = %+v", preview)
 	}
 	a.do("POST", "/api/bills/preview", map[string]any{"amount_cents": 50000, "due_on": "2026-12-09"}, http.StatusOK, &preview)
