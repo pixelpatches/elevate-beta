@@ -91,5 +91,14 @@ export const Selected: Story = { args: { selected: true } }
 
 Commit it on a branch and open a PR into `staging`, like any other change.
 
+**What your story caught:** the chip had a fixed height (`h-11`), so a long
+label squeezed into 44px, centered, with no room above or below. That's
+exactly why stories exist: the "happy" Paycheck chip looked fine, and only
+a story with awkward real-world data showed the bug. The fix swaps `h-11`
+for `min-h-11` (at least 44px, grows if needed), adds a little padding top
+and bottom, and left-aligns the text. Compare **Chip → Long Label In Row**
+before and after in the Small phone viewport. Tip: keep a "worst case" story
+for every component (longest name, biggest amount, empty list).
+
 **Coming in Lesson 3:** interaction tests, where a story clicks through
 itself and checks the result.

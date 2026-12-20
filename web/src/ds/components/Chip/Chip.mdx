@@ -15,6 +15,8 @@ import * as Stories from './Chip.stories'
 
 <Canvas of={Stories.LongLabel} />
 
+<Canvas of={Stories.LongLabelInRow} />
+
 ## Use when
 
 - Saved sources (Paycheck, Side gig).
@@ -33,11 +35,12 @@ import * as Stories from './Chip.stories'
 
 - Default
 - Selected: light outline + filled check, `aria-pressed="true"`
+- Long label: wraps onto a second line, left-aligned, and the chip grows taller. Nothing is cut off.
 - Focus ring
 
 ## Accessibility
 
-- 44px tall.
+- At least 44px tall. Long labels wrap rather than truncate, so the whole name is always readable (no hidden text for screen readers or zoom users).
 - Selected is shown by the check and outline, never color alone.
 - `aria-pressed` tells screen readers it is a toggle.
 
