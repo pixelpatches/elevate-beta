@@ -143,3 +143,36 @@ export const ShowAndHide: Story = {
 **Coming in Lesson 4:** composing a whole screen from DS pieces in a story
 (see **Patterns → Screen → Sign In**), and why screens hold no styles of
 their own.
+
+## Lesson 4: keyboard tests
+
+Lots of people never touch the screen: they use a keyboard, a switch or a
+screen reader. A play function can press keys too, which is how we check
+those people can still pick a date.
+
+```tsx
+export const KeyboardPick: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: 'Friday, January 15, 2027' }))
+    await userEvent.keyboard('{ArrowDown}{ArrowRight}{Enter}') // a week down, a day right, pick it
+    await expect(canvas.getByRole('button', { name: 'Saturday, January 23, 2027' }))
+      .toHaveAttribute('aria-pressed', 'true')
+  },
+}
+```
+
+- `userEvent.keyboard` takes key names in braces: `{ArrowDown}`,
+  `{Enter}`, `{Tab}`, `{Escape}`. Plain letters type themselves.
+- Each day is found by its full name, the same name a screen reader says.
+  That's why the day buttons are labelled in full, not just “23”.
+- Open **Components → DatePicker → Keyboard Pick** and watch it in the
+  **Interactions** tab.
+
+**Your turn (10 minutes):** try it by hand first. In the **Default** story,
+click a day, then press Page Down and Page Up. Then open
+`web/src/ds/components/RadioCardGroup/RadioCardGroup.stories.tsx` and add a
+story called `ArrowUpWraps`. It clicks **Checking A**, presses
+`{ArrowUp}`, and checks **Cash box** is now checked. (Radio buttons wrap
+around from the first to the last, so this should pass.)
+

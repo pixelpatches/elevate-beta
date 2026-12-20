@@ -1,0 +1,47 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './RadioCardGroup.stories'
+
+<Meta of={Stories} />
+
+# RadioCardGroup
+
+**Status: beta** · Pick one of a few options shown as full-width cards. From the signed-off Setup boards.
+
+<Canvas of={Stories.Default} />
+
+## Use when
+
+- One choice from two to five named things: “Which account is it saved in?”
+
+## Don't use when
+
+- Short values in a row (Weekly, Monthly): Chip.
+- More than about six options: a list with search.
+
+## Anatomy
+
+Per card: 1 Mark (empty ring, or filled check when picked) · 2 Label · 3 Meta line. Picked: light border, lifted fill.
+
+## States
+
+Picked · not picked · hover · keyboard focus (ring around the whole card).
+
+## Accessibility
+
+Real radio inputs in a fieldset with a hidden legend, so arrow keys move the pick and screen readers say “Checking A, radio, 1 of 2, selected”. Picked is shown by the check and outline, not color alone.
+
+## Code
+
+```tsx
+import { RadioCardGroup } from '@/ds'
+
+<RadioCardGroup label="Which account is it saved in?" options={accounts} value={id} onValueChange={setId} />
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+Chip, ListRow

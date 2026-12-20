@@ -1,0 +1,46 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './SliceTimeline.stories'
+
+<Meta of={Stories} />
+
+# SliceTimeline
+
+**Status: beta** · A split bill’s weekly slices as a short timeline. From the signed-off Setup preview boards.
+
+<Canvas of={Stories.Split} />
+
+## Use when
+
+- Showing how a bill splits into slices (Setup preview, the set-aside sheet, Target details).
+
+## Don't use when
+
+- Home’s cards: those use the target card.
+
+## Anatomy
+
+Per slice: 1 Mark · 2 “Slice n of N” · 3 Due date (+ italic late note) · 4 Amount (display font) · 5 Optional bar (pass a sm ProgressBar). A line joins each mark to the next.
+
+## States
+
+Marks: open (ring), current (filled: up first), covered (ring with a check). Late note is quiet italic, never red.
+
+## Accessibility
+
+An ordered list with a label. Marks are decorative; their meaning is read as hidden text (“up first”, “covered”).
+
+## Code
+
+```tsx
+import { SliceTimeline } from '@/ds'
+
+<SliceTimeline label="Weekly slices" items={slices.map(toItem)} />
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+ProgressBar, Card

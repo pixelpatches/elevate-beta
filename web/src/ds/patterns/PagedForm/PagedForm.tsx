@@ -4,18 +4,20 @@ import { StepDots } from '../../components/StepDots/StepDots'
 import { cx } from '../../utils/cx'
 
 export type PagedFormProps = {
-  /** The current step, from 1. */
-  step: number
+  /** The current step, from 1. Leave step and total out on pages between step runs (Setup's lists). */
+  step?: number
   /** How many steps. */
-  total: number
+  total?: number
   /** Small line above the heading: the flow's name and what's known so far ("Add funds · $420"). */
   eyebrow?: string
   /** The step's question, as a heading: "How much came in?" */
   title: string
+  /** One or two lines under the heading. */
+  description?: ReactNode
   /** Back to the previous step. Leave it out on step 1 (Close only, signed off). */
   onBack?: () => void
-  /** Leave the flow. */
-  onClose: () => void
+  /** Leave the flow. Leave it out where the flow can't be left (Setup). */
+  onClose?: () => void
   /** Lock Back and Close while money is saving (button pending). */
   locked?: boolean
   /** The step's content. */
@@ -36,6 +38,7 @@ export function PagedForm({
   total,
   eyebrow,
   title,
+  description,
   onBack,
   onClose,
   locked = false,
@@ -51,12 +54,17 @@ export function PagedForm({
         ) : (
           <span aria-hidden="true" className="size-11" />
         )}
-        <StepDots step={step} total={total} />
-        <IconButton icon="close" label="Close" onClick={onClose} unavailable={locked} />
+        {step && total ? <StepDots step={step} total={total} /> : null}
+        {onClose ? (
+          <IconButton icon="close" label="Close" onClick={onClose} unavailable={locked} />
+        ) : (
+          <span aria-hidden="true" className="size-11" />
+        )}
       </div>
       <header className="mt-8 flex flex-col gap-2">
         {eyebrow ? <span className="text-small text-muted-foreground">{eyebrow}</span> : null}
         <h1 className="m-0 font-display text-step font-bold tracking-tight">{title}</h1>
+        {description ? <p className="m-0 text-body text-soft-foreground">{description}</p> : null}
       </header>
       <main className="mt-6 flex flex-1 flex-col">{children}</main>
       {footer}
