@@ -39,6 +39,9 @@ A new dependency needs Valmé's OK first, plus a line in
   No hex codes, no Tailwind palette colors, no arbitrary values (`p-[13px]`).
   Lint and CI fail on all three.
 - Accessibility target: **WCAG 2.2 AA**.
+- Always give system feedback: skeletons while content loads, a pending state
+  on the button that's working, clear success and calm error messages, and
+  designed empty states. Details in [web/CLAUDE.md](web/CLAUDE.md).
 
 ## Protected files (ask first)
 

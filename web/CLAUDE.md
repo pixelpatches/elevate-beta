@@ -35,6 +35,27 @@ src/
   while the keyboard is open.
 - Every animation has a Reduce Motion version (fade or none).
 
+## System feedback (every screen, every action)
+
+Something always answers the user: loading, working, done, or what went wrong.
+Built from DS pieces (`Skeleton`, button pending state, `Toast`, `InlineMessage`,
+`EmptyState`), never ad hoc.
+
+- **Loading content**: skeletons shaped like the real layout, so nothing
+  jumps when data arrives. Show them only after ~300ms so fast loads don't
+  flash. No full-screen spinners. Shimmer stops under Reduce Motion.
+- **Working on an action**: the button that started it shows its own pending
+  state (`aria-busy`) and stays disabled only while its own request runs.
+  Money changes are confirmed after the API says OK, not faked in advance.
+- **Done**: the signed-off confirm (label morphs into a check, then Home with
+  the undo toast).
+- **Errors**: plain, calm words that say what happened and what to do, with a
+  Retry where it helps. Attention color plus an icon, never red. Field
+  problems sit next to the field. Offline gets one quiet banner.
+- **Empty**: every list has a designed empty state.
+- **Screen readers**: toasts and status lines use a polite live region
+  (WCAG 4.1.3 Status Messages).
+
 ## Data
 
 - Server data: TanStack Query hooks in each feature's `hooks/`, calling the

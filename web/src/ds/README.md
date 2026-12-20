@@ -7,7 +7,8 @@ Every shared piece of UI lives here, and Storybook is its website
 ds/
   tokens/      theme CSS, spacing, radius, type scale, motion, z-index
   primitives/  Text, Icon, Button, IconButton, Stack, Surface
-  components/  Chip, AmountField, ProgressBar, Gauge, Blocks, StepDots, BottomSheet, Toast
+  components/  Chip, AmountField, ProgressBar, Gauge, Blocks, StepDots, BottomSheet, Toast,
+               Skeleton, InlineMessage, EmptyState
   patterns/    PagedForm, CtaFooter, PreviewStep, UndoToast, BottomBar
   index.ts     public entry
 ```
