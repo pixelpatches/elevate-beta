@@ -11,3 +11,23 @@ export {
   type BillPreview,
   type NewBill,
 } from './setup'
+export {
+  createIncomeSource,
+  entryPreviewQuery,
+  homeQuery,
+  incomeSourcesQuery,
+  moneyKeys,
+  pickListQuery,
+  saveEntry,
+  suggestSplit,
+  undoEntry,
+  type Allocation,
+  type Entry,
+  type EntryKind,
+  type EntryPreview,
+  type IncomeSource,
+  type NewEntry,
+  type PickTarget,
+  type PreviewTarget,
+  type Suggestion,
+} from './entries'

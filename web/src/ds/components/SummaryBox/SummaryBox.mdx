@@ -1,0 +1,32 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './SummaryBox.stories'
+
+<Meta of={Stories} />
+
+# SummaryBox
+
+**Status: beta** · A quiet dashed box of facts at the end of a preview.
+
+<Canvas of={Stories.AddFundsPreview} />
+
+## Use when
+
+- The last lines of a preview step: where money came from, what the week looks like after.
+
+## Don't use when
+
+- Something people must act on: InlineMessage.
+
+## Accessibility
+
+- A description list (`dl`), so each label is tied to its value.
+
+## Code
+
+```tsx
+import { SummaryBox } from '@/ds'
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
