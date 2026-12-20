@@ -1,4 +1,4 @@
-import { useId, type ChangeEvent, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useId, type ChangeEvent, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
 import { Icon } from '../../primitives/Icon/Icon'
 import { cx } from '../../utils/cx'
 
@@ -28,8 +28,13 @@ export type MoneyInputProps = Omit<
   negative?: boolean
   /** A quiet line under the field (not inline). Hidden while `error` shows. */
   hint?: ReactNode
-  /** What's wrong and how to fix it. Amber underline or border plus an icon, never red. */
-  error?: string
+  /**
+   * What's wrong and how to fix it: amber underline or border plus an icon, never red.
+   * Inline fields show no words (the row says why next to it), so `true` is enough there.
+   */
+  error?: string | boolean
+  /** The input element, e.g. to put the cursor in the field when its row is picked. */
+  ref?: Ref<HTMLInputElement>
   /** Class for the outer wrapper (spacing in the layout). */
   className?: string
 }
@@ -53,12 +58,14 @@ export function MoneyInput({
   className,
   id,
   placeholder,
+  ref,
   ...input
 }: MoneyInputProps) {
   const autoId = useId()
   const inputId = id ?? autoId
   const noteId = `${inputId}-note`
-  const note = size === 'inline' ? undefined : (error ?? hint)
+  const message = typeof error === 'string' ? error : undefined
+  const note = size === 'inline' ? undefined : (message ?? hint)
 
   const handle = (raw: string) => {
     const next = raw.replace(/[\s$,]/g, '')
@@ -67,6 +74,7 @@ export function MoneyInput({
 
   const shared = {
     id: inputId,
+    ref,
     value,
     inputMode: 'decimal' as const,
     autoComplete: 'off',
@@ -138,10 +146,10 @@ export function MoneyInput({
           )}
         />
       </div>
-      {error ? (
+      {message ? (
         <span id={noteId} className="flex items-start gap-2 text-meta text-attention">
           <Icon name="alert" size={16} strokeWidth={2.2} className="mt-0.5 shrink-0" />
-          <span>{error}</span>
+          <span>{message}</span>
         </span>
       ) : hint ? (
         <span id={noteId} className="text-meta text-muted-foreground">

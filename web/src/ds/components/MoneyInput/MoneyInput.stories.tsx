@@ -45,7 +45,7 @@ export const InlineFilled: Story = { args: { size: 'inline', label: 'Amount for 
 export const InlineDeduct: Story = { args: { size: 'inline', label: 'Amount to deduct from Property Tax', value: '60', negative: true } }
 
 export const InlineCapped: Story = {
-  args: { size: 'inline', label: 'Amount to deduct from Geico', value: '120', negative: true, error: 'Geico has $120 saved.' },
+  args: { size: 'inline', label: 'Amount to deduct from Geico', value: '150', negative: true, error: true },
 }
 
 /** Letters and a third decimal are ignored; paste with $ and commas works. */
