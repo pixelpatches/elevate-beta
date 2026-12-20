@@ -95,7 +95,8 @@
    * Type. Inter for reading, Space Grotesk for headings and big numbers.
    * The scale is the set of sizes the signed-off mocks use, nothing else
    * (Tailwind's default text-sm, text-lg... are removed so sizes can't drift).
-   * Inputs use text-input (16px) or larger: iPhone zooms on smaller.
+   * Inputs and buttons use text-control (16px) or larger: iPhone zooms on smaller.
+   * (Not "text-input": that name is the input border color.)
    */
   --font-*: initial;
   --font-sans: Inter, system-ui, sans-serif;
@@ -110,8 +111,8 @@
   --text-small--line-height: 1.45;
   --text-body: 0.9375rem; /* 15px: body copy, card titles, chips */
   --text-body--line-height: 1.5;
-  --text-input: 1rem; /* 16px: inputs and buttons */
-  --text-input--line-height: 1.4;
+  --text-control: 1rem; /* 16px: inputs and buttons */
+  --text-control--line-height: 1.4;
   --text-title-sm: 1.1875rem; /* 19px: section headings (Coming up) */
   --text-title-sm--line-height: 1.25;
   --text-title: 1.375rem; /* 22px: empty-state titles, pace numbers */
