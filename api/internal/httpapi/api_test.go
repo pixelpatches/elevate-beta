@@ -232,6 +232,17 @@ func TestMoneyFlow(t *testing.T) {
 	a.do("POST", "/api/entries/preview", map[string]any{
 		"kind": "add", "amount_cents": 7000, "allocations": []map[string]any{{"target_id": tmo, "amount_cents": 7000}},
 	}, http.StatusOK, &pv)
+	// Unfinished split: no amount_cents, the lines are previewed as they stand.
+	var partial money.EntryPreview
+	a.do("POST", "/api/entries/preview", map[string]any{
+		"kind": "add", "allocations": []map[string]any{{"target_id": tmo, "amount_cents": 100}},
+	}, http.StatusOK, &partial)
+	if partial.Amount != 100 || partial.Targets[0].After.Credited != partial.Targets[0].Before.Credited+100 {
+		t.Fatalf("partial preview = %+v", partial)
+	}
+	a.do("POST", "/api/entries/preview", map[string]any{
+		"kind": "add", "amount_cents": 7001, "allocations": []map[string]any{{"target_id": tmo, "amount_cents": 7000}},
+	}, http.StatusUnprocessableEntity, nil)
 	if len(pv.Targets) != 1 || pv.Targets[0].After.Status != money.SliceFunded || pv.Week.After.Made != pv.Week.Before.Made+7000 || pv.AccountID != acct.ID {
 		t.Fatalf("preview = %+v", pv)
 	}

@@ -435,15 +435,25 @@ func (s *server) suggest(w http.ResponseWriter, r *http.Request, _ string, hh st
 func (s *server) previewEntry(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
 	var body struct {
 		Kind        string             `json:"kind"`
-		Amount      money.Cents        `json:"amount_cents"`
+		Amount      *money.Cents       `json:"amount_cents"`
 		Allocations []money.Allocation `json:"allocations"`
 	}
 	if !readJSON(w, r, &body) {
 		return
 	}
+	// Without amount_cents the lines are previewed as they stand, so the
+	// picker can show "$600 → $786" while the split is still unfinished.
+	var sum money.Cents
+	for _, l := range body.Allocations {
+		sum += l.Amount
+	}
+	total := sum
+	if body.Amount != nil {
+		total = *body.Amount
+	}
 	kind, err := money.ParseKind(body.Kind)
 	if err == nil {
-		err = money.ValidateAllocations(body.Amount, body.Allocations)
+		err = money.ValidateAllocations(total, body.Allocations)
 	}
 	if err != nil {
 		writeError(w, http.StatusUnprocessableEntity, "invalid", err.Error())
@@ -472,7 +482,7 @@ func (s *server) previewEntry(w http.ResponseWriter, r *http.Request, _ string, 
 			return
 		}
 	}
-	writeJSON(w, http.StatusOK, money.PreviewEntry(plans, kind, body.Amount, body.Allocations, hh.Today(s.cfg.Now()), hh.WeekStartsOn))
+	writeJSON(w, http.StatusOK, money.PreviewEntry(plans, kind, total, body.Allocations, hh.Today(s.cfg.Now()), hh.WeekStartsOn))
 }
 
 func (s *server) addFunds(w http.ResponseWriter, r *http.Request, userID string, hh store.Household) {
