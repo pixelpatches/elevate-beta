@@ -1,8 +1,90 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
+  // Guardrails, not style nits. Each rule here stops a real kind of drift.
+  // See CLAUDE.md for the plain-language version.
+  "plugins": ["react", "typescript", "oxc", "jsx-a11y"],
+
+  // ESLint plugins run by oxlint. We don't use ESLint itself: its TypeScript
+  // parser doesn't support TypeScript 7 yet (ADR 0009). oxlint's JS plugin
+  // support is still alpha; fallback is dependency-cruiser in CI.
+  "jsPlugins": ["eslint-plugin-boundaries", "eslint-plugin-better-tailwindcss"],
+
+  "settings": {
+    // 1. Name the parts of the app.
+    "boundaries/elements": [
+      { "type": "app", "pattern": "src/app" },
+      { "type": "feature", "pattern": "src/features/*", "capture": ["feature"] },
+      { "type": "ds", "pattern": "src/ds" },
+      { "type": "lib", "pattern": "src/lib" }
+    ],
+    // A feature's or the DS's index.ts is its public front door.
+    "boundaries/files": [
+      { "pattern": "src/{features/*,ds}/index.{ts,tsx}", "category": "public-entry" }
+    ],
+    "import/resolver": { "typescript": { "project": "./tsconfig.app.json" } },
+    // Tailwind reads our theme, so it knows which classes exist.
+    "better-tailwindcss": { "entryPoint": "src/index.css" }
+  },
+
   "rules": {
     "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
+    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+
+    // 2. Who may import whom. Anything not allowed here is an error.
+    "boundaries/dependencies": [
+      "error",
+      {
+        "default": "disallow",
+        "policies": [
+          // app wires everything together, but only through front doors.
+          { "from": { "element": { "type": "app" } }, "allow": { "to": { "element": { "types": ["app", "lib"] } } } },
+          { "from": { "element": { "type": "app" } }, "allow": { "to": { "element": { "types": ["feature", "ds"] }, "file": { "categories": "public-entry" } } } },
+          // A feature may use its own files, lib, and the DS front door. Never another feature.
+          { "from": { "element": { "type": "feature" } }, "allow": { "to": { "element": { "type": "feature", "captured": { "feature": "{{ from.element.captured.feature }}" } } } } },
+          { "from": { "element": { "type": "feature" } }, "allow": { "to": { "element": { "type": "lib" } } } },
+          { "from": { "element": { "type": "feature" } }, "allow": { "to": { "element": { "type": "ds" }, "file": { "categories": "public-entry" } } } },
+          // The DS and lib stand alone.
+          { "from": { "element": { "type": "ds" } }, "allow": { "to": { "element": { "type": "ds" } } } },
+          { "from": { "element": { "type": "lib" } }, "allow": { "to": { "element": { "type": "lib" } } } }
+        ]
+      }
+    ],
+
+    // 3. Tokens only: unknown classes (bg-red-500) and arbitrary values (p-[13px]) fail.
+    "better-tailwindcss/no-unknown-classes": "error",
+    "better-tailwindcss/no-restricted-classes": [
+      "error",
+      { "restrict": [{ "pattern": "^.*\\[.*\\].*$", "message": "No arbitrary values. Use a token class, or propose a new token." }] }
+    ],
+
+    // 4. Browser storage and the service worker only through their wrappers.
+    "no-restricted-globals": [
+      "error",
+      { "name": "localStorage", "message": "App data comes from the API via TanStack Query. Small prefs use src/lib/storage." },
+      { "name": "sessionStorage", "message": "Use src/lib/storage." }
+    ],
+    "no-restricted-properties": [
+      "error",
+      { "object": "window", "property": "localStorage", "message": "Use src/lib/storage." },
+      { "object": "window", "property": "sessionStorage", "message": "Use src/lib/storage." },
+      { "object": "navigator", "property": "serviceWorker", "message": "Service worker code lives only in src/app/pwa." }
+    ]
+  },
+
+  "overrides": [
+    {
+      "files": ["src/lib/storage/**", "src/app/pwa/**"],
+      "rules": { "no-restricted-globals": "off", "no-restricted-properties": "off" }
+    },
+    {
+      // 5. UI building blocks (sheets, dialogs, popovers) are wrapped once, in the DS.
+      "files": ["src/features/**", "src/app/**", "src/lib/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          { "patterns": [{ "group": ["@radix-ui/*", "@base-ui/*", "@base-ui-components/*", "@headlessui/*", "vaul"], "message": "Use the DS component, or propose one for src/ds." }] }
+        ]
+      }
+    }
+  ]
 }

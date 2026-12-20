@@ -2,6 +2,11 @@
 
 Newest first. One entry per change: **date, what changed, why, link to ADR.** Small changes (e.g. swapping a library) can be logged here without a full ADR.
 
+## 2026-12-20
+
+- **Frontend architecture, design system and guardrails.** Feature-based folders; Storybook 11 is the whole DS site (agent-ready, WCAG 2.2 AA); lint via oxlint with `eslint-plugin-boundaries` and `eslint-plugin-better-tailwindcss` (ESLint's TS parser doesn't support TypeScript 7); Tailwind palette removed; CI blocks hex codes and unapproved changes to protected files; `vite-plugin-pwa` rules. Also accepted: TanStack Router + TanStack Query, the fixed bottom bar, the update toast and read-only offline. Why: make "use the DS, keep folders clean" automatic before Phase 3 builds screens. ([0009](0009-frontend-architecture-and-design-system.md))
+- **All PRs target `staging`; `staging` becomes the default branch.** Only the `staging` → `main` promotion targets `main`. Dependabot targets `staging` too. Why: Valmé's standing rule. ([0007](0007-environments-and-promotion.md), [0009](0009-frontend-architecture-and-design-system.md))
+
 ## 2026-12-18
 
 - **Phase 0 foundations built.** Monorepo (`web/`, `api/`, `supabase/`, `infra/`), Terraform for both Supabase projects, the Vercel project and GitHub environments, CI/plan/deploy workflows, first migration. Small deviations, recorded here rather than in new ADRs: Terraform gets a third workspace, `envs/shared`, for things that exist once (the Vercel project, branch rules); the Go API and web app deploy as two **Vercel Services** in one project (`vercel.json`); browser clients get read-only RLS policies, with all writes through Go. ([0005](0005-hosting-zero-budget.md), [0007](0007-environments-and-promotion.md), [0008](0008-terraform.md))

@@ -8,6 +8,8 @@ name: CI
 
 on:
   pull_request:
+    # labeled/unlabeled re-run the checks when "protected-approved" is added.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
     branches: [main, staging]
 
@@ -146,10 +148,47 @@ jobs:
             echo "::endgroup::"
           done
 
+  # Design-system and PWA guardrails. Always runs; takes seconds.
+  guardrails:
+    name: Guardrails
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # Colors come from theme tokens only. Hex codes belong in src/index.css.
+      - name: No hex colors outside the theme
+        run: |
+          if grep -rnE "(^|[^&[:alnum:]_/])#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b" web/src \
+               --include='*.ts' --include='*.tsx' --include='*.css' \
+               --exclude='index.css'; then
+            echo "::error::Hex color found. Use a theme token class (bg-card, text-progress...) or add a token in web/src/index.css."
+            exit 1
+          fi
+      # Files in .github/protected-paths.txt need Valmé's OK: the label
+      # "protected-approved" on the pull request.
+      - name: Protected files need approval
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'protected-approved') }}
+        run: |
+          # Print each changed file that starts with a path from the list.
+          hits="$(git diff --name-only "$BASE...$HEAD" | awk '
+            NR == FNR { if ($0 !~ /^#/ && NF) prefix[++n] = $0; next }
+            { for (i = 1; i <= n; i++) if (index($0, prefix[i]) == 1) { print; next } }
+          ' .github/protected-paths.txt -)"
+          if [ -z "$hits" ]; then echo "No protected files changed."; exit 0; fi
+          echo "Protected files changed:"; echo "$hits"
+          if [ "$APPROVED" = "true" ]; then echo "Approved with the protected-approved label."; exit 0; fi
+          echo "::error::This PR changes protected files. Add the 'protected-approved' label once Valmé has reviewed them."
+          exit 1
+
   # One stable check name for branch rules to require, whatever was skipped.
   ci-passed:
     name: CI passed
-    needs: [changes, api, web, db, infra]
+    needs: [changes, api, web, db, infra, guardrails]
     if: always()
     runs-on: ubuntu-latest
     steps:
