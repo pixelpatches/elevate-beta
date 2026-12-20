@@ -74,6 +74,30 @@ resource "vercel_project" "app" {
   }
 }
 
+# Design system site (Storybook, ADR 0009). Its own project so the app's
+# build and domains stay separate. It follows `staging`, the branch where
+# components land, so the site always shows what the app is about to use.
+# Fake data only (the repo and this site are public).
+resource "vercel_project" "ds" {
+  name      = "elevate-ds"
+  team_id   = local.vercel_team_id
+  framework = null
+
+  git_repository = {
+    type              = "github"
+    repo              = "${local.github_owner}/${local.github_repository}"
+    production_branch = "staging"
+  }
+
+  root_directory   = "web"
+  install_command  = "npm ci"
+  build_command    = "npm run build-storybook"
+  output_directory = "storybook-static"
+
+  # Skip the build when nothing under web/ changed (exit 0 = skip).
+  ignore_command = "git diff --quiet HEAD^ HEAD -- ."
+}
+
 # ---------------------------------------------------------------------------
 # GitHub branches and rules
 # ---------------------------------------------------------------------------

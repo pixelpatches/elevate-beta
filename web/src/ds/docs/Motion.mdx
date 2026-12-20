@@ -1,0 +1,21 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+
+<Meta title="Foundations/Motion" />
+
+# Motion
+
+Elevate is for ADHD-friendly quick wins, so motion **rewards and explains**.
+It's never decoration, and it never makes anyone wait.
+
+| Token | Curve | Use |
+|---|---|---|
+| `ease-calm` | `cubic-bezier(0.2, 0.9, 0.3, 1)` | Things arriving: sheets, toasts, cards, steps. 260 to 480ms. |
+| `ease-pop` | `cubic-bezier(0.3, 1.5, 0.5, 1)` | Small wins: a check landing, a block filling. 300 to 420ms. |
+
+- Signature moments (signed off): the confirm button's label morphs into a
+  check (~300ms), then Home with the undo toast. A funded card celebrates in
+  place, then condenses. The first-ever win gets a full screen.
+- Skeleton shimmer is slow and faint (1.6s).
+- **Reduce Motion**: every animation has a fallback, either a fade or
+  nothing. Under Reduce Motion the shimmer stops and spinners slow down.
+  Storybook and tests check both.

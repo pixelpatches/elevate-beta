@@ -1,0 +1,47 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+
+<Meta title="Working with Storybook" />
+
+# Working with Storybook
+
+Short lessons, one per Storybook pull request. Each one teaches what that PR
+added. Try them on the live site, or locally with `npm run storybook` in `web/`.
+
+---
+
+## Lesson 1: finding your way around
+
+**What a story is.** A story is one saved state of one component, such as
+"Button, pending" or "EmptyState, first time". The component is real code;
+the story just sets its props. When the component changes, every story
+updates, so the DS can't drift from the app.
+
+**The three places you'll use most:**
+
+1. **Sidebar (left).** Pages are grouped: Foundations, Components, Patterns…
+   A page with a document icon is a docs page like this one. A component's
+   entry opens a list of its stories.
+2. **Canvas (middle).** Shows the selected story by itself. The toolbar above
+   it can switch the viewport to **Phone (390 x 844)**, the size of our mocks,
+   and can measure spacing (the ruler icon).
+3. **Addons panel (bottom or right).**
+   - **Controls**: change a prop live, such as the label or `pending: true`,
+     and watch the component react. Nothing you change here is saved.
+   - **Accessibility**: an axe check of the story against WCAG rules. Green
+     passes, red is a violation with a link to how to fix it.
+
+**The Docs tab.** Every component also gets a docs page that is built
+automatically. It shows a props table read straight from the TypeScript
+code, and every story with a **Show code** button, so you can copy the exact
+code for that state.
+
+**Try it (5 minutes):**
+
+1. Open **Foundations → Colors**. Each swatch reads its value live from the
+   theme. Compare it with the color roles we signed off.
+2. Switch the viewport to **Phone** from the toolbar.
+3. Open `/tokens.json` from the Getting started page. It's the same colors as
+   data that agents and design tools can read.
+
+**Coming in Lesson 2** (the components PR): the stories file (`*.stories.tsx`),
+args and controls, and a small story for you to write yourself.

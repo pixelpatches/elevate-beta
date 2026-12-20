@@ -1,0 +1,45 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+
+<Meta title="Foundations/Principles" />
+
+# Principles and Laws of UX
+
+Every design and every build follows these. When a mock or a screen breaks
+one, say which and why, or fix it. Source: [lawsofux.com](https://lawsofux.com).
+
+## Our three
+
+1. **Pressure, not panic.** Show what's due and what to do next, calmly.
+   Amber means “look”, never “danger”. Late is neutral grey.
+2. **Quick wins, made visible.** Every dollar moves something you can see,
+   and finishing something is celebrated.
+3. **One clear next step.** Each screen has one primary action, and the
+   button says what it will do (“Add $420”).
+
+## Laws of UX, and where Elevate uses them
+
+| Law | What it says | In Elevate |
+|---|---|---|
+| Fitts's law | Big, close targets are faster to hit. | 44px minimum targets, 48px bottom bar. Primary actions sit in the thumb zone at the bottom. |
+| Hick's law | More choices, slower decisions. | One primary per screen. Paged forms ask one thing per step. Amount chips limited to four. |
+| Miller's law | We hold about 7 ± 2 things in mind. | Progress blocks capped at about 8 to 12 per target. Short lists per step. |
+| Cognitive load | Every extra element costs attention. | Bills stay mostly invisible; Home shows this week first and the rest on the shelf. |
+| Doherty threshold | Responses under 400ms keep people in flow. | Instant pending state on tap. Skeletons only after ~300ms. Pending shows at least 400ms so it doesn't flicker. |
+| Goal-gradient effect | Effort speeds up as the goal gets close. | Blocks and gauges show how close you are; “$18 to the next block”. |
+| Zeigarnik effect | Unfinished tasks stick in the mind. | Partly filled blocks and “$X to go” invite the next step, without nagging. |
+| Peak-end rule | People judge an experience by its peak and its end. | Win moments, and the confirm morph into a check, then Home with the undo toast. |
+| Von Restorff effect | The thing that differs is remembered. | One color, one job: funded indigo stands out only for wins. |
+| Jakob's law | People expect your app to work like the others they use. | Standard patterns: bottom sheet, toast with Undo, back at top-left, step dots. |
+| Law of proximity | Things close together read as a group. | Labels sit with their values. Notes sit right above the button they're about. |
+| Law of common region | A shared border makes a group. | Cards group a target's name, progress and numbers. |
+| Law of similarity | Things that look alike seem to work alike. | Every pressable control has the same pill shape. |
+| Serial position effect | First and last items are remembered best. | Due-soonest first. The primary action comes last, at the bottom. |
+| Tesler's law | Some complexity can't go away; someone has to carry it. | The Go API does the money math (slices, catch-up, pace), so the person never has to. |
+| Postel's law | Accept loosely, output strictly. | Amount fields accept “$1,200” or “1200.5”. Paste and password managers always work. |
+| Aesthetic-usability effect | Things that look good feel easier to use. | Calm, polished motion and type, which buys patience on a tough money week. |
+| Choice overload | Too many options paralyze. | Smart defaults and “Suggest a split” instead of a blank grid of fields. |
+
+## The grid
+
+Spacing and sizes follow an **8pt grid**: steps of 8px, with 4px half steps
+where needed. See Layout and touch.

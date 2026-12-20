@@ -23,8 +23,11 @@ src/
 - Page height: `min-h-dvh`, never `100vh` or `h-screen`. Let the page scroll;
   avoid fixed-height scroll boxes.
 - Safe areas: the app shell and bottom bar pad with
-  `max(env(safe-area-inset-*), 12px)`. Needs `viewport-fit=cover` in
-  `index.html`. Screens don't add their own.
+  `max(env(safe-area-inset-*), 12px)`. Screens don't add their own. Needs
+  `viewport-fit=cover` in `index.html` (not there yet; it lands with the app
+  shell, as `index.html` is protected).
+- 8pt grid: whole Tailwind steps only (`gap-2` = 8px; odd steps are 4px
+  half steps). No `gap-1.5`-style fractions except `0.5` for hairlines.
 - Touch targets at least 44 x 44px; bottom-bar buttons 48px. Small icons get
   an invisible 44px hit area. DS components own this.
 - Inputs use 16px text or larger (iPhone zooms on smaller).

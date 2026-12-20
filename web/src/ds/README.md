@@ -5,6 +5,7 @@ Every shared piece of UI lives here, and Storybook is its website
 
 ```
 ds/
+  docs/        site pages: Getting started, Foundations, Governance, Changelog
   tokens/      theme CSS, spacing, radius, type scale, motion, z-index
   primitives/  Text, Icon, Button, IconButton, Stack, Surface
   components/  Chip, AmountField, ProgressBar, Gauge, Blocks, StepDots, BottomSheet, Toast,
@@ -29,5 +30,9 @@ Rules:
 - New components are proposed first (name, purpose, props, states, where
   used), mocked and signed off by Valmé, then built here with a story.
 
-The theme tokens still live in `src/index.css`; they move into `tokens/`
-when Storybook is set up.
+Tokens: `src/index.css` is the source of truth (Tailwind reads it).
+`npm run tokens` writes `ds-site/tokens.json` (W3C DTCG) from it for agents,
+Storybook's theme and design tools; CI fails if it's stale. Site-wide docs
+pages (Getting started, Foundations, Governance, Changelog) live in `docs/`.
+
+Run the site: `npm run storybook` (http://localhost:6006; MCP at /mcp).

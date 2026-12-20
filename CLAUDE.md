@@ -39,9 +39,11 @@ A new dependency needs Valmé's OK first, plus a line in
   No hex codes, no Tailwind palette colors, no arbitrary values (`p-[13px]`).
   Lint and CI fail on all three.
 - Accessibility target: **WCAG 2.2 AA**.
-- Always give system feedback: skeletons while content loads, a pending state
-  on the button that's working, clear success and calm error messages, and
-  designed empty states. Details in [web/CLAUDE.md](web/CLAUDE.md).
+- Every design and build follows the Laws of UX and our principles (DS site:
+  Foundations → Principles). Spacing and sizes sit on an **8pt grid** (4px
+  half steps where needed); lint blocks off-grid steps.
+- Always give system feedback (skeletons, button pending state, calm errors,
+  empty states). Details in [web/CLAUDE.md](web/CLAUDE.md).
 
 ## Protected files (ask first)
 
@@ -58,7 +60,10 @@ with Valmé's OK. CI fails a PR that touches them until she adds the
 - No secrets in the repo, ever. It's public. Use fake data in stories, tests
   and screenshots, never Valmé's real bills.
 - Every product, design or process decision gets a row in the Elevate
-  decision log; stack decisions also get an ADR or a CHANGELOG entry.
+  decision log; stack decisions also get an ADR or a CHANGELOG entry, and
+  [docs/adr/STACK.md](docs/adr/STACK.md) is updated to match.
+- A PR that adds or changes Storybook includes a short lesson for Valmé
+  (what changed and how to try it); she is learning Storybook.
 
 ## Before you finish
 
