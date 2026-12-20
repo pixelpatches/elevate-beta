@@ -18,7 +18,7 @@ This folder is the single place to look up **what Elevate is built with, and why
 | [0006](0006-ci.md) | CI: GitHub Actions | Accepted (repo public, 2026-12-14) | 2026-12-14 |
 | [0007](0007-environments-and-promotion.md) | Three environments with manual promotion | Accepted | 2026-12-14 |
 | [0008](0008-terraform.md) | Terraform for platform configuration | Accepted | 2026-12-14 |
-| [0009](0009-frontend-architecture-and-design-system.md) | Frontend architecture, design system and guardrails | Accepted in part (router, data library proposed) | 2026-12-20 |
+| [0009](0009-frontend-architecture-and-design-system.md) | Frontend architecture, design system and guardrails | Accepted | 2026-12-20 |
 
 ## Statuses
 

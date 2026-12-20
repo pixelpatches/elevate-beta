@@ -1,6 +1,6 @@
 # 0009. Frontend architecture, design system and guardrails
 
-- **Status:** Accepted in part (2026-12-19). Router and server-data library are Proposed.
+- **Status:** Accepted (2026-12-19)
 - **Date:** 2026-12-20
 - **Deciders:** Valmé
 
@@ -48,11 +48,19 @@ deterministic guardrails for Claude and for the PWA. Advice and options:
 10. **No raw browser storage**: `localStorage` only through `lib/storage` for
     small prefs.
 
-**Proposed (needs Valmé's OK before installing):**
+**Accepted (Valmé, 2026-12-19, after the guardrails PR opened):**
 
 11. **TanStack Router** (typed routes and URL params) over React Router, which
     ADR 0004 left open.
 12. **TanStack Query** for all API data and Realtime refreshes.
+13. **Fixed bottom bar** (Add, Deduct, Menu): always visible on top-level
+    screens, mostly opaque with content scrolling behind, page padded so the
+    last card clears it, hidden inside flows and while the keyboard is open.
+    Its final look is confirmed on the Home mocks before it's built.
+14. **App updates**: a calm "New version ready" toast; the update applies on
+    the next launch, never in the middle of a flow.
+15. **Offline is read-only**: last-known data, clearly labeled; adding or
+    deducting money needs a connection (no offline write queue).
 
 ## Consequences
 

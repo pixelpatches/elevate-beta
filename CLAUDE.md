@@ -16,7 +16,7 @@ together. Read this before changing anything. Area rules: [web/CLAUDE.md](web/CL
 | Area | Choice |
 |---|---|
 | Web | Vite 8 + React 19 + TypeScript 7, Tailwind CSS 4, Motion |
-| Routing / server data | TanStack Router, TanStack Query (proposed in ADR 0009, confirm before installing) |
+| Routing / server data | TanStack Router, TanStack Query (ADR 0009) |
 | Design system | `web/src/ds/`, documented in Storybook 11 (the DS site) |
 | PWA | `vite-plugin-pwa` (Workbox). No other PWA or service-worker plugin |
 | Lint | oxlint, with `eslint-plugin-boundaries` and `eslint-plugin-better-tailwindcss` as JS plugins. Not ESLint (no TypeScript 7 support yet) |
