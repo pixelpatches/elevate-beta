@@ -100,5 +100,46 @@ and bottom, and left-aligns the text. Compare **Chip → Long Label In Row**
 before and after in the Small phone viewport. Tip: keep a "worst case" story
 for every component (longest name, biggest amount, empty list).
 
-**Coming in Lesson 3:** interaction tests, where a story clicks through
-itself and checks the result.
+## Lesson 3: interaction tests
+
+A story can also **use** the component by itself and check what happened.
+That's an interaction test. It lives in a `play` function:
+
+```tsx
+export const ShowAndHide: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)          // look inside this story only
+    const input = canvas.getByLabelText('Password') // find things the way a person would
+    await expect(input).toHaveAttribute('type', 'password')
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Show password' }))
+    await expect(input).toHaveAttribute('type', 'text') // now readable
+  },
+}
+```
+
+- `within`, `userEvent` and `expect` come from `storybook/test`.
+- Find things **by label or role and name** (`getByLabelText`,
+  `getByRole('button', { name: … })`), never by class names. If a test
+  can't find a button by its name, a screen reader can't either, so the
+  test doubles as an accessibility check.
+- `userEvent` clicks and types like a person: focus, key presses, the lot.
+- Open **Components → PasswordField → Show And Hide**, then the
+  **Interactions** tab. You'll see each step tick green. Press the
+  rewind button to replay it slowly.
+
+**Your turn (10 minutes):**
+
+1. Open `web/src/ds/components/PasswordField/PasswordField.stories.tsx`.
+   At the bottom there's a comment that starts with “Lesson 3, your turn”.
+2. Write `NewPasswordMet`: copy the `render` from `NewPassword`, then add a
+   `play` that types `longenough` into the field
+   (`await userEvent.type(input, 'longenough')`) and checks
+   `canvas.getByText('(done)')` is there.
+3. Run `npm run storybook` and watch it in the Interactions tab. Then
+   change `longenough` to `short` and watch it fail. That red step is what
+   a real bug would look like.
+
+**Coming in Lesson 4:** composing a whole screen from DS pieces in a story
+(see **Patterns → Screen → Sign In**), and why screens hold no styles of
+their own.

@@ -20,3 +20,5 @@ export const MenuInBottomBar: Story = { args: { icon: 'menu', label: 'Menu', siz
 export const Pending: Story = { args: { icon: 'refresh', label: 'Refreshing', pending: true } }
 /** Locked while money is saving. */
 export const Unavailable: Story = { args: { icon: 'back', label: 'Back', unavailable: true } }
+/** Inside a field: no fill, muted icon, 12px corners (PasswordField's Show button). */
+export const GhostInField: Story = { args: { icon: 'eye', label: 'Show password', variant: 'ghost' } }

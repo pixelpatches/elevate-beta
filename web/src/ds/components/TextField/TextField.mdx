@@ -1,0 +1,56 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './TextField.stories'
+
+<Meta of={Stories} />
+
+# TextField
+
+**Status: beta** · A labelled text input. From the signed-off Sign in and Setup boards.
+
+<Canvas of={Stories.Default} />
+
+<Canvas of={Stories.WithError} />
+
+## Use when
+
+- Any short typed answer: email, a target's name, an account's name.
+
+## Don't use when
+
+- Passwords: use PasswordField (it adds Show/Hide and the right autocomplete).
+- Money: use the amount input (coming with Setup).
+- Picking from a few options: use Chip.
+
+## Anatomy
+
+1 Label (always visible, above) · 2 Field, 52px, 16px text · 3 Optional trailing button (44px) · 4 Hint or error line.
+
+## States
+
+- Rest: input border
+- Focus: light border plus a 1px ring (2px total)
+- Error: amber border, alert icon and words under the field. The hint hides while the error shows.
+- Disabled: dimmed (rare; prefer explaining what's missing in the button)
+
+## Accessibility
+
+- A real `<label>`; the hint or error is tied to the input with `aria-describedby`, and errors set `aria-invalid`.
+- 16px text so iPhone doesn't zoom. 52px tall, so it's an easy target.
+- Never blocks paste or password managers (WCAG 3.3.8).
+- Error shown with an icon and words, not color alone.
+
+## Code
+
+```tsx
+import { TextField } from '@/ds'
+
+<TextField label="Email" type="email" autoComplete="username" value={email} onChange={…} error={problem} />
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+PasswordField, InlineMessage (for problems that aren't about one field)

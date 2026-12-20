@@ -1,0 +1,48 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './PageHeading.stories'
+
+<Meta of={Stories} />
+
+# PageHeading
+
+**Status: beta** · The heading block of a page: eyebrow, h1, description.
+
+<Canvas of={Stories.Default} />
+
+<Canvas of={Stories.WithEyebrow} />
+
+## Use when
+
+- The top of a Screen (Sign in, Check your inbox). PagedForm draws its own heading.
+
+## Don't use when
+
+- Section headings inside a page (Coming up): those are h2s.
+
+## Anatomy
+
+1 Eyebrow: where you are, muted · 2 h1: 30px Space Grotesk · 3 Description: soft grey body text.
+
+## States
+
+With or without eyebrow and description.
+
+## Accessibility
+
+One h1 per page, and it's this one.
+
+## Code
+
+```tsx
+import { PageHeading } from '@/ds'
+
+<PageHeading eyebrow="Reset password" title="Pick a new password" description="At least 8 characters." />
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+Screen, PagedForm

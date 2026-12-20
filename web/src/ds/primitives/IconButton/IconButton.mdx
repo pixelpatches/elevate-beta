@@ -23,11 +23,12 @@ import * as Stories from './IconButton.stories'
 
 ## Anatomy
 
-1 Round fill (secondary) or outline · 2 Icon (20px).
+1 Round fill (secondary), outline, or ghost (no fill, 12px corners, inside a field) · 2 Icon (20px).
 
 ## States
 
 - Rest
+- Ghost: muted icon, no fill (PasswordField's Show/Hide)
 - Pending (spinner)
 - Unavailable (dimmed, `aria-disabled`), e.g. Back while money saves
 

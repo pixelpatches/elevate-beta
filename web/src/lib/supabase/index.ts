@@ -6,6 +6,19 @@
 
 import { createClient } from '@supabase/supabase-js'
 
+// A used or expired reset link comes back as #error=…&error_code=otp_expired.
+// Read it before supabase-js sees the URL, so the app can show "That link has
+// expired" instead of a silent sign-in page.
+function readLinkError(): string | null {
+  const hash = globalThis.location?.hash ?? ''
+  if (!hash.includes('error')) return null
+  const params = new URLSearchParams(hash.slice(1))
+  return params.get('error_code') ?? params.get('error')
+}
+
+/** The error code from an auth link in the URL at start-up (e.g. otp_expired), or null. */
+export const linkErrorAtStart = readLinkError()
+
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined
 
