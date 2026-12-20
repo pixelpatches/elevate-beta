@@ -66,7 +66,8 @@ jobs:
           }
           # sqlc and the API's database tests read the migrations.
           area api   '^api/|^supabase/migrations/'
-          area web   '^web/'
+          # The web app's API types are generated from api/openapi.yaml.
+          area web   '^web/|^api/openapi\.yaml$'
           area db    '^supabase/'
           area infra '^infra/'
 
@@ -133,6 +134,11 @@ jobs:
         run: |
           npm run tokens
           git diff --exit-code -- ds-site/tokens.json || { echo "::error::Run 'npm run tokens' in web/ and commit ds-site/tokens.json."; exit 1; }
+      # src/lib/api/schema.d.ts is generated from api/openapi.yaml; it must be current.
+      - name: API types are up to date
+        run: |
+          npm run api:types
+          git diff --exit-code -- src/lib/api/schema.d.ts || { echo "::error::Run 'npm run api:types' in web/ and commit src/lib/api/schema.d.ts."; exit 1; }
       - run: npm run build
       # The design system site (Storybook) must build.
       - run: npm run build-storybook

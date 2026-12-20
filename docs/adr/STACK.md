@@ -6,9 +6,9 @@ _Last updated: 2026-12-20. Update this file whenever [CHANGELOG.md](CHANGELOG.md
 |---|---|---|---|
 | Backend language | **Go** (standard `net/http`, optional `chi`) | Accepted | [0003](0003-go-backend.md) |
 | DB access | `pgx` + `sqlc` (SQL first, no ORM); money in integer cents | Accepted | [0003](0003-go-backend.md) |
-| API contract | OpenAPI spec → generated TypeScript client | Accepted | [0003](0003-go-backend.md) |
+| API contract | OpenAPI spec → generated TypeScript client (`openapi-typescript` + `openapi-fetch`) | Accepted | [0003](0003-go-backend.md) |
 | Database | Supabase Postgres (Free), RLS on every table | Accepted | [0003](0003-go-backend.md) |
-| Auth | Supabase Auth; Go verifies the JWT | Accepted | [0003](0003-go-backend.md) |
+| Auth | Supabase Auth (`supabase-js` in the browser, implicit flow); Go verifies the JWT | Accepted | [0003](0003-go-backend.md) |
 | Live sync | Supabase Realtime (frontend subscribes directly) | Accepted | [0003](0003-go-backend.md) |
 | Migrations | Supabase CLI, plain SQL in `/supabase/migrations` | Accepted | [0003](0003-go-backend.md) |
 | Frontend language | TypeScript | Accepted | [0004](0004-frontend.md) |

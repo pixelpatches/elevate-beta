@@ -1,0 +1,31 @@
+import { QueryClientProvider } from '@tanstack/react-query'
+import { RouterProvider } from '@tanstack/react-router'
+import { useEffect } from 'react'
+import { onAuthChange } from '@/lib/auth'
+import { queryClient } from './queryClient'
+import { router } from './router'
+
+export function App() {
+  // Keep screens in step with the session: a reset link goes to the new
+  // password screen; signing out forgets every cached answer.
+  useEffect(
+    () =>
+      onAuthChange((event) => {
+        if (event === 'PASSWORD_RECOVERY') {
+          void router.navigate({ to: '/new-password', replace: true })
+        } else if (event === 'SIGNED_OUT') {
+          queryClient.clear()
+          void router.navigate({ to: '/sign-in', replace: true })
+        } else if (event === 'SIGNED_IN') {
+          void router.invalidate()
+        }
+      }),
+    [],
+  )
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
+  )
+}
