@@ -28,6 +28,8 @@ export { SliceTimeline, type SliceTimelineProps, type SliceTimelineItem } from '
 export { ActionRow, type ActionRowProps } from './components/ActionRow/ActionRow'
 export { Card, type CardProps } from './components/Card/Card'
 export { MetaLine, type MetaLineProps } from './components/MetaLine/MetaLine'
+export { MoneyInput, type MoneyInputProps } from './components/MoneyInput/MoneyInput'
+export { ProgressBar, type ProgressBarProps, type ProgressSegment } from './components/ProgressBar/ProgressBar'
 
 export { CtaFooter, type CtaFooterProps } from './patterns/CtaFooter/CtaFooter'
 export { PagedForm, type PagedFormProps } from './patterns/PagedForm/PagedForm'

@@ -7,7 +7,7 @@
 
 ## Rules
 - Colors: role tokens only (bg-card, text-progress, border-input). No hex, no Tailwind palette, no arbitrary values.
-- Type: text-caption, text-meta, text-small, text-body, text-control, text-title-sm, text-title, text-page, text-step, text-display, text-amount-sign, text-amount; font-sans (Inter), font-display (Space Grotesk).
+- Type: text-caption, text-meta, text-small, text-body, text-control, text-title-sm, text-title, text-page, text-step, text-display, text-amount-sign, text-amount, text-amount-sign-md, text-amount-md, text-amount-sign-sm, text-amount-sm; font-sans (Inter), font-display (Space Grotesk).
 - Radius: rounded-xs 8, sm 12, md 16 (inputs, rows), lg 20 (cards, toasts), xl 28 (sheets), full (pills).
 - Grid: 8pt (steps of 8px, 4px half steps; no fractional Tailwind steps except 0.5).
 - Principles: follow the Laws of UX page (Fitts, Hick, Doherty 400ms, goal-gradient, peak-end...).
@@ -32,7 +32,7 @@
 
 ## Components (import from "@/ds"; docs at /?path=/docs/<group>-<name>--docs)
 - Primitives: Button (variant primary|secondary|text, pending, pendingLabel, blockedReason, done), IconButton (label required, variant secondary|outline|ghost), Icon, Spinner, Logo (full|mark)
-- Components: Chip (selected, prefix), Skeleton + SkeletonGroup (label), InlineMessage (tone attention|info|funded|offline, layout card|banner, action), EmptyState (art, title, action, size), Toast (message, detail, action, duration), BottomSheet (open, onClose, title), StepDots, TextField (label, hint, error, trailing), PasswordField (purpose current|new, requirements), PageHeading (eyebrow, title, description), IconTile (icon), NoteCard (title), DatePicker (label, value YYYY-MM-DD, today, min), RadioCardGroup (label, options, value), ListRow (icon, title, meta, action, fresh), DashedButton, IntroList (items), SliceTimeline (label, items: title, due, late, amount, mark open|current|covered, progress), ActionRow (title, meta, value, valueIsEmpty), Card (tone raised|sunken), MetaLine (items)
+- Components: Chip (selected, prefix), Skeleton + SkeletonGroup (label), InlineMessage (tone attention|info|funded|offline, layout card|banner, action), EmptyState (art, title, action, size), Toast (message, detail, action, duration), BottomSheet (open, onClose, title), StepDots, TextField (label, hint, error, trailing), PasswordField (purpose current|new, requirements), PageHeading (eyebrow, title, description), IconTile (icon), NoteCard (title), DatePicker (label, value YYYY-MM-DD, today, min), RadioCardGroup (label, options, value), ListRow (icon, title, meta, action, fresh), DashedButton, IntroList (items), SliceTimeline (label, items: title, due, late, amount, mark open|current|covered, progress), ActionRow (title, meta, value, valueIsEmpty), Card (tone raised|sunken), MetaLine (items), MoneyInput (value string + onValueChange, label, size lg|md|sm|inline, negative, hint, error; parse with parseCents from src/lib/money), ProgressBar (totalCents, segments [{kind progress|adding|removed, cents}], size md|sm, label, valueText)
 - Patterns: CtaFooter (note above, hint, secondary, primary), PagedForm (step?, total?, eyebrow, title, description, onBack, onClose?, locked, footer), Screen (topLeft, topRight, footer; standalone pages)
 - Hooks: useDelayedFlag (show skeletons after 300ms), useMinDuration (pending at least 400ms)
 
