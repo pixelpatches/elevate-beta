@@ -11,3 +11,6 @@ Imports nothing from `features/`, `ds/` or `app/`.
 `formatDollars(dollars)` for the API's pre-rounded whole dollars, and
 `centsToInput(cents)`. No floats and no money math; tests run with
 `npm run test:unit`.
+
+`words/`: `namesList`, `targetName`, `shortName`, wording shared by Add
+funds and Deduct. `dates/`: `dueLabel`, `byLabel`, `weekdayOf`.

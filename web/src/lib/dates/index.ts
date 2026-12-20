@@ -19,3 +19,13 @@ export function dueLabel(dueOn: string, daysLeft: number, thisWeek: boolean): st
   if (thisWeek) return `due ${weekdayOf(dueOn)}`
   return `due in ${daysLeft} days`
 }
+
+const monthDay = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+
+/** "by today", "by tomorrow", "by Sun" (within a week), else "by Dec 28". */
+export function byLabel(dueOn: string, daysLeft: number): string {
+  if (daysLeft === 0) return 'by today'
+  if (daysLeft === 1) return 'by tomorrow'
+  if (daysLeft > 1 && daysLeft < 7) return `by ${weekdayOf(dueOn)}`
+  return `by ${monthDay.format(new Date(`${dueOn}T00:00:00Z`))}`
+}
