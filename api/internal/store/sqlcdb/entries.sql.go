@@ -170,6 +170,23 @@ func (q *Queries) IncomeSourceExists(ctx context.Context, arg IncomeSourceExists
 	return exists, err
 }
 
+const lastAddAmount = `-- name: LastAddAmount :one
+select amount_cents from entries
+where household_id = $1 and kind = 'add' and voided_at is null
+  and note is distinct from 'Starting amount'
+order by occurred_at desc, created_at desc
+limit 1
+`
+
+// The newest live add entry's amount, for the "Last added" chip. Starting
+// amounts saved at setup don't count as something that came in.
+func (q *Queries) LastAddAmount(ctx context.Context, householdID string) (money.Cents, error) {
+	row := q.db.QueryRow(ctx, lastAddAmount, householdID)
+	var amount_cents money.Cents
+	err := row.Scan(&amount_cents)
+	return amount_cents, err
+}
+
 const listIncomeSources = `-- name: ListIncomeSources :many
 select id, name from income_sources
 where household_id = $1 and archived_at is null

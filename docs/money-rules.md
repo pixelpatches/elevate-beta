@@ -76,7 +76,26 @@ first.
 
 - Add funds and deduct both take a total and per-target amounts that must add
   up to it exactly. Choosing a target implies its account.
-- A deduct can't take more than a target holds right now (whether it should
-  spill to other targets is an open Phase 4 question).
+- A deduct can't take more than a target holds right now: the money
+  allocated straight to it (`deductible_cents`). Typing more is capped in
+  the form; only Suggest spills over to other targets (signed off, Phase 4).
+- **Picker** (`GET /api/entries/targets`): Add funds offers each active
+  plan's first slice that still needs money (catch-up and roll-forward
+  handle the rest), never a funded plan. Deduct offers every active target
+  holding money of its own. Both soonest due first.
+- **Suggest a split** (`POST /api/entries/suggest`): Add funds fills this
+  week's targets first (due this week or late), then soonest due, each only
+  up to what it still needs. Deduct is the reverse: due last first, with
+  this week's and funded targets last, each giving at most what it holds.
+  Whatever can't be placed comes back as `left_cents`. An account filter
+  limits the targets.
+- **Preview** (`POST /api/entries/preview`): every touched target before
+  and after, the week's gauge and Home pace before and after, each plan's
+  pace before and after, and for a deduct that un-funds a split-bill slice
+  (not the last), each later slice's goal now and if the slice's day passes
+  without a top-up. When all targets share one account it's named as the
+  account the entry is from.
+- **Last added**: Home's `last_add_cents` is the newest live add, not
+  counting setup's starting amounts.
 - Undo marks the entry voided; nothing is deleted. Undo is refused if it would
   leave a target below $0 (undo the later deduct first).

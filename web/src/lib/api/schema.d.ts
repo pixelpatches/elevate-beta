@@ -456,6 +456,144 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/entries/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Targets the Add funds or Deduct picker offers, soonest due first
+         * @description Add: each active plan's first slice that still needs money (funded plans aren't offered). Deduct: every active target holding money of its own, with how much it can give up.
+         */
+        get: {
+            parameters: {
+                query: {
+                    kind: "add" | "deduct";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Picker rows */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PickTarget"][];
+                    };
+                };
+                422: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/entries/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suggest a split (add, this week first then soonest due; deduct, due last first) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        kind: "add" | "deduct";
+                        amount_cents: number;
+                        /**
+                         * Format: uuid
+                         * @description only suggest targets in this account
+                         */
+                        account_id?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Suggested split */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Suggestion"];
+                    };
+                };
+                422: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/entries/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview what an add or deduct changes, without saving */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        kind: "add" | "deduct";
+                        amount_cents: number;
+                        allocations: components["schemas"]["Allocation"][];
+                    };
+                };
+            };
+            responses: {
+                /** @description Preview */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EntryPreview"];
+                    };
+                };
+                422: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/entries/add": {
         parameters: {
             query?: never;
@@ -714,7 +852,113 @@ export interface components {
                 weeks_early?: number;
             };
         };
+        PickTarget: {
+            /** Format: uuid */
+            target_id: string;
+            /** Format: uuid */
+            bill_id?: string;
+            name: string;
+            /** Format: uuid */
+            account_id: string;
+            slice_number: number;
+            slice_count: number;
+            due_on: components["schemas"]["Date"];
+            days_left: number;
+            goal_cents: number;
+            credited_cents: number;
+            remaining_cents: number;
+            /** @enum {string} */
+            status: "funded" | "open" | "rolled_over" | "late";
+            /** @description due this week or late */
+            this_week: boolean;
+            /** @description what a deduct can take from it now */
+            deductible_cents: number;
+            dollars: components["schemas"]["CardDollars"];
+        };
+        /** @description whole dollars (goal/remaining round up, saved rounds down) */
+        CardDollars: {
+            goal: number;
+            saved: number;
+            remaining: number;
+        };
+        Suggestion: {
+            allocations: components["schemas"]["Allocation"][];
+            /** @description what couldn't be placed */
+            left_cents: number;
+        };
+        TargetState: {
+            goal_cents: number;
+            credited_cents: number;
+            remaining_cents: number;
+            /** @enum {string} */
+            status: "funded" | "open" | "rolled_over" | "late";
+            dollars: components["schemas"]["CardDollars"];
+        };
+        CatchUpSlice: {
+            /** Format: uuid */
+            target_id: string;
+            slice_number: number;
+            goal_cents: number;
+            goal_if_missed_cents: number;
+            dollars: {
+                goal: number;
+                goal_if_missed: number;
+            };
+        };
+        PreviewTarget: {
+            /** Format: uuid */
+            target_id: string;
+            /** Format: uuid */
+            bill_id?: string;
+            name: string;
+            /** Format: uuid */
+            account_id: string;
+            slice_number: number;
+            slice_count: number;
+            due_on: components["schemas"]["Date"];
+            days_left: number;
+            /** @description positive for add */
+            change_cents: number;
+            before: components["schemas"]["TargetState"];
+            after: components["schemas"]["TargetState"];
+            plan_pace: {
+                before: components["schemas"]["Pace"];
+                after: components["schemas"]["Pace"];
+            };
+            /** @description deduct from a split-bill slice that won't be funded; later slices' goals if its day passes without a top-up */
+            catch_up?: components["schemas"]["CatchUpSlice"][];
+        };
+        WeekState: {
+            needed_cents: number;
+            made_cents: number;
+            all_funded: boolean;
+            dollars: {
+                needed: number;
+                made: number;
+            };
+        };
+        EntryPreview: {
+            /** @enum {string} */
+            kind: "add" | "deduct";
+            amount_cents: number;
+            targets: components["schemas"]["PreviewTarget"][];
+            week: {
+                before: components["schemas"]["WeekState"];
+                after: components["schemas"]["WeekState"];
+            };
+            pace: {
+                before: components["schemas"]["Pace"];
+                after: components["schemas"]["Pace"];
+            };
+            /**
+             * Format: uuid
+             * @description set when every target shares one account
+             */
+            account_id?: string;
+        };
         Home: {
+            /** @description newest add's amount for the "Last added" chip (setup starting amounts don't count) */
+            last_add_cents?: number | null;
             today?: components["schemas"]["Date"];
             week?: {
                 starts_on?: components["schemas"]["Date"];
