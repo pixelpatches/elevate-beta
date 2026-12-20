@@ -113,6 +113,21 @@ func TestMoneyFlow(t *testing.T) {
 	a.do("POST", "/api/household", map[string]string{"name": "Home", "time_zone": "America/New_York"}, http.StatusCreated, nil)
 	a.do("POST", "/api/household", map[string]string{"name": "Again", "time_zone": "America/New_York"}, http.StatusConflict, nil)
 
+	// The first win shows once per household (D113).
+	var hh struct {
+		FirstWinSeen bool `json:"first_win_seen"`
+	}
+	a.do("GET", "/api/household", nil, http.StatusOK, &hh)
+	if hh.FirstWinSeen {
+		t.Fatal("first win seen before it happened")
+	}
+	a.do("POST", "/api/household/first-win-seen", nil, http.StatusNoContent, nil)
+	a.do("POST", "/api/household/first-win-seen", nil, http.StatusNoContent, nil)
+	a.do("GET", "/api/household", nil, http.StatusOK, &hh)
+	if !hh.FirstWinSeen {
+		t.Fatal("first win not remembered")
+	}
+
 	var acct struct{ ID string }
 	a.do("POST", "/api/accounts", map[string]string{"name": "Checking A"}, http.StatusCreated, &acct)
 	a.do("POST", "/api/accounts", map[string]string{"name": "checking a"}, http.StatusConflict, nil)

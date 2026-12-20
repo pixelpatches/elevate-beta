@@ -70,6 +70,7 @@ type Household struct {
 	SplitThresholdCents money.Cents
 	CreatedAt           pgtype.Timestamptz
 	UpdatedAt           pgtype.Timestamptz
+	FirstWinSeenAt      pgtype.Timestamptz
 }
 
 type HouseholdMember struct {

@@ -67,6 +67,11 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/Household" }
         "422": { $ref: "#/components/responses/Error" }
+  /api/household/first-win-seen:
+    post:
+      summary: Record that the full-screen first win was shown (it shows once per household)
+      responses:
+        "204": { description: Saved }
   /api/home:
     get:
       summary: Everything the Home screen shows
@@ -349,6 +354,7 @@ components:
         time_zone: { type: string }
         week_starts_on: { type: integer, description: 0 = Sunday }
         split_threshold_cents: { type: integer }
+        first_win_seen: { type: boolean, description: the full-screen first win was already shown on some phone }
     Account:
       type: object
       properties:
@@ -487,6 +493,9 @@ components:
             goal: { type: integer }
             saved: { type: integer }
             remaining: { type: integer }
+            to_next_block: { type: integer, description: rounded up }
+        blocks: { type: integer, description: "even blocks in the card's bar: one per $25, 1 to 12 (D110)" }
+        to_next_block_cents: { type: integer, description: what fills the next block; 0 once funded }
         bill:
           type: object
           description: the "Whole bill" bar, only on slices of a split bill

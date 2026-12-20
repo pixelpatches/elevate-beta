@@ -26,3 +26,9 @@ returning *;
 -- name: EnsureAuthUser :exec
 -- Only for local tests on plain Postgres; Supabase Auth owns auth.users.
 insert into auth.users (id) values ($1) on conflict do nothing;
+
+-- name: MarkFirstWinSeen :exec
+-- Keeps the first time it was seen.
+update households
+set first_win_seen_at = coalesce(first_win_seen_at, now())
+where id = $1;

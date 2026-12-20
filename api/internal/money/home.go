@@ -40,9 +40,10 @@ const (
 
 // CardDollars are a card's whole-dollar numbers for the dashboard.
 type CardDollars struct {
-	Goal      int64 `json:"goal"`      // rounded up
-	Saved     int64 `json:"saved"`     // rounded down
-	Remaining int64 `json:"remaining"` // rounded up
+	Goal        int64 `json:"goal"`          // rounded up
+	Saved       int64 `json:"saved"`         // rounded down
+	Remaining   int64 `json:"remaining"`     // rounded up
+	ToNextBlock int64 `json:"to_next_block"` // rounded up
 }
 
 // BillProgress is the "Whole bill" bar shown on slices of a split bill.
@@ -73,6 +74,34 @@ type Card struct {
 	UserPriority bool          `json:"user_priority"`
 	Dollars      CardDollars   `json:"dollars"`
 	Bill         *BillProgress `json:"bill,omitempty"`
+	// Blocks is how many even blocks the card's bar has; ToNextBlock is
+	// what fills the next one ("$18 to the next block"). See Blocks.
+	Blocks      int   `json:"blocks"`
+	ToNextBlock Cents `json:"to_next_block_cents"`
+}
+
+// BlockSize and MaxBlocks shape Home's block bars (D110): one block per
+// $25 of a goal, at most 12, all the same size.
+const (
+	BlockSize Cents = 2500
+	MaxBlocks       = 12
+)
+
+// Blocks splits a goal into even blocks and says how much more fills the
+// next one. A funded goal has nothing to the next block.
+func Blocks(goal, credited Cents) (n int, toNext Cents) {
+	if goal <= 0 {
+		return 1, 0
+	}
+	n = int(min(Cents(MaxBlocks), max(1, ceilDiv(goal, int(BlockSize)))))
+	if credited >= goal {
+		return n, 0
+	}
+	credited = max(credited, 0)
+	// The next block's edge: the smallest k*goal/n (rounded up) past credited.
+	k := credited*Cents(n)/goal + 1
+	edge := ceilDiv(k*goal, n)
+	return n, edge - credited
 }
 
 // Week is the gauge on top of Home.
@@ -214,6 +243,8 @@ func newCard(p HomePlan, v PlanView, i int, meta TargetMeta) Card {
 			Remaining: RoundUpDollars(s.Remaining),
 		},
 	}
+	c.Blocks, c.ToNextBlock = Blocks(s.Goal, s.Credited)
+	c.Dollars.ToNextBlock = RoundUpDollars(c.ToNextBlock)
 	if len(v.Slices) > 1 {
 		c.Bill = &BillProgress{
 			Total: v.Total, Credited: v.Total - v.Remaining, Remaining: v.Remaining,

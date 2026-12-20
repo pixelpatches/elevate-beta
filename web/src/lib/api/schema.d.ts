@@ -114,6 +114,40 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/household/first-win-seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record that the full-screen first win was shown (it shows once per household) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Saved */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/home": {
         parameters: {
             query?: never;
@@ -705,6 +739,8 @@ export interface components {
             /** @description 0 = Sunday */
             week_starts_on?: number;
             split_threshold_cents?: number;
+            /** @description the full-screen first win was already shown on some phone */
+            first_win_seen?: boolean;
         };
         Account: {
             /** Format: uuid */
@@ -847,7 +883,13 @@ export interface components {
                 goal?: number;
                 saved?: number;
                 remaining?: number;
+                /** @description rounded up */
+                to_next_block?: number;
             };
+            /** @description even blocks in the card's bar: one per $25, 1 to 12 (D110) */
+            blocks?: number;
+            /** @description what fills the next block; 0 once funded */
+            to_next_block_cents?: number;
             /** @description the "Whole bill" bar, only on slices of a split bill */
             bill?: {
                 total_cents?: number;
