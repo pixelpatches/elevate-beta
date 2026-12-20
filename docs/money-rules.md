@@ -74,6 +74,13 @@ first.
   target for the runway view. **All funded**: `all_funded` is true and
   `next_week` lists next week's open slices to offer first.
 
+## Blocks (D110)
+
+Home's cards fill a row of even blocks: one block per $25 of the goal,
+at least 1 and at most 12. `to_next_block_cents` is what fills the next
+block: the smallest block edge (k × goal / blocks, rounded up to a cent)
+past what's saved. It's 0 once the target is funded.
+
 ## Money entries
 
 - Add funds and deduct both take a total and per-target amounts that must add

@@ -28,7 +28,7 @@ func (q *Queries) AddHouseholdMember(ctx context.Context, arg AddHouseholdMember
 const createHousehold = `-- name: CreateHousehold :one
 insert into households (name, time_zone)
 values ($1, $2)
-returning id, name, time_zone, week_starts_on, split_threshold_cents, created_at, updated_at
+returning id, name, time_zone, week_starts_on, split_threshold_cents, created_at, updated_at, first_win_seen_at
 `
 
 type CreateHouseholdParams struct {
@@ -47,6 +47,7 @@ func (q *Queries) CreateHousehold(ctx context.Context, arg CreateHouseholdParams
 		&i.SplitThresholdCents,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.FirstWinSeenAt,
 	)
 	return i, err
 }
@@ -62,7 +63,7 @@ func (q *Queries) EnsureAuthUser(ctx context.Context, id string) error {
 }
 
 const getHouseholdForUser = `-- name: GetHouseholdForUser :one
-select h.id, h.name, h.time_zone, h.week_starts_on, h.split_threshold_cents, h.created_at, h.updated_at
+select h.id, h.name, h.time_zone, h.week_starts_on, h.split_threshold_cents, h.created_at, h.updated_at, h.first_win_seen_at
 from households h
 join household_members m on m.household_id = h.id
 where m.user_id = $1
@@ -82,8 +83,21 @@ func (q *Queries) GetHouseholdForUser(ctx context.Context, userID string) (House
 		&i.SplitThresholdCents,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.FirstWinSeenAt,
 	)
 	return i, err
+}
+
+const markFirstWinSeen = `-- name: MarkFirstWinSeen :exec
+update households
+set first_win_seen_at = coalesce(first_win_seen_at, now())
+where id = $1
+`
+
+// Keeps the first time it was seen.
+func (q *Queries) MarkFirstWinSeen(ctx context.Context, id string) error {
+	_, err := q.db.Exec(ctx, markFirstWinSeen, id)
+	return err
 }
 
 const updateHousehold = `-- name: UpdateHousehold :one
@@ -91,7 +105,7 @@ update households
 set name      = coalesce($1, name),
     time_zone = coalesce($2, time_zone)
 where id = $3
-returning id, name, time_zone, week_starts_on, split_threshold_cents, created_at, updated_at
+returning id, name, time_zone, week_starts_on, split_threshold_cents, created_at, updated_at, first_win_seen_at
 `
 
 type UpdateHouseholdParams struct {
@@ -111,6 +125,7 @@ func (q *Queries) UpdateHousehold(ctx context.Context, arg UpdateHouseholdParams
 		&i.SplitThresholdCents,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.FirstWinSeenAt,
 	)
 	return i, err
 }

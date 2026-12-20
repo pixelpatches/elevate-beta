@@ -154,3 +154,24 @@ func TestBuildHomeDropsFinishedPlans(t *testing.T) {
 		t.Fatalf("shelf %v, pace since %s", names(h.Shelf), h.Pace.Since)
 	}
 }
+
+func TestBlocks(t *testing.T) {
+	cases := []struct {
+		goal, credited Cents
+		n              int
+		toNext         Cents
+	}{
+		{26391, 15000, 11, 1795}, // T-Mobile on the board: $264 in 11 blocks, "$18 to the next block"
+		{78575, 0, 12, 6548},     // Mortgage slice: capped at 12
+		{78575, 45000, 12, 836},  // 7 blocks' edge is $458.36
+		{2000, 500, 1, 1500},     // under $25: one block
+		{20500, 20500, 9, 0},     // funded
+		{10000, 2500, 4, 2500},   // exactly on an edge: the next whole block
+	}
+	for _, c := range cases {
+		n, next := Blocks(c.goal, c.credited)
+		if n != c.n || next != c.toNext {
+			t.Errorf("Blocks(%d, %d) = %d, %d; want %d, %d", c.goal, c.credited, n, next, c.n, c.toNext)
+		}
+	}
+}

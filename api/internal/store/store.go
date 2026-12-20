@@ -103,12 +103,15 @@ func friendly(err error, unique string) error {
 
 // Household is the shared space a login belongs to.
 type Household struct {
-	ID             string         `json:"id"`
-	Name           string         `json:"name"`
-	TimeZone       string         `json:"time_zone"`
-	WeekStartsOn   time.Weekday   `json:"week_starts_on"`
-	SplitThreshold money.Cents    `json:"split_threshold_cents"`
-	Location       *time.Location `json:"-"`
+	ID             string       `json:"id"`
+	Name           string       `json:"name"`
+	TimeZone       string       `json:"time_zone"`
+	WeekStartsOn   time.Weekday `json:"week_starts_on"`
+	SplitThreshold money.Cents  `json:"split_threshold_cents"`
+	// FirstWinSeen: the full-screen first win was already shown on some
+	// phone, so it never shows again (D113).
+	FirstWinSeen bool           `json:"first_win_seen"`
+	Location     *time.Location `json:"-"`
 }
 
 // Today is the household's current calendar day in its time zone.
@@ -122,7 +125,7 @@ func toHousehold(r sqlcdb.Household) Household {
 	return Household{
 		ID: r.ID, Name: r.Name, TimeZone: r.TimeZone,
 		WeekStartsOn: time.Weekday(r.WeekStartsOn), SplitThreshold: r.SplitThresholdCents,
-		Location: loc,
+		FirstWinSeen: r.FirstWinSeenAt.Valid, Location: loc,
 	}
 }
 
@@ -181,6 +184,11 @@ func (s *Store) CreateHousehold(ctx context.Context, userID, name, tz string) (H
 }
 
 // UpdateHousehold changes the name and/or time zone (household-wide).
+// MarkFirstWinSeen records that the first win was shown (D113).
+func (s *Store) MarkFirstWinSeen(ctx context.Context, id string) error {
+	return s.q().MarkFirstWinSeen(ctx, id)
+}
+
 func (s *Store) UpdateHousehold(ctx context.Context, id string, name, tz *string) (Household, error) {
 	if tz != nil {
 		if err := ValidateTimeZone(*tz); err != nil {
