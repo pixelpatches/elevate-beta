@@ -48,7 +48,7 @@ jobs:
           terraform -chdir=infra/envs/${{ matrix.workspace }} plan -input=false -no-color 2>&1 | tee plan.txt
       - name: Comment the plan on the pull request
         if: always() && steps.plan.outcome != 'skipped'
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         env:
           WORKSPACE: ${{ matrix.workspace }}
           OUTCOME: ${{ steps.plan.outcome }}
