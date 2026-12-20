@@ -43,6 +43,20 @@ resource "supabase_project" "this" {
   }
 }
 
+# Sign-in rules (Phase 3). One shared household login, made once by hand;
+# nobody can sign up from the app. A reset link works once, for one hour,
+# and returns to this environment's app at /new-password.
+resource "supabase_settings" "this" {
+  project_ref = supabase_project.this.id
+
+  auth = jsonencode({
+    site_url       = var.site_url
+    uri_allow_list = join(",", concat(["${var.site_url}/**"], var.auth_redirect_urls))
+    disable_signup = true
+    mailer_otp_exp = 3600
+  })
+}
+
 data "supabase_pooler" "this" {
   project_ref = supabase_project.this.id
 }

@@ -54,8 +54,12 @@ module "environment" {
 
   vercel_team_id      = "team_RNQtGytDyshYqevbJY0XVVNJ"
   vercel_project_name = "elevate"
-  vercel_target       = "production"
-  vercel_api_token    = var.vercel_api_token
+  # Where sign-in and reset links land.
+  site_url           = "https://elevate-valme.vercel.app"
+  auth_redirect_urls = []
+
+  vercel_target    = "production"
+  vercel_api_token = var.vercel_api_token
 
   github_repository     = "elevate-beta"
   github_environment    = "production"
