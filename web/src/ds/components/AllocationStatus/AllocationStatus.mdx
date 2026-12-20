@@ -1,0 +1,43 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './AllocationStatus.stories'
+
+<Meta of={Stories} />
+
+# AllocationStatus
+
+**Status: beta** · "Allocated $186 of $420", above the target picker.
+
+<Canvas of={Stories.InProgress} />
+
+<Canvas of={Stories.AllPlaced} />
+
+## Use when
+
+- Add funds ("Allocated") and Deduct ("Deducted") picker steps.
+
+## Don't use when
+
+- Saved money progress: ProgressBar.
+
+## States
+
+- In progress · all placed (slides left, outlined check pops in; fades under Reduce Motion).
+
+## Rules
+
+- Outlined check = fully placed. A filled check means "picked" (rows, chips).
+- What's left goes inside the dimmed CTA button ("$234 left to allocate"), not here.
+
+## Accessibility
+
+- A polite live region (`<output>`), so screen readers hear the new total.
+
+## Code
+
+```tsx
+import { AllocationStatus } from '@/ds'
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />

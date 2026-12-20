@@ -1,0 +1,62 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './TargetRow.stories'
+
+<Meta of={Stories} />
+
+# TargetRow
+
+**Status: beta** · One target in Add funds or Deduct: in the picker, or on the preview.
+
+<Canvas of={Stories.PickerEmpty} />
+
+<Canvas of={Stories.PickerFilled} />
+
+<Canvas of={Stories.DeductCapped} />
+
+<Canvas of={Stories.Preview} />
+
+## Use when
+
+- The "Where should it go?" / "Deduct from where?" picker (`pick` set).
+- The "Here is what changes" preview (`change` set, no `pick`).
+
+## Don't use when
+
+- Home cards and the shelf: Card.
+- Lists of things that aren't money targets: ListRow.
+
+## Anatomy
+
+1 Check (picker) · 2 Name · 3 Amount field (picker) or change (preview) · 4 Bar · 5 Amounts line ("$600 → $786 / $786") · 6 Status (due, "to go after this", FundedMark) · 7 Note (cap or heads-up).
+
+## States
+
+- Picker: not picked (empty ring, dashed $0, 6px bar) · picked (filled check, lighter card, light field border, 8px bar) · capped (amber field + amber note) · heads-up (grey info note).
+- Preview: still open ("$228 to go after this") · funded (FundedMark).
+
+## Rules
+
+- All numbers arrive as words or API cents. The row never adds money up: the screen asks the API for the "after" numbers.
+- Typing an amount picks the row; unpicking keeps what was typed until the screen clears it.
+- Notes follow the footer rule's tone: amber for something to fix, grey for a heads-up. Never red.
+
+## Accessibility
+
+- The check is a toggle button (`aria-pressed`) named "Pick Mortgage", with a 48px tap area.
+- The amount field's label names the target ("Amount for Mortgage", "Amount to deduct from Geico").
+- Tapping anywhere else on the row picks it and focuses the field (a bigger target, Fitts's law); keyboard users use the check and the field.
+- The bar reads its numbers in words.
+
+## Code
+
+```tsx
+import { TargetRow } from '@/ds'
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+MoneyInput, ProgressBar, AllocationStatus, BarLegend
