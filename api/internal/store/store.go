@@ -424,6 +424,19 @@ func (s *Store) LoadPlans(ctx context.Context, hh string) ([]money.HomePlan, err
 	return plans, nil
 }
 
+// LastAddAmount is the newest live add entry's amount (setup's starting
+// amounts don't count), or nil when nothing has come in yet.
+func (s *Store) LastAddAmount(ctx context.Context, hh string) (*money.Cents, error) {
+	c, err := s.q().LastAddAmount(ctx, hh)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &c, nil
+}
+
 // SetTargetPriority flags or unflags a target as a priority.
 func (s *Store) SetTargetPriority(ctx context.Context, hh, id string, flag bool) error {
 	_, err := s.q().SetTargetPriority(ctx, sqlcdb.SetTargetPriorityParams{HouseholdID: hh, ID: id, UserPriority: flag})

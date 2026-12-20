@@ -197,6 +197,44 @@ func TestMoneyFlow(t *testing.T) {
 		t.Fatalf("pace = %+v", home.Pace)
 	}
 
+	// "Last added" chip: the Friday pay, not the starting amount.
+	var hr HomeResponse
+	a.do("GET", "/api/home", nil, http.StatusOK, &hr)
+	if hr.LastAddCents == nil || *hr.LastAddCents != 12000 {
+		t.Fatalf("last_add_cents = %v", hr.LastAddCents)
+	}
+
+	// Picker lists, suggest and preview.
+	var picks []money.PickTarget
+	a.do("GET", "/api/entries/targets?kind=nope", nil, http.StatusUnprocessableEntity, nil)
+	a.do("GET", "/api/entries/targets?kind=add", nil, http.StatusOK, &picks)
+	if len(picks) != 2 || picks[0].TargetID != tmo || picks[1].TargetID != slice2 {
+		t.Fatalf("add picks = %+v", picks)
+	}
+	a.do("GET", "/api/entries/targets?kind=deduct", nil, http.StatusOK, &picks)
+	if len(picks) != 3 || picks[0].TargetID != tmo || picks[0].Deductible != 2000 {
+		t.Fatalf("deduct picks = %+v", picks)
+	}
+	var sug money.Suggestion
+	a.do("POST", "/api/entries/suggest", map[string]any{"kind": "add", "amount_cents": 10000}, http.StatusOK, &sug)
+	if len(sug.Allocations) != 2 || sug.Allocations[0] != (money.Allocation{TargetID: tmo, Amount: 7000}) || sug.Left != 0 {
+		t.Fatalf("suggest = %+v", sug)
+	}
+	a.do("POST", "/api/entries/suggest", map[string]any{"kind": "add", "amount_cents": 10000, "account_id": newUserID(t)}, http.StatusOK, &sug)
+	if len(sug.Allocations) != 0 || sug.Left != 10000 {
+		t.Fatalf("suggest other account = %+v", sug)
+	}
+	var pv money.EntryPreview
+	a.do("POST", "/api/entries/preview", map[string]any{
+		"kind": "deduct", "amount_cents": 2001, "allocations": []map[string]any{{"target_id": tmo, "amount_cents": 2001}},
+	}, http.StatusUnprocessableEntity, nil)
+	a.do("POST", "/api/entries/preview", map[string]any{
+		"kind": "add", "amount_cents": 7000, "allocations": []map[string]any{{"target_id": tmo, "amount_cents": 7000}},
+	}, http.StatusOK, &pv)
+	if len(pv.Targets) != 1 || pv.Targets[0].After.Status != money.SliceFunded || pv.Week.After.Made != pv.Week.Before.Made+7000 || pv.AccountID != acct.ID {
+		t.Fatalf("preview = %+v", pv)
+	}
+
 	// Deduct: can't take more than a target holds.
 	a.do("POST", "/api/entries/deduct", map[string]any{
 		"amount_cents": 2001, "allocations": []map[string]any{{"target_id": tmo, "amount_cents": 2001}},

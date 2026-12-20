@@ -71,6 +71,9 @@ func NewServer(cfg Config) http.Handler {
 	mux.Handle("POST /api/bills", s.household(s.createBill))
 	mux.Handle("GET /api/targets/{id}", s.household(s.getTarget))
 	mux.Handle("PATCH /api/targets/{id}", s.household(s.updateTarget))
+	mux.Handle("GET /api/entries/targets", s.household(s.pickList))
+	mux.Handle("POST /api/entries/suggest", s.household(s.suggest))
+	mux.Handle("POST /api/entries/preview", s.household(s.previewEntry))
 	mux.Handle("POST /api/entries/add", s.household(s.addFunds))
 	mux.Handle("POST /api/entries/deduct", s.household(s.deduct))
 	mux.Handle("POST /api/entries/{id}/undo", s.household(s.undo))
@@ -177,7 +180,23 @@ func (s *server) home(w http.ResponseWriter, r *http.Request, _ string, hh store
 		s.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, money.BuildHome(plans, hh.Today(s.cfg.Now()), hh.WeekStartsOn))
+	last, err := s.db.LastAddAmount(r.Context(), hh.ID)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, HomeResponse{
+		Home:         money.BuildHome(plans, hh.Today(s.cfg.Now()), hh.WeekStartsOn),
+		LastAddCents: last,
+	})
+}
+
+// HomeResponse is Home plus what the Add funds flow offers from it.
+type HomeResponse struct {
+	money.Home
+	// LastAddCents is the newest add's amount, for the "Last added" chip;
+	// null until something has come in.
+	LastAddCents *money.Cents `json:"last_add_cents"`
 }
 
 // TargetDetails is one target with its whole plan (all slices of its bill).
@@ -357,6 +376,101 @@ func (s *server) createIncomeSource(w http.ResponseWriter, r *http.Request, _ st
 // ---------------------------------------------------------------------------
 // Money entries
 // ---------------------------------------------------------------------------
+
+// pickList is the target picker for Add funds (?kind=add) or Deduct
+// (?kind=deduct).
+func (s *server) pickList(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
+	kind, err := money.ParseKind(r.URL.Query().Get("kind"))
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, "invalid", err.Error())
+		return
+	}
+	plans, err := s.db.LoadPlans(r.Context(), hh.ID)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, money.PickList(plans, kind, hh.Today(s.cfg.Now()), hh.WeekStartsOn))
+}
+
+func (s *server) suggest(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
+	var body struct {
+		Kind      string      `json:"kind"`
+		Amount    money.Cents `json:"amount_cents"`
+		AccountID *string     `json:"account_id"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	kind, err := money.ParseKind(body.Kind)
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, "invalid", err.Error())
+		return
+	}
+	if body.Amount <= 0 {
+		writeError(w, http.StatusUnprocessableEntity, "invalid", money.ErrAmountNotPositive.Error())
+		return
+	}
+	plans, err := s.db.LoadPlans(r.Context(), hh.ID)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	rows := money.PickList(plans, kind, hh.Today(s.cfg.Now()), hh.WeekStartsOn)
+	if body.AccountID != nil {
+		kept := rows[:0]
+		for _, row := range rows {
+			if row.AccountID == *body.AccountID {
+				kept = append(kept, row)
+			}
+		}
+		rows = kept
+	}
+	writeJSON(w, http.StatusOK, money.Suggest(rows, kind, body.Amount))
+}
+
+func (s *server) previewEntry(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
+	var body struct {
+		Kind        string             `json:"kind"`
+		Amount      money.Cents        `json:"amount_cents"`
+		Allocations []money.Allocation `json:"allocations"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	kind, err := money.ParseKind(body.Kind)
+	if err == nil {
+		err = money.ValidateAllocations(body.Amount, body.Allocations)
+	}
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, "invalid", err.Error())
+		return
+	}
+	plans, err := s.db.LoadPlans(r.Context(), hh.ID)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	funded := map[string]money.Cents{}
+	for _, p := range plans {
+		for _, sl := range p.Plan.Slices {
+			funded[sl.ID] = sl.Funded
+		}
+	}
+	for _, l := range body.Allocations {
+		if _, ok := funded[l.TargetID]; !ok {
+			writeError(w, http.StatusUnprocessableEntity, "invalid", "pick one of your targets")
+			return
+		}
+	}
+	if kind == money.KindDeduct {
+		if err := money.CheckDeduct(body.Allocations, funded); err != nil {
+			writeError(w, http.StatusUnprocessableEntity, "invalid", err.Error())
+			return
+		}
+	}
+	writeJSON(w, http.StatusOK, money.PreviewEntry(plans, kind, body.Amount, body.Allocations, hh.Today(s.cfg.Now()), hh.WeekStartsOn))
+}
 
 func (s *server) addFunds(w http.ResponseWriter, r *http.Request, userID string, hh store.Household) {
 	var e store.NewEntry
