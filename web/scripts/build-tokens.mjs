@@ -28,6 +28,7 @@ function block(selectorRe) {
 
 const theme = vars(block(/:root,\s*\[data-theme='default'\]\s*\{([\s\S]*?)\n\}/))
 const scale = vars(block(/@theme\s*\{([\s\S]*?)\n\}/))
+const mapping = vars(block(/@theme inline\s*\{([\s\S]*?)\n\}/))
 
 const byName = Object.fromEntries(theme.map((v) => [v.name, v]))
 const ref = (value) => {
@@ -46,17 +47,24 @@ const tokens = {
 }
 
 for (const v of theme) {
-  if (v.name === 'radius') {
-    tokens.radius.base = { $type: 'dimension', $value: v.value }
-    continue
-  }
-  if (!/^#|^var\(/.test(v.value)) continue
+  if (v.name === 'radius') continue
+  if (!/^#|^var\(|^rgb\(/.test(v.value)) continue
   tokens.color[v.name] = {
     $type: 'color',
     $value: ref(v.value),
     $extensions: { 'elevate.tailwind': [`bg-${v.name}`, `text-${v.name}`, `border-${v.name}`] },
   }
   if (v.note) tokens.color[v.name].$description = v.note
+}
+
+// Radius scale: --radius-x is var(--radius) or calc(var(--radius) +/- Npx).
+const basePx = parseFloat(byName.radius.value) * 16
+for (const v of mapping.filter((m) => m.name.startsWith('radius-'))) {
+  const m = v.value.match(/calc\(var\(--radius\)\s*([+-])\s*(\d+)px\)/)
+  const px = m ? basePx + (m[1] === '+' ? 1 : -1) * Number(m[2]) : basePx
+  const key = v.name.slice(7)
+  tokens.radius[key] = { $type: 'dimension', $value: `${px}px`, $extensions: { 'elevate.tailwind': `rounded-${key}` } }
+  if (v.note) tokens.radius[key].$description = v.note
 }
 
 for (const v of scale) {
