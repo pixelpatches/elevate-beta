@@ -25,6 +25,10 @@ first.
 - "Already set aside" (starting amount) is saved as an add entry noted
   "Starting amount" on slice 1. Surplus rolls forward, so it fills slice 1
   first and then slice 2. It counts toward the actual pace.
+- The preview's `head_starts` are the quick picks on that sheet ("2 slices ·
+  $1,572"): the first n slices' goals added up, rounded up to whole dollars so
+  the pick really covers them, never past the total. One per slice count short
+  of the whole bill; none for a single target (D105).
 
 ## Surplus and catch-up
 

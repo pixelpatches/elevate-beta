@@ -245,6 +245,8 @@ type BillPreview struct {
 	ShortRunway bool              `json:"short_runway"`
 	Slices      []money.SliceView `json:"slices"`
 	Pace        money.Pace        `json:"pace"`
+	// HeadStarts are the quick picks on Setup's "Already set aside?" sheet.
+	HeadStarts []money.HeadStart `json:"head_starts"`
 }
 
 func (s *server) previewBill(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
@@ -274,6 +276,7 @@ func (s *server) previewBill(w http.ResponseWriter, r *http.Request, _ string, h
 		Total: b.Amount, Split: len(specs) > 1,
 		ShortRunway: len(specs) == 1 && b.Amount > hh.SplitThreshold,
 		Slices:      v.Slices, Pace: v.Pace,
+		HeadStarts: money.HeadStarts(specs),
 	})
 }
 

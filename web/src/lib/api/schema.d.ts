@@ -620,6 +620,11 @@ export interface components {
             short_runway?: boolean;
             slices?: components["schemas"]["Slice"][];
             pace?: components["schemas"]["Pace"];
+            /** @description Quick picks for "Already set aside?" on a split bill: the amount that covers the first n slices, rounded up to whole dollars (never past the total). Empty for a single target. */
+            head_starts?: {
+                slices?: number;
+                cents?: number;
+            }[];
         };
         Slice: {
             id?: string;

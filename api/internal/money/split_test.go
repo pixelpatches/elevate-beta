@@ -113,3 +113,29 @@ func TestSplitErrors(t *testing.T) {
 		t.Errorf("past due: err = %v", err)
 	}
 }
+
+func TestHeadStarts(t *testing.T) {
+	// $3,143.02 in four slices: 785.75 x3 + 785.77 (the Setup board's mortgage).
+	specs := []SliceSpec{{1, 0, 78575}, {2, 7, 78575}, {3, 14, 78575}, {4, 21, 78577}}
+	got := HeadStarts(specs)
+	want := []HeadStart{{1, 78600}, {2, 157200}, {3, 235800}}
+	if len(got) != len(want) {
+		t.Fatalf("got %v", got)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("pick %d = %v, want %v", i, got[i], want[i])
+		}
+	}
+	// Whole-dollar sums stay exact.
+	if p := HeadStarts([]SliceSpec{{1, 0, 50000}, {2, 7, 50000}}); len(p) != 1 || p[0].Cents != 50000 {
+		t.Fatalf("even picks = %v", p)
+	}
+	// Rounding up never passes the bill's total.
+	if p := HeadStarts([]SliceSpec{{1, 0, 50050}, {2, 7, 1}}); p[0].Cents != 50051 {
+		t.Fatalf("capped pick = %v", p)
+	}
+	if p := HeadStarts([]SliceSpec{{1, 0, 30000}}); p == nil || len(p) != 0 {
+		t.Fatalf("single target picks = %v", p)
+	}
+}

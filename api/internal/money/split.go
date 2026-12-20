@@ -57,3 +57,32 @@ func Split(amount Cents, due, today Date, threshold Cents) ([]SliceSpec, error) 
 	out[n-1].Goal += amount - each*Cents(n)
 	return out, nil
 }
+
+// HeadStart is a quick pick on the "Already set aside?" sheet: the amount
+// that covers the first Slices slices of a split bill.
+type HeadStart struct {
+	Slices int   `json:"slices"`
+	Cents  Cents `json:"cents"`
+}
+
+// HeadStarts lists the quick picks for a split bill: one per slice count
+// short of the whole bill ("1 slice · $786", "2 slices · $1,572"). Each
+// amount is the slices' goals added up and rounded UP to whole dollars, so
+// picking it really covers those slices; it never goes past the bill's total.
+// A single-target bill has no picks.
+func HeadStarts(specs []SliceSpec) []HeadStart {
+	if len(specs) < 2 {
+		return []HeadStart{}
+	}
+	var total Cents
+	for _, s := range specs {
+		total += s.Goal
+	}
+	picks := make([]HeadStart, 0, len(specs)-1)
+	var sum Cents
+	for i, s := range specs[:len(specs)-1] {
+		sum += s.Goal
+		picks = append(picks, HeadStart{Slices: i + 1, Cents: minCents(Cents(RoundUpDollars(sum))*100, total)})
+	}
+	return picks
+}
