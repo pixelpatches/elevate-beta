@@ -1,0 +1,47 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './ActionRow.stories'
+
+<Meta of={Stories} />
+
+# ActionRow
+
+**Status: beta** · A card-styled row that opens something to change one optional value. From the signed-off Setup boards.
+
+<Canvas of={Stories.Empty} />
+
+## Use when
+
+- An optional extra that opens a sheet: “Already set some aside?”
+
+## Don't use when
+
+- Picking among options: RadioCardGroup.
+- The page’s main action: Button.
+
+## Anatomy
+
+1 Title · 2 Meta line · 3 Current value · 4 Chevron. Card fill, border, 16px corners.
+
+## States
+
+Empty value (quieter, e.g. $0) · with value · hover · focus ring.
+
+## Accessibility
+
+One button; its name is the title, meta and value read together.
+
+## Code
+
+```tsx
+import { ActionRow } from '@/ds'
+
+<ActionRow title="Already set some aside?" meta="Optional." value="$0" valueIsEmpty onClick={open} />
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+BottomSheet, ListRow

@@ -1,0 +1,49 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './ListRow.stories'
+
+<Meta of={Stories} />
+
+# ListRow
+
+**Status: beta** · A card-styled row in a short list. From the signed-off Setup boards.
+
+<Canvas of={Stories.Account} />
+
+## Use when
+
+- Short lists of things just added: Setup’s accounts and targets.
+
+## Don't use when
+
+- Picking one option: RadioCardGroup.
+- A row that opens something: ActionRow.
+- Home’s target cards and shelf rows (their own components, coming with Home).
+
+## Anatomy
+
+1 Icon tile (40px, muted fill) · 2 Title · 3 Meta line · 4 Optional action (44px ghost IconButton). Card fill, border, 16px corners.
+
+## States
+
+Default · fresh (rises in once; no motion under Reduce Motion) · long text wraps.
+
+## Accessibility
+
+The row isn’t a control, only its action is. Give the action a full name (“Rename Checking A”, not “Edit”). Icons are decorative.
+
+## Code
+
+```tsx
+import { ListRow } from '@/ds'
+
+<ListRow icon="wallet" title="Checking A" meta="Just added"
+  action={<IconButton icon="pencil" label="Rename Checking A" variant="ghost" />} />
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+ActionRow, RadioCardGroup, DashedButton

@@ -86,3 +86,28 @@ export const SavingLocked: Story = {
     ),
   },
 }
+
+/** Setup can't be left, so there's no Close (board P3SetupAccount). */
+export const NoClose: Story = {
+  args: {
+    step: 1,
+    total: 2,
+    eyebrow: 'Setup · Accounts',
+    title: 'Where do you keep the money?',
+    description: 'Give it a nickname. No bank details, ever.',
+    onBack: fn(),
+    onClose: undefined,
+  },
+}
+
+/** Between step runs: no dots (board P3SetupBills). */
+export const NoSteps: Story = {
+  args: {
+    step: undefined,
+    total: undefined,
+    eyebrow: 'Setup · Targets',
+    title: 'Nice. Anything else to save for?',
+    onBack: undefined,
+    onClose: undefined,
+  },
+}

@@ -1,0 +1,47 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './IntroList.stories'
+
+<Meta of={Stories} />
+
+# IntroList
+
+**Status: beta** · “Here’s what’s coming” rows on a welcome screen. From the signed-off Setup welcome board.
+
+<Canvas of={Stories.Welcome} />
+
+## Use when
+
+- Two to four steps or ideas before a flow starts.
+
+## Don't use when
+
+- Anything people act on (rows aren’t tappable).
+- Long help text: keep each body to one or two lines.
+
+## Anatomy
+
+Per row: 1 Icon tile (44px, card fill, border) · 2 Bold title · 3 One line of help.
+
+## States
+
+Rows rise in 90ms apart (animation-delay-90/180). Under Reduce Motion they just show.
+
+## Accessibility
+
+A real list, so screen readers say “list, 3 items”. Icons are decorative.
+
+## Code
+
+```tsx
+import { IntroList } from '@/ds'
+
+<IntroList items={[{ icon: 'wallet', title: 'Name where the money lives', body: '…' }]} />
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+IconTile, PageHeading

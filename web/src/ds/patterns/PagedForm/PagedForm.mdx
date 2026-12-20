@@ -21,12 +21,14 @@ import * as Stories from './PagedForm.stories'
 
 ## Anatomy
 
-1 Back (not on step 1) · 2 StepDots · 3 Close · 4 Eyebrow · 5 Question as h1 · 6 Content · 7 CtaFooter.
+1 Back (not on step 1) · 2 StepDots (optional) · 3 Close (optional) · 4 Eyebrow · 5 Question as h1 · 6 Description (optional) · 7 Content · 8 CtaFooter.
 
 ## States
 
 - Step 1 (Close only)
 - Middle steps (Back + Close)
+- A flow that can't be left, like Setup: no Close (leave out `onClose`)
+- A page between step runs, like Setup's lists: no dots (leave out `step` and `total`)
 - Locked while saving
 
 ## Accessibility

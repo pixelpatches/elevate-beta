@@ -175,6 +175,14 @@
   padding-right: max(env(safe-area-inset-right), 20px);
 }
 
+/*
+ * Stagger for lists that rise in one row after another (90ms apart).
+ * animation-delay-90, -180, -270. Only whole numbers of ms.
+ */
+@utility animation-delay-* {
+  animation-delay: calc(--value(integer) * 1ms);
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

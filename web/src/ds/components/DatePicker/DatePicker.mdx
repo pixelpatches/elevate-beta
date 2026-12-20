@@ -1,0 +1,46 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './DatePicker.stories'
+
+<Meta of={Stories} />
+
+# DatePicker
+
+**Status: beta** · A month calendar for picking one day. From the signed-off Setup “When is it due?” board.
+
+<Canvas of={Stories.Default} />
+
+## Use when
+
+- A due date (Setup, Add target).
+
+## Don't use when
+
+- Dates far in the past or future (birthdays): a typed date field.
+
+## Anatomy
+
+1 Previous/next month (44px) · 2 Month and year · 3 Weekday letters · 4 Day buttons (44px circles). Picked = light fill, dark bold number. Today = small dot.
+
+## States
+
+Picked · today · before `min` (dimmed, can’t be picked) · keyboard focus. Previous month is off when it would only show days before `min`.
+
+## Accessibility
+
+Each day is a button named in full (“Friday, January 15, 2027”) with aria-pressed when picked and aria-current=“date” for today. Only one day is in the tab order; arrows move by day and week, Home/End to the week’s ends, Page Up/Down by month. The month name is a polite live region. Board days are 40px; built at 44px for our touch rule.
+
+## Code
+
+```tsx
+import { DatePicker } from '@/ds'
+
+<DatePicker label="Due date" value={due} onValueChange={setDue} today={today} min={today} />
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+Chip (the Repeats picker under it)

@@ -1,0 +1,46 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './MetaLine.stories'
+
+<Meta of={Stories} />
+
+# MetaLine
+
+**Status: beta** · A dot-separated summary line under a heading. From the signed-off Setup preview boards.
+
+<Canvas of={Stories.Default} />
+
+## Use when
+
+- A few short facts about the thing on screen: amount · due · repeats · account.
+
+## Don't use when
+
+- Sentences or anything over about five facts.
+
+## Anatomy
+
+Facts in soft text with muted dots between. Wraps between facts, never inside one.
+
+## States
+
+One state. Empty items are skipped.
+
+## Accessibility
+
+Dots are hidden from screen readers; a hidden comma is read between facts instead.
+
+## Code
+
+```tsx
+import { MetaLine } from '@/ds'
+
+<MetaLine items={['$205.00', 'Due Wed, Dec 23', 'Monthly', 'Cash box']} />
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+PageHeading
