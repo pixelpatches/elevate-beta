@@ -1,0 +1,47 @@
+name: New idea
+description: Something Elevate doesn't do yet, or could do better.
+title: "Idea: "
+labels: ["idea"]
+body:
+  - type: textarea
+    id: did
+    attributes:
+      label: What you did or saw
+      description: The moment that sparked it. What were you trying to do?
+      placeholder: "I got paid and wanted to split it the same way as last week."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: What you'd like Elevate to do.
+      placeholder: "A 'same as last time' button in Add funds."
+    validations:
+      required: false
+  - type: textarea
+    id: instead
+    attributes:
+      label: What happened instead
+      description: What you do today instead. A screenshot is welcome.
+    validations:
+      required: false
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      description: Which phone or computer, and which browser. Say if it was the installed app.
+      placeholder: "iPhone 15, Safari, installed app"
+    validations:
+      required: false
+  - type: dropdown
+    id: priority
+    attributes:
+      label: How much does it get in the way?
+      description: Picks the priority label. Not sure? Leave it blank and it gets sorted in triage.
+      options:
+        - "High: blocks me or gets money wrong"
+        - "Medium: annoying, but I can carry on"
+        - "Low: small polish, whenever"
+    validations:
+      required: false
