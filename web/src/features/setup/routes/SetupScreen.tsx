@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
 import {
   accountsQuery,
@@ -7,12 +7,14 @@ import {
   createAccount,
   createBill,
   createHousehold,
+  homeQuery,
   householdQuery,
+  markSetupDone,
   renameAccount,
   type Account,
   type NewBill,
 } from '@/lib/api'
-import { formatCents, parseCents } from '@/lib/money'
+import { formatCents, formatDollars, parseCents } from '@/lib/money'
 import { browserTimeZone, dueShortOn, repeatsFor, repeatsLabel, todayIn, type RepeatsChoice } from '../format'
 import { AccountsStep } from '../steps/AccountsStep'
 import { AccountStep } from '../steps/AccountStep'
@@ -29,8 +31,8 @@ type Stage = 'welcome' | 'account' | 'accounts' | 'name' | 'due' | 'which' | 'pr
 type Draft = { name: string; amountText: string; dueOn: string | null; repeats: RepeatsChoice; accountId: string | null }
 const emptyDraft: Draft = { name: '', amountText: '', dueOn: null, repeats: 'once', accountId: null }
 
-// Setup counts as done once there's an account (D107); the household is
-// made on "Let's go" and named for you (D106).
+// Setup is done when you tap "Take me Home" (D114); the household is made
+// on "Let's go" and named for you (D106).
 const HOUSEHOLD_NAME = 'Our household'
 
 const fieldError = (err: unknown) =>
@@ -38,13 +40,31 @@ const fieldError = (err: unknown) =>
     ? { field: 'You already have an account with that name. Try another.' }
     : { message: err instanceof ApiError ? err.message : 'Something went wrong. Try again.' }
 
+type HomeData = Awaited<ReturnType<NonNullable<typeof homeQuery.queryFn>>>
+
+/** Targets already saved (one row per bill), from Home's cards. */
+function savedTargets(home: HomeData | undefined, accountName: (id: string) => string): SavedTarget[] {
+  if (!home) return []
+  const seen = new Set<string>()
+  const rows: SavedTarget[] = []
+  for (const c of [...(home.coming_up ?? []), ...(home.next_week ?? []), ...(home.shelf ?? [])]) {
+    const id = c.bill_id || c.target_id || ''
+    if (!id || seen.has(id)) continue
+    seen.add(id)
+    const slices = c.slice_count ?? 1
+    const first = slices > 1 ? `${slices} weekly slices` : formatDollars(c.dollars?.goal ?? 0)
+    rows.push({ id, name: c.name ?? '', meta: [first, slices > 1 ? '' : dueShortOn(c.due_on ?? ''), accountName(c.account_id ?? '')].filter(Boolean).join(' · ') })
+  }
+  return rows
+}
+
 // Boards: Phase 3 Setup row (P3SetupWelcome … P3SetupBills, P3SetAside*).
 export function SetupScreen() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const household = useQuery(householdQuery)
   const accounts = useQuery({ ...accountsQuery, enabled: Boolean(household.data) })
-  const [stage, setStage] = useState<Stage>(household.data ? 'account' : 'welcome')
+  const { step } = useSearch({ from: '/setup' })
   const [pending, setPending] = useState(false)
   const [welcomeError, setWelcomeError] = useState<string | null>(null)
   const [accountError, setAccountError] = useState<{ field?: string; message?: string } | null>(null)
@@ -52,14 +72,54 @@ export function SetupScreen() {
   const [renaming, setRenaming] = useState<Account | null>(null)
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [saveError, setSaveError] = useState<string | null>(null)
-  const [targets, setTargets] = useState<SavedTarget[]>([])
+  const [added, setTargets] = useState<SavedTarget[]>([])
+  // Back after a reload or sign-out: the targets saved before still count.
+  const earlier = useQuery({ ...homeQuery, enabled: Boolean(household.data) && added.length === 0 })
 
   const accountList = accounts.data ?? []
+  const targets: SavedTarget[] = added.length ? added : savedTargets(earlier.data, (id) => accountList.find((a) => a.id === id)?.name ?? '')
   const pickAccount = accountList.length > 1
   const totalSteps = pickAccount ? 4 : 3
   const targetNumber = targets.length + 1
   const today = todayIn(household.data?.time_zone)
   const accountFor = (id: string | null) => accountList.find((a) => a.id === id)
+  const [finishing, setFinishing] = useState(false)
+  const [finishError, setFinishError] = useState<string | null>(null)
+
+  // The step comes from the URL, so the phone's back and forward gestures
+  // move between steps. A step that can't show (its draft is gone after a
+  // reload, say) falls back to the nearest one that can.
+  const stage = ((): Stage => {
+    if (!household.data) return 'welcome'
+    const home: Stage = accountList.length === 0 ? 'account' : 'accounts'
+    if (!step || step === 'welcome') return home
+    if (step === 'accounts' && accountList.length === 0) return 'account'
+    if (step === 'targets') return targets.length ? 'targets' : home
+    if (step === 'due' || step === 'which' || step === 'preview') {
+      if (!draft.name) return 'name'
+      if ((step === 'which' || step === 'preview') && !draft.dueOn) return 'due'
+      if (step === 'which' && !pickAccount) return 'preview'
+    }
+    return step
+  })()
+
+  /** Forward: a new history entry, so back returns here. */
+  const setStage = (next: Stage) => void navigate({ to: '/setup', search: { step: next } })
+  /** The in-app Back arrow: swap this entry rather than piling up history. */
+  const backTo = (prev: Stage) => void navigate({ to: '/setup', search: { step: prev }, replace: true })
+
+  async function finish() {
+    setFinishing(true)
+    setFinishError(null)
+    try {
+      await markSetupDone()
+      await queryClient.invalidateQueries({ queryKey: householdQuery.queryKey })
+      await navigate({ to: '/', replace: true })
+    } catch (err) {
+      setFinishError(err instanceof ApiError ? err.message : 'Something went wrong. Try again.')
+      setFinishing(false)
+    }
+  }
 
   async function start() {
     setPending(true)
@@ -129,7 +189,7 @@ export function SetupScreen() {
       const slices = saved.target_ids?.length ?? 1
       const account = accountFor(draft.accountId)?.name ?? ''
       const first = slices > 1 ? `${slices} weekly slices` : formatCents(bill.amount_cents ?? 0)
-      setTargets((t) => [...t, { id: saved.bill_id ?? String(t.length), name: draft.name, meta: [first, dueShortOn(bill.due_on ?? ''), account].join(' · ') }])
+      setTargets((t) => [...(t.length ? t : targets), { id: saved.bill_id ?? String(t.length), name: draft.name, meta: [first, dueShortOn(bill.due_on ?? ''), account].join(' · ') }])
       void queryClient.invalidateQueries({ queryKey: accountsQuery.queryKey })
       setStage('targets')
     } catch (err) {
@@ -148,7 +208,7 @@ export function SetupScreen() {
       return (
         <AccountStep
           key={`account-${accountList.length}`}
-          onBack={accountList.length ? () => setStage('accounts') : undefined}
+          onBack={accountList.length ? () => backTo('accounts') : undefined}
           onSave={(name) => void addAccount(name)}
           pending={pending}
           error={accountError}
@@ -186,7 +246,7 @@ export function SetupScreen() {
           targetNumber={targetNumber}
           total={totalSteps}
           initial={draft}
-          onBack={() => setStage(targets.length ? 'targets' : 'accounts')}
+          onBack={() => backTo(targets.length ? 'targets' : 'accounts')}
           onNext={(v) => {
             setDraft((d) => ({ ...d, ...v }))
             setStage('due')
@@ -200,7 +260,7 @@ export function SetupScreen() {
           total={totalSteps}
           today={today}
           initial={draft}
-          onBack={() => setStage('name')}
+          onBack={() => backTo('name')}
           onNext={(v) => {
             setDraft((d) => ({ ...d, ...v }))
             setStage(pickAccount ? 'which' : 'preview')
@@ -213,7 +273,7 @@ export function SetupScreen() {
           eyebrow={eyebrowWithName}
           accounts={accountList}
           initial={draft.accountId}
-          onBack={() => setStage('due')}
+          onBack={() => backTo('due')}
           onNext={(accountId) => {
             setDraft((d) => ({ ...d, accountId }))
             setStage('preview')
@@ -229,13 +289,13 @@ export function SetupScreen() {
           repeatsText={repeatsLabel(draft.repeats)}
           accountName={accountFor(draft.accountId)?.name ?? ''}
           thresholdCents={household.data?.split_threshold_cents ?? 40000}
-          onBack={() => setStage(pickAccount ? 'which' : 'due')}
+          onBack={() => backTo(pickAccount ? 'which' : 'due')}
           onSave={(c) => void saveTarget(c)}
           saving={pending}
           saveError={saveError}
         />
       )
     case 'targets':
-      return <TargetsStep targets={targets} onAddAnother={startTarget} onDone={() => void navigate({ to: '/', replace: true })} />
+      return <TargetsStep targets={targets} onAddAnother={startTarget} onDone={() => void finish()} pending={finishing} failed={finishError} />
   }
 }

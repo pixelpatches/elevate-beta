@@ -148,6 +148,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/household/setup-done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record that Setup was finished (Take me Home) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Saved */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/home": {
         parameters: {
             query?: never;
@@ -741,6 +775,8 @@ export interface components {
             split_threshold_cents?: number;
             /** @description the full-screen first win was already shown on some phone */
             first_win_seen?: boolean;
+            /** @description Setup was finished (Take me Home); until then the app returns to Setup (D114) */
+            setup_done?: boolean;
         };
         Account: {
             /** Format: uuid */

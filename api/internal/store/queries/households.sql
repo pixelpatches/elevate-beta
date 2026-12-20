@@ -32,3 +32,9 @@ insert into auth.users (id) values ($1) on conflict do nothing;
 update households
 set first_win_seen_at = coalesce(first_win_seen_at, now())
 where id = $1;
+
+-- name: MarkSetupDone :exec
+-- Keeps the first time Setup was finished.
+update households
+set setup_done_at = coalesce(setup_done_at, now())
+where id = $1;

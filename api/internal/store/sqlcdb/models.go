@@ -71,6 +71,7 @@ type Household struct {
 	CreatedAt           pgtype.Timestamptz
 	UpdatedAt           pgtype.Timestamptz
 	FirstWinSeenAt      pgtype.Timestamptz
+	SetupDoneAt         pgtype.Timestamptz
 }
 
 type HouseholdMember struct {

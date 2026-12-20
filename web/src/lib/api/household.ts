@@ -20,3 +20,8 @@ export const householdQuery = queryOptions({
   },
   staleTime: 5 * 60_000,
 })
+
+/** Setup is finished ("Take me Home", D114): from now on the app opens on Home. */
+export function markSetupDone() {
+  return unwrap(api.POST('/api/household/setup-done'))
+}
