@@ -1,0 +1,69 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './ProgressBar.stories'
+
+<Meta of={Stories} />
+
+# ProgressBar
+
+**Status: beta** · How much of a goal is saved, and what an entry adds or takes out.
+
+<Canvas of={Stories.Saved} />
+
+<Canvas of={Stories.Adding} />
+
+<Canvas of={Stories.Removing} />
+
+<Canvas of={Stories.StripesOnly} />
+
+## Use when
+
+- Target cards and the target picker rows.
+- Add funds and Deduct previews ("adding now" stripes, dashed "taken out").
+- Setup's slice timeline (stripes only, small).
+
+## Don't use when
+
+- This week's total on Home: that's the Gauge.
+- Steps in a form: StepDots.
+
+## Anatomy
+
+1 Track (secondary) · 2 Saved (spearmint) · 3 Adding now (pale spearmint stripes after a 2px gap) · 4 Taken out (dashed outline after a 2px gap).
+
+## States
+
+- Saved only, adding, removing, stripes only, empty.
+- Sizes: **md** 8px, **sm** 6px.
+- Width changes ease in over 300ms; no motion under Reduce Motion.
+
+## Rules
+
+- Every number is integer cents **from the API**. The bar only turns them into widths; it never adds money up for display. Put the words next to it with `formatCents` / `formatDollars`.
+- Segments draw in the order given. A segment over the goal is capped at the bar's end.
+- Stripes are the `bg-stripes-adding` utility in `index.css` (tokens only, no hex).
+
+## Accessibility
+
+- `role="progressbar"` with a `label` ("Mortgage, slice 1 of 4") and a `valueText` in words ("$600 of $786 saved, adding $186"), since cents alone mean little read aloud.
+- Saved, adding and removed differ by pattern (solid, stripes, dashed), not only color.
+
+## Code
+
+```tsx
+import { ProgressBar } from '@/ds'
+
+<ProgressBar
+  totalCents={78600}
+  segments={[{ kind: 'progress', cents: 60000 }, { kind: 'adding', cents: 18600 }]}
+  label="Mortgage, slice 1 of 4"
+  valueText="$600 of $786 saved, adding $186"
+/>
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+MoneyInput, Gauge (Home)

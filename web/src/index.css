@@ -127,6 +127,14 @@
   --text-amount-sign--line-height: 1;
   --text-amount: 3.5rem; /* 56px: the amount being typed in Add funds / Deduct */
   --text-amount--line-height: 1;
+  --text-amount-sign-md: 2.5rem; /* 40px: the $ on setup's target amount step */
+  --text-amount-sign-md--line-height: 1;
+  --text-amount-md: 3rem; /* 48px: the amount typed on setup's target amount step */
+  --text-amount-md--line-height: 1;
+  --text-amount-sign-sm: 2.25rem; /* 36px: the $ in a sheet's amount input (setup's set-aside) */
+  --text-amount-sign-sm--line-height: 1;
+  --text-amount-sm: 2.75rem; /* 44px: the amount typed in a sheet */
+  --text-amount-sm--line-height: 1;
 
   /* Motion. Every animation also has a Reduce Motion version (fade or none). */
   --ease-calm: cubic-bezier(0.2, 0.9, 0.3, 1); /* things arriving: sheets, toasts, cards */
@@ -173,6 +181,23 @@
 @utility px-safe {
   padding-left: max(env(safe-area-inset-left), 20px);
   padding-right: max(env(safe-area-inset-right), 20px);
+}
+
+/*
+ * "Adding now": pale spearmint diagonal stripes on the track color
+ * (signed off 2026-12-19). Used by ProgressBar's adding segment.
+ */
+@utility bg-stripes-adding {
+  background: repeating-linear-gradient(-45deg, var(--progress-soft) 0 3px, var(--secondary) 3px 5px);
+}
+
+/*
+ * The small bar's 6px stroke (picker rows, setup's slice timeline), as the
+ * signed-off boards draw it. A stroke thickness like a hairline, so it sits
+ * off the 8pt grid on purpose; only ProgressBar uses it.
+ */
+@utility h-bar-sm {
+  height: 6px;
 }
 
 @theme inline {

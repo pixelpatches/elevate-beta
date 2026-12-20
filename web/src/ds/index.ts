@@ -13,6 +13,8 @@ export { EmptyState, type EmptyStateProps } from './components/EmptyState/EmptyS
 export { Toast, type ToastProps } from './components/Toast/Toast'
 export { BottomSheet, type BottomSheetProps } from './components/BottomSheet/BottomSheet'
 export { StepDots, type StepDotsProps } from './components/StepDots/StepDots'
+export { MoneyInput, type MoneyInputProps } from './components/MoneyInput/MoneyInput'
+export { ProgressBar, type ProgressBarProps, type ProgressSegment } from './components/ProgressBar/ProgressBar'
 
 export { CtaFooter, type CtaFooterProps } from './patterns/CtaFooter/CtaFooter'
 export { PagedForm, type PagedFormProps } from './patterns/PagedForm/PagedForm'

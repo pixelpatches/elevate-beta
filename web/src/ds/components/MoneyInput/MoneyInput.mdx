@@ -1,0 +1,76 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './MoneyInput.stories'
+
+<Meta of={Stories} />
+
+# MoneyInput
+
+**Status: beta** · A field for typing an amount of money.
+
+<Canvas of={Stories.Large} />
+
+<Canvas of={Stories.Medium} />
+
+<Canvas of={Stories.Small} />
+
+<Canvas of={Stories.InlineEmpty} />
+
+<Canvas of={Stories.InlineFilled} />
+
+<Canvas of={Stories.InlineDeduct} />
+
+## Use when
+
+- **lg**: the amount step of Add funds and Deduct ("How much came in?").
+- **md**: setup's target amount step.
+- **sm**: an amount inside a sheet, like setup's "Already set aside?".
+- **inline**: the amount for one target in the Add funds / Deduct picker.
+
+## Don't use when
+
+- Showing an amount that can't be edited: plain text, formatted with `formatCents` or `formatDollars` from `lib/money`.
+- Quick amounts ($50, $100, Last added $420): Chips next to the field.
+
+## Anatomy
+
+1 Label (above; screen-reader only for inline) · 2 `$` sign (a `−` before it for deduct) · 3 Typed amount · 4 Underline (lg/md) or border (inline) · 5 Hint or error (not inline).
+
+## States
+
+- Empty: placeholder `0` in muted grey; inline is a dashed `$0` box.
+- Filled: light underline (lg, md, sm) or light border on the dark ground (inline).
+- Focus: the underline or border uses the focus ring color.
+- Sizes: lg $ 48 / 56px, md $ 40 / 48px, sm $ 36 / 44px, inline 16px in a 36px box.
+- Error: amber underline or border plus an alert icon and plain words, never red. Inline puts the words next to the row (the row owns them), not inside the field.
+
+## Rules
+
+- **Text in, text out.** `value` is what's typed ("420.50"). Turn it into integer cents with `parseCents` from `lib/money` (no floats). The API does every money rule.
+- Ignores keystrokes that can't be an amount: letters, a second dot, a third decimal. Paste with `$` and commas works.
+- 16px text or larger, so iPhone never zooms.
+
+## Accessibility
+
+- Always has a label; inline's label is read by screen readers only ("Amount for Geico").
+- Opens the number pad with a dot (`inputMode="decimal"`).
+- The hint or error is tied to the field with `aria-describedby`; an error sets `aria-invalid`.
+- Inline is 36px tall with a 44px tap area around it.
+
+## Code
+
+```tsx
+import { MoneyInput } from '@/ds'
+import { parseCents } from '@/lib/money'
+
+const [amount, setAmount] = useState('')
+<MoneyInput label="Amount" value={amount} onValueChange={setAmount} />
+const cents = parseCents(amount) // 42050, or null
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+Chip (quick amounts), ProgressBar, TextField

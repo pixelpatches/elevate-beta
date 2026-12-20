@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "test:contrast": "node src/theme/contrast.test.mjs",
+    "test:unit": "node --experimental-strip-types --no-warnings --test src/lib/money/money.test.mjs",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build --quiet",
     "tokens": "node scripts/build-tokens.mjs",
