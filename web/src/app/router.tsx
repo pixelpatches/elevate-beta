@@ -5,15 +5,15 @@
 //   /reset-sent     after asking for a reset link (?email=)
 //   /reset-expired  a reset link that was used or ran out
 //   /new-password   from a reset link (Supabase signs the link in first)
-//   /setup          signed in, no household yet (first run)
-//   /               Home: signed in with a household
+//   /setup          signed in, setup not done (no household, or no account yet: D107)
+//   /               Home: signed in, household with at least one account
 
 import type { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext, createRoute, createRouter, Outlet, redirect } from '@tanstack/react-router'
 import { NewPasswordScreen, ResetExpiredScreen, ResetSentScreen, SignInScreen } from '@/features/auth'
 import { HomeScreen } from '@/features/home'
 import { SetupScreen } from '@/features/setup'
-import { householdQuery } from '@/lib/api'
+import { accountsQuery, householdQuery } from '@/lib/api'
 import { getSession, startedFromExpiredLink } from '@/lib/auth'
 import { LoadFailed } from './LoadFailed'
 import { queryClient } from './queryClient'
@@ -61,12 +61,18 @@ const newPasswordRoute = createRoute({
   component: NewPasswordScreen,
 })
 
+/** Setup counts as done once the household has an account (D107). */
+async function setupDone(queryClient: QueryClient) {
+  if (!(await queryClient.ensureQueryData(householdQuery))) return false
+  return (await queryClient.ensureQueryData(accountsQuery)).length > 0
+}
+
 const setupRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/setup',
   beforeLoad: async ({ context }) => {
     await requireSession()
-    if (await context.queryClient.ensureQueryData(householdQuery)) throw redirect({ to: '/', replace: true })
+    if (await setupDone(context.queryClient)) throw redirect({ to: '/', replace: true })
   },
   component: SetupScreen,
 })
@@ -76,7 +82,7 @@ const homeRoute = createRoute({
   path: '/',
   beforeLoad: async ({ context }) => {
     await requireSession()
-    if (!(await context.queryClient.ensureQueryData(householdQuery))) throw redirect({ to: '/setup', replace: true })
+    if (!(await setupDone(context.queryClient))) throw redirect({ to: '/setup', replace: true })
   },
   component: HomeScreen,
 })
