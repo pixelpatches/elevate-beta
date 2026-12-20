@@ -22,6 +22,9 @@ src/
 
 - Page height: `min-h-dvh`, never `100vh` or `h-screen`. Let the page scroll;
   avoid fixed-height scroll boxes.
+- On-screen keyboard: phones draw it over the page. Build full pages and
+  sheets from `PagedForm`, `Screen` or `BottomSheet`, which keep the CTA just
+  above the keyboard (`useKeyboardInset`). Don't hand-roll it per screen.
 - Safe areas: the app shell and bottom bar pad with
   `max(env(safe-area-inset-*), 12px)`. Screens don't add their own. Needs
   `viewport-fit=cover` in `index.html` (not there yet; it lands with the app

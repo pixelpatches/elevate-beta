@@ -6,6 +6,15 @@ import { Meta } from '@storybook/addon-docs/blocks'
 
 Newest first. Dates are when the change merged into `staging`.
 
+## 2026-12-20 (keyboard fix)
+
+- **Fixed**: the on-screen keyboard no longer covers the button under a
+  field (issue #36). PagedForm, Screen and BottomSheet now keep their CTA
+  just above the keyboard, using the new `useKeyboardInset` helper.
+- **New utilities**: `keyboard-open:` variant, `min-h-visible`,
+  `max-h-visible`, `bottom-keyboard`, `mb-keyboard`. Only the DS patterns
+  use them.
+
 ## 2026-12-20 (Home screen)
 
 - **New, beta**: RunwayCard (Home on a quiet week, board P3QuietRunway).
