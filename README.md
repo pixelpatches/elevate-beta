@@ -2,7 +2,8 @@
 
 A calm, playful app for tracking bills and financial goals together.
 
-Architecture decisions live in [docs/adr](docs/adr/README.md).
+Architecture decisions live in [docs/adr](docs/adr/README.md). Rules for
+Claude and other agents (and a good summary for people): [CLAUDE.md](CLAUDE.md).
 
 ## Repo layout
 
@@ -16,7 +17,8 @@ Architecture decisions live in [docs/adr](docs/adr/README.md).
 | [`vercel.json`](vercel.json) | Routes `/api/*` to Go, everything else to the web app | Vercel Services |
 
 Environments: **local dev** (your laptop), **staging** (branch `staging`),
-**prod** (branch `main`, after a manual approval). See
+**prod** (branch `main`, after a manual approval). **Every pull request
+targets `staging`**; only the `staging` → `main` promotion targets `main`. See
 [infra/README.md](infra/README.md) for how a change gets to prod and the
 one-time setup.
 
@@ -41,4 +43,9 @@ supabase test db                     # RLS and money-type tests
 - Browser clients only read; all writes go through the Go API.
 - Colors only through theme tokens (`bg-card`, `text-progress`…), never hex
   codes in components. Themes live in `web/src/index.css`, one block each.
+  Lint and CI enforce it.
+- UI comes from the design system in `web/src/ds/` (Storybook is its site).
+  Missing a component? Propose it; don't build a one-off.
+- Accessibility: WCAG 2.2 AA.
+- Files in `.github/protected-paths.txt` need the `protected-approved` label.
 - No secrets in the repo, ever. It's public.

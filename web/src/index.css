@@ -79,6 +79,15 @@
  * Tailwind mapping (do not put colors here, only references)
  * ------------------------------------------------------------------------- */
 
+/*
+ * Remove Tailwind's built-in palette (red-500, blue-600, white, black...).
+ * Only the role colors below exist, so an off-token color class fails the
+ * build's lint step instead of shipping. transparent and current still work.
+ */
+@theme {
+  --color-*: initial;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
