@@ -8,7 +8,7 @@ locals {
   ticket_labels = {
     bug = {
       name        = "bug"
-      color       = "D73A4A"
+      color       = "d73a4a" # lowercase, as GitHub stores its default label
       description = "Something is broken or behaves wrong"
     }
     copy = {
