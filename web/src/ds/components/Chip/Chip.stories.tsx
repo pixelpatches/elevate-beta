@@ -38,6 +38,10 @@ export const SavedSources: Story = {
 // WithPrefix above: export const LongLabel: Story = { args: { ... } }
 // Then check it in Storybook: does the chip still look right?
 
+export const LongLabel: Story = {
+  args: { prefix: undefined, children: 'Birthday money from Grandma' },
+}
+
 /** Long labels in a row of chips at phone width (found by Valmé's LongLabel story in Lesson 2). */
 export const LongLabelInRow: Story = {
   globals: { viewport: { value: 'small' } },
