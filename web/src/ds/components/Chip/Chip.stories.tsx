@@ -37,3 +37,21 @@ export const SavedSources: Story = {
 // a long name, like "Birthday money from Grandma". Copy the shape of
 // WithPrefix above: export const LongLabel: Story = { args: { ... } }
 // Then check it in Storybook: does the chip still look right?
+
+/** Long labels in a row of chips at phone width (found by Valmé's LongLabel story in Lesson 2). */
+export const LongLabelInRow: Story = {
+  globals: { viewport: { value: 'small' } },
+  render: function Render() {
+    const [picked, setPicked] = useState<string | null>('Birthday money from Grandma for the trip fund')
+    const labels = ['Paycheck', 'Birthday money from Grandma for the trip fund', 'Side gig', 'Refund from the electric company']
+    return (
+      <div className="flex max-w-80 flex-wrap gap-2">
+        {labels.map((s) => (
+          <Chip key={s} selected={picked === s} onClick={() => setPicked(picked === s ? null : s)}>
+            {s}
+          </Chip>
+        ))}
+      </div>
+    )
+  },
+}
