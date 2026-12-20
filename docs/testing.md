@@ -70,7 +70,6 @@ Reply in chat with the issue link.
 
 **Fixing a ticket:** the pull request says `Fixes #N` in its description
 (one line per ticket it closes). GitHub links the two, and the issue
-closes by itself when the PR merges into the repo's default branch. That
-is `staging` once the shared Terraform workspace is applied (it is `main`
-until then, so issues stay open until the promotion PR merges). A closed
-ticket then means the fix is on staging, ready for you to check, not yet in prod.
+closes by itself when the PR merges into the repo's default branch,
+`staging`. A closed ticket means the fix is on staging, ready for you to
+check, not yet in prod.
