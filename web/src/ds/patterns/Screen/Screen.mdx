@@ -1,0 +1,52 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './Screen.stories'
+
+<Meta of={Stories} />
+
+# Screen
+
+**Status: beta** · A standalone full-height page outside a flow: a 44px top bar, the content, and the CTA footer.
+
+<Canvas of={Stories.SignIn} />
+
+<Canvas of={Stories.CheckYourInbox} />
+
+## Use when
+
+- Pages that stand alone: Sign in, Check your inbox, Pick a new password, That link has expired.
+
+## Don't use when
+
+- Steps of a flow (Setup, Add funds): use PagedForm, which adds step dots.
+- Home and other top-level screens: they get the app shell with the bottom bar (coming with Home).
+
+## Anatomy
+
+1 Top bar, 44px: optional left (Back) and right (Close/Cancel) buttons · 2 Content, which grows · 3 CtaFooter.
+
+## States
+
+With or without top buttons. Screens put their own spacing between content pieces (on the 8pt grid).
+
+## Accessibility
+
+- `min-h-dvh` and safe-area padding live here, so screens never add their own.
+- Content sits in `<main>`.
+
+## Code
+
+```tsx
+import { Screen, PageHeading, CtaFooter, Button } from '@/ds'
+
+<Screen topLeft={<IconButton icon="back" label="Back to sign in" onClick={back} />} footer={<CtaFooter>…</CtaFooter>}>
+  <PageHeading title="Check your inbox" />
+</Screen>
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+PagedForm, CtaFooter, PageHeading

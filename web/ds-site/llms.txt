@@ -31,9 +31,9 @@
 - [Changelog](/?path=/docs/about-changelog--docs)
 
 ## Components (import from "@/ds"; docs at /?path=/docs/<group>-<name>--docs)
-- Primitives: Button (variant primary|secondary|text, pending, pendingLabel, blockedReason, done), IconButton (label required), Icon, Spinner
-- Components: Chip (selected, prefix), Skeleton + SkeletonGroup (label), InlineMessage (tone attention|info|funded|offline, layout card|banner, action), EmptyState (art, title, action, size), Toast (message, detail, action, duration), BottomSheet (open, onClose, title), StepDots
-- Patterns: CtaFooter (note above, hint, secondary, primary), PagedForm (step, total, eyebrow, title, onBack, onClose, locked, footer)
+- Primitives: Button (variant primary|secondary|text, pending, pendingLabel, blockedReason, done), IconButton (label required, variant secondary|outline|ghost), Icon, Spinner, Logo (full|mark)
+- Components: Chip (selected, prefix), Skeleton + SkeletonGroup (label), InlineMessage (tone attention|info|funded|offline, layout card|banner, action), EmptyState (art, title, action, size), Toast (message, detail, action, duration), BottomSheet (open, onClose, title), StepDots, TextField (label, hint, error, trailing), PasswordField (purpose current|new, requirements), PageHeading (eyebrow, title, description), IconTile (icon), NoteCard (title)
+- Patterns: CtaFooter (note above, hint, secondary, primary), PagedForm (step, total, eyebrow, title, onBack, onClose, locked, footer), Screen (topLeft, topRight, footer; standalone pages)
 - Hooks: useDelayedFlag (show skeletons after 300ms), useMinDuration (pending at least 400ms)
 
 ## Source

@@ -6,20 +6,29 @@
 
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js'
 import { useSyncExternalStore } from 'react'
-import { supabase, supabaseConfigured } from '../supabase'
+import { AuthError } from '@supabase/supabase-js'
+import { linkErrorAtStart, supabase, supabaseConfigured } from '../supabase'
 
 let current: Session | null = null
-let ready: Promise<Session | null> | null = null
+let ready: Promise<void> | null = null
 const listeners = new Set<() => void>()
 
-/** The session once Supabase has read storage (and any link in the URL). */
-export function getSession(): Promise<Session | null> {
-  if (!supabaseConfigured) return Promise.resolve(null)
+// Keep `current` in step with Supabase from the start, whoever is listening.
+if (supabaseConfigured) {
+  supabase.auth.onAuthStateChange((_event, session) => {
+    current = session
+    listeners.forEach((l) => l())
+  })
+}
+
+/** The session, once Supabase has read storage (and any link in the URL). */
+export async function getSession(): Promise<Session | null> {
+  if (!supabaseConfigured) return null
   ready ??= supabase.auth.getSession().then(({ data }) => {
     current = data.session
-    return current
   })
-  return ready
+  await ready
+  return current
 }
 
 /** Access token for API calls, refreshed by supabase-js when needed. */
@@ -31,11 +40,7 @@ export async function getAccessToken(): Promise<string | null> {
 
 /** Calls back on sign-in, sign-out, token refresh and password-recovery links. */
 export function onAuthChange(cb: (event: AuthChangeEvent, session: Session | null) => void): () => void {
-  const { data } = supabase.auth.onAuthStateChange((event, session) => {
-    current = session
-    listeners.forEach((l) => l())
-    cb(event, session)
-  })
+  const { data } = supabase.auth.onAuthStateChange(cb)
   return () => data.subscription.unsubscribe()
 }
 
@@ -52,4 +57,63 @@ export function useSession(): Session | null {
 
 export async function signOut(): Promise<void> {
   await supabase.auth.signOut()
+}
+
+/**
+ * Why an auth call failed, in our own words. `wrong_login` = email and
+ * password don't match; `network` = no connection; `rate_limited` = too many
+ * emails for now; `same_password` / `weak_password` for a new password.
+ */
+export type AuthProblem = 'wrong_login' | 'network' | 'rate_limited' | 'same_password' | 'weak_password' | 'other'
+
+function problemOf(err: unknown): AuthProblem {
+  if (!(err instanceof AuthError)) return 'network'
+  switch (err.code) {
+    case 'invalid_credentials':
+      return 'wrong_login'
+    case 'over_email_send_rate_limit':
+    case 'over_request_rate_limit':
+      return 'rate_limited'
+    case 'same_password':
+      return 'same_password'
+    case 'weak_password':
+      return 'weak_password'
+  }
+  if (err.status === 0 || err.name === 'AuthRetryableFetchError') return 'network'
+  return 'other'
+}
+
+type Result = { ok: true } | { ok: false; problem: AuthProblem }
+
+async function run(call: () => Promise<{ error: AuthError | null }>): Promise<Result> {
+  if (!supabaseConfigured) return { ok: false, problem: 'other' }
+  try {
+    const { error } = await call()
+    return error ? { ok: false, problem: problemOf(error) } : { ok: true }
+  } catch (err) {
+    return { ok: false, problem: problemOf(err) }
+  }
+}
+
+export function signIn(email: string, password: string): Promise<Result> {
+  return run(() => supabase.auth.signInWithPassword({ email: email.trim(), password }))
+}
+
+/** Emails a one-use, one-hour reset link that opens /new-password in this app. */
+export function sendResetLink(email: string): Promise<Result> {
+  return run(() =>
+    supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${globalThis.location.origin}/new-password`,
+    }),
+  )
+}
+
+/** Sets a new password for the session a reset link signed in. */
+export function setNewPassword(password: string): Promise<Result> {
+  return run(() => supabase.auth.updateUser({ password }))
+}
+
+/** True when the app started from a reset link that was used or had expired. */
+export function startedFromExpiredLink(): boolean {
+  return linkErrorAtStart !== null
 }

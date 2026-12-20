@@ -2,17 +2,19 @@
 // generated route tree) so vite.config.ts, a protected file, stays as is.
 //
 //   /sign-in        signed out only
+//   /reset-sent     after asking for a reset link (?email=)
+//   /reset-expired  a reset link that was used or ran out
 //   /new-password   from a reset link (Supabase signs the link in first)
 //   /setup          signed in, no household yet (first run)
 //   /               Home: signed in with a household
 
 import type { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext, createRoute, createRouter, Outlet, redirect } from '@tanstack/react-router'
-import { NewPasswordScreen, SignInScreen } from '@/features/auth'
+import { NewPasswordScreen, ResetExpiredScreen, ResetSentScreen, SignInScreen } from '@/features/auth'
 import { HomeScreen } from '@/features/home'
 import { SetupScreen } from '@/features/setup'
 import { householdQuery } from '@/lib/api'
-import { getSession } from '@/lib/auth'
+import { getSession, startedFromExpiredLink } from '@/lib/auth'
 import { LoadFailed } from './LoadFailed'
 import { queryClient } from './queryClient'
 
@@ -36,9 +38,26 @@ const signInRoute = createRoute({
   component: SignInScreen,
 })
 
+const resetSentRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/reset-sent',
+  validateSearch: (search: Record<string, unknown>) => ({ email: typeof search.email === 'string' ? search.email : '' }),
+  component: ResetSentScreen,
+})
+
+const resetExpiredRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/reset-expired',
+  component: ResetExpiredScreen,
+})
+
 const newPasswordRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/new-password',
+  beforeLoad: async () => {
+    // No session here means the link was used, ran out, or was opened twice.
+    if (startedFromExpiredLink() || !(await getSession())) throw redirect({ to: '/reset-expired', replace: true })
+  },
   component: NewPasswordScreen,
 })
 
@@ -62,7 +81,7 @@ const homeRoute = createRoute({
   component: HomeScreen,
 })
 
-const routeTree = rootRoute.addChildren([signInRoute, newPasswordRoute, setupRoute, homeRoute])
+const routeTree = rootRoute.addChildren([signInRoute, resetSentRoute, resetExpiredRoute, newPasswordRoute, setupRoute, homeRoute])
 
 export const router = createRouter({
   routeTree,

@@ -1,0 +1,46 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './Logo.stories'
+
+<Meta of={Stories} />
+
+# Logo
+
+**Status: beta** · Elevate's mark: three grey bars rising to one spearmint bar.
+
+<Canvas of={Stories.Full} />
+
+## Use when
+
+- Sign in. Later: the app icon and splash.
+
+## Don't use when
+
+- As decoration on every screen. Once is enough.
+
+## Anatomy
+
+1 Four bars (the last one is progress spearmint) · 2 “Elevate” in Space Grotesk, 28px.
+
+## States
+
+`full` (mark + word) and `mark` (bars only).
+
+## Accessibility
+
+`full`: the word is real text and the bars are hidden. `mark`: the bars are an image named “Elevate”.
+
+## Code
+
+```tsx
+import { Logo } from '@/ds'
+
+<Logo />
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+PageHeading

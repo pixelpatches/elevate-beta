@@ -1,0 +1,47 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './NoteCard.stories'
+
+<Meta of={Stories} />
+
+# NoteCard
+
+**Status: beta** · A calm card of extra help in the page. From the signed-off Check your inbox board.
+
+<Canvas of={Stories.Default} />
+
+## Use when
+
+- A short “in case” tip under the main content: “Nothing yet? It can take a minute…”
+
+## Don't use when
+
+- Something failed or needs a fix: InlineMessage (it has an icon and a live region).
+- Important rules people must follow: put them in the page text.
+
+## Anatomy
+
+1 Bold title · 2 One or two lines of help. Card fill, border, 16px corners.
+
+## States
+
+One state.
+
+## Accessibility
+
+Plain text, read in page order. Not a live region, so it never interrupts.
+
+## Code
+
+```tsx
+import { NoteCard } from '@/ds'
+
+<NoteCard title="Nothing yet?">It can take a minute…</NoteCard>
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+InlineMessage
