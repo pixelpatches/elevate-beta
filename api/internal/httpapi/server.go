@@ -1,29 +1,438 @@
 // Package httpapi wires the Elevate HTTP routes.
 //
 // All public routes live under /api, because Vercel forwards the original
-// request path to this service (see vercel.json).
+// request path to this service (see vercel.json). Every route except
+// /api/health needs a Supabase access token ("Authorization: Bearer ...").
+// The routes are described in api/openapi.yaml.
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
+	"io"
+	"log/slog"
 	"net/http"
+	"time"
+
+	"github.com/pixelpatches/elevate-beta/api/internal/auth"
+	"github.com/pixelpatches/elevate-beta/api/internal/money"
+	"github.com/pixelpatches/elevate-beta/api/internal/store"
 )
+
+// TokenVerifier checks an access token and returns the user ID.
+type TokenVerifier interface {
+	Verify(ctx context.Context, token string) (string, error)
+}
 
 // Config holds what the server needs at start-up.
 type Config struct {
 	Version string
+	// Store and Auth are nil when the database or Supabase isn't
+	// configured; then only /api/health answers and the rest return 503.
+	Store  *store.Store
+	Auth   TokenVerifier
+	Now    func() time.Time // defaults to time.Now; tests pin it
+	Logger *slog.Logger
+}
+
+type server struct {
+	cfg Config
+	db  *store.Store
+	log *slog.Logger
 }
 
 // NewServer returns the API's root handler.
 func NewServer(cfg Config) http.Handler {
+	if cfg.Now == nil {
+		cfg.Now = time.Now
+	}
+	if cfg.Logger == nil {
+		cfg.Logger = slog.New(slog.NewTextHandler(io.Discard, nil))
+	}
+	s := &server{cfg: cfg, db: cfg.Store, log: cfg.Logger}
+
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, map[string]string{
-			"status":  "ok",
-			"version": cfg.Version,
-		})
-	})
+	mux.HandleFunc("GET /api/health", s.health)
+
+	// Signed in, household may not exist yet (first run).
+	mux.Handle("GET /api/household", s.user(s.getHousehold))
+	mux.Handle("POST /api/household", s.user(s.createHousehold))
+
+	// Signed in with a household.
+	mux.Handle("PATCH /api/household", s.household(s.updateHousehold))
+	mux.Handle("GET /api/home", s.household(s.home))
+	mux.Handle("GET /api/accounts", s.household(s.listAccounts))
+	mux.Handle("POST /api/accounts", s.household(s.createAccount))
+	mux.Handle("PATCH /api/accounts/{id}", s.household(s.renameAccount))
+	mux.Handle("GET /api/income-sources", s.household(s.listIncomeSources))
+	mux.Handle("POST /api/income-sources", s.household(s.createIncomeSource))
+	mux.Handle("POST /api/bills/preview", s.household(s.previewBill))
+	mux.Handle("POST /api/bills", s.household(s.createBill))
+	mux.Handle("GET /api/targets/{id}", s.household(s.getTarget))
+	mux.Handle("PATCH /api/targets/{id}", s.household(s.updateTarget))
+	mux.Handle("POST /api/entries/add", s.household(s.addFunds))
+	mux.Handle("POST /api/entries/deduct", s.household(s.deduct))
+	mux.Handle("POST /api/entries/{id}/undo", s.household(s.undo))
 	return mux
+}
+
+func (s *server) health(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]string{
+		"status":  "ok",
+		"version": s.cfg.Version,
+	})
+}
+
+// ---------------------------------------------------------------------------
+// Middleware
+// ---------------------------------------------------------------------------
+
+type userHandler func(w http.ResponseWriter, r *http.Request, userID string)
+type householdHandler func(w http.ResponseWriter, r *http.Request, userID string, hh store.Household)
+
+func (s *server) user(next userHandler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if s.db == nil || s.cfg.Auth == nil {
+			writeError(w, http.StatusServiceUnavailable, "not_configured", "the API isn't connected to its database yet")
+			return
+		}
+		tok, ok := auth.BearerToken(r)
+		if !ok {
+			writeError(w, http.StatusUnauthorized, "unauthorized", "sign in again")
+			return
+		}
+		userID, err := s.cfg.Auth.Verify(r.Context(), tok)
+		if err != nil {
+			writeError(w, http.StatusUnauthorized, "unauthorized", "sign in again")
+			return
+		}
+		next(w, r.WithContext(auth.WithUser(r.Context(), userID)), userID)
+	})
+}
+
+func (s *server) household(next householdHandler) http.Handler {
+	return s.user(func(w http.ResponseWriter, r *http.Request, userID string) {
+		hh, err := s.db.HouseholdForUser(r.Context(), userID)
+		if err != nil {
+			s.fail(w, err)
+			return
+		}
+		next(w, r, userID, hh)
+	})
+}
+
+// ---------------------------------------------------------------------------
+// Household
+// ---------------------------------------------------------------------------
+
+func (s *server) getHousehold(w http.ResponseWriter, r *http.Request, userID string) {
+	hh, err := s.db.HouseholdForUser(r.Context(), userID)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, hh)
+}
+
+func (s *server) createHousehold(w http.ResponseWriter, r *http.Request, userID string) {
+	var body struct {
+		Name     string `json:"name"`
+		TimeZone string `json:"time_zone"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	hh, err := s.db.CreateHousehold(r.Context(), userID, body.Name, body.TimeZone)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, hh)
+}
+
+func (s *server) updateHousehold(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
+	var body struct {
+		Name     *string `json:"name"`
+		TimeZone *string `json:"time_zone"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	out, err := s.db.UpdateHousehold(r.Context(), hh.ID, body.Name, body.TimeZone)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// ---------------------------------------------------------------------------
+// Home and targets
+// ---------------------------------------------------------------------------
+
+func (s *server) home(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
+	plans, err := s.db.LoadPlans(r.Context(), hh.ID)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, money.BuildHome(plans, hh.Today(s.cfg.Now()), hh.WeekStartsOn))
+}
+
+// TargetDetails is one target with its whole plan (all slices of its bill).
+type TargetDetails struct {
+	ID           string          `json:"id"`
+	Name         string          `json:"name"`
+	AccountID    string          `json:"account_id"`
+	BillID       string          `json:"bill_id,omitempty"`
+	UserPriority bool            `json:"user_priority"`
+	Slice        money.SliceView `json:"slice"`
+	Plan         money.PlanView  `json:"plan"`
+}
+
+func (s *server) getTarget(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
+	id := r.PathValue("id")
+	plans, err := s.db.LoadPlans(r.Context(), hh.ID)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	today := hh.Today(s.cfg.Now())
+	for _, p := range plans {
+		meta, ok := p.Targets[id]
+		if !ok {
+			continue
+		}
+		v := money.Resolve(p.Plan, today)
+		for _, sv := range v.Slices {
+			if sv.ID == id {
+				writeJSON(w, http.StatusOK, TargetDetails{
+					ID: id, Name: meta.Name, AccountID: meta.AccountID, BillID: p.BillID,
+					UserPriority: meta.UserPriority, Slice: sv, Plan: v,
+				})
+				return
+			}
+		}
+	}
+	s.fail(w, store.ErrNotFound)
+}
+
+func (s *server) updateTarget(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
+	var body struct {
+		UserPriority *bool `json:"user_priority"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	if body.UserPriority == nil {
+		writeError(w, http.StatusBadRequest, "invalid", "nothing to change")
+		return
+	}
+	if err := s.db.SetTargetPriority(r.Context(), hh.ID, r.PathValue("id"), *body.UserPriority); err != nil {
+		s.fail(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// BillPreview is the split preview shown before a bill is saved.
+type BillPreview struct {
+	Total money.Cents `json:"total_cents"`
+	Split bool        `json:"split"`
+	// ShortRunway: the bill is over the split threshold but due in under a
+	// week, so it can't be split (the UI shows an amber heads-up).
+	ShortRunway bool              `json:"short_runway"`
+	Slices      []money.SliceView `json:"slices"`
+	Pace        money.Pace        `json:"pace"`
+}
+
+func (s *server) previewBill(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
+	var b store.NewBill
+	if !readJSON(w, r, &b) {
+		return
+	}
+	if b.Name == "" {
+		b.Name = "Preview"
+	}
+	today := hh.Today(s.cfg.Now())
+	specs, err := store.CheckNewBill(b, hh, today)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	plan := money.PlanInput{Total: b.Amount, StartsOn: today}
+	for i, sp := range specs {
+		in := money.SliceInput{Number: sp.Number, DueOn: sp.DueOn, Goal: sp.Goal}
+		if i == 0 {
+			in.Funded = b.Starting
+		}
+		plan.Slices = append(plan.Slices, in)
+	}
+	v := money.Resolve(plan, today)
+	writeJSON(w, http.StatusOK, BillPreview{
+		Total: b.Amount, Split: len(specs) > 1,
+		ShortRunway: len(specs) == 1 && b.Amount > hh.SplitThreshold,
+		Slices:      v.Slices, Pace: v.Pace,
+	})
+}
+
+func (s *server) createBill(w http.ResponseWriter, r *http.Request, userID string, hh store.Household) {
+	var b store.NewBill
+	if !readJSON(w, r, &b) {
+		return
+	}
+	out, err := s.db.CreateBill(r.Context(), hh, userID, b, hh.Today(s.cfg.Now()))
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, out)
+}
+
+// ---------------------------------------------------------------------------
+// Accounts and income sources
+// ---------------------------------------------------------------------------
+
+type nameBody struct {
+	Name string `json:"name"`
+}
+
+func (s *server) listAccounts(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
+	out, err := s.db.ListAccounts(r.Context(), hh.ID)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+func (s *server) createAccount(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
+	var body nameBody
+	if !readJSON(w, r, &body) {
+		return
+	}
+	out, err := s.db.CreateAccount(r.Context(), hh.ID, body.Name)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, out)
+}
+
+func (s *server) renameAccount(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
+	var body nameBody
+	if !readJSON(w, r, &body) {
+		return
+	}
+	if err := s.db.RenameAccount(r.Context(), hh.ID, r.PathValue("id"), body.Name); err != nil {
+		s.fail(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *server) listIncomeSources(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
+	out, err := s.db.ListIncomeSources(r.Context(), hh.ID)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+func (s *server) createIncomeSource(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
+	var body nameBody
+	if !readJSON(w, r, &body) {
+		return
+	}
+	out, err := s.db.CreateIncomeSource(r.Context(), hh.ID, body.Name)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, out)
+}
+
+// ---------------------------------------------------------------------------
+// Money entries
+// ---------------------------------------------------------------------------
+
+func (s *server) addFunds(w http.ResponseWriter, r *http.Request, userID string, hh store.Household) {
+	var e store.NewEntry
+	if !readJSON(w, r, &e) {
+		return
+	}
+	out, err := s.db.AddFunds(r.Context(), hh.ID, userID, e)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, out)
+}
+
+func (s *server) deduct(w http.ResponseWriter, r *http.Request, userID string, hh store.Household) {
+	var e store.NewEntry
+	if !readJSON(w, r, &e) {
+		return
+	}
+	out, err := s.db.Deduct(r.Context(), hh.ID, userID, e)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, out)
+}
+
+func (s *server) undo(w http.ResponseWriter, r *http.Request, userID string, hh store.Household) {
+	if err := s.db.VoidEntry(r.Context(), hh.ID, userID, r.PathValue("id")); err != nil {
+		s.fail(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// ---------------------------------------------------------------------------
+// JSON helpers
+// ---------------------------------------------------------------------------
+
+// readJSON decodes a small JSON body, refusing unknown fields so typos in
+// the client show up at once.
+func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(v); err != nil {
+		writeError(w, http.StatusBadRequest, "bad_request", "couldn't read that request: "+err.Error())
+		return false
+	}
+	return true
+}
+
+func (s *server) fail(w http.ResponseWriter, err error) {
+	var inv *store.InvalidError
+	var conflict *store.ConflictError
+	switch {
+	case errors.As(err, &inv):
+		writeError(w, http.StatusUnprocessableEntity, "invalid", inv.Msg)
+	case errors.As(err, &conflict):
+		writeError(w, http.StatusConflict, "conflict", conflict.Msg)
+	case errors.Is(err, store.ErrNotFound):
+		writeError(w, http.StatusNotFound, "not_found", "that isn't here anymore")
+	case errors.Is(err, store.ErrNoHousehold):
+		writeError(w, http.StatusNotFound, "no_household", "set up your household first")
+	default:
+		s.log.Error("request failed", "err", err)
+		writeError(w, http.StatusInternalServerError, "internal", "something went wrong on our side; try again")
+	}
+}
+
+type apiError struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
+}
+
+func writeError(w http.ResponseWriter, status int, code, msg string) {
+	writeJSON(w, status, map[string]apiError{"error": {Code: code, Message: msg}})
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

@@ -1,0 +1,244 @@
+package money
+
+import (
+	"sort"
+	"time"
+)
+
+// WeekBounds returns the first and last day of the week that contains
+// today. Weeks start on Sunday unless the household says otherwise.
+func WeekBounds(today Date, startsOn time.Weekday) (Date, Date) {
+	back := (int(today.Weekday()) - int(startsOn) + 7) % 7
+	start := today.AddDays(-back)
+	return start, start.AddDays(6)
+}
+
+// TargetMeta is what Home needs to know about a target beyond its money.
+type TargetMeta struct {
+	Name         string
+	AccountID    string
+	UserPriority bool
+}
+
+// HomePlan is one active plan (a bill occurrence or a standalone goal) with
+// the names of its targets.
+type HomePlan struct {
+	BillID  string // empty for a standalone goal
+	Plan    PlanInput
+	Targets map[string]TargetMeta // by target ID
+}
+
+// Priority says why a card is in "Coming up".
+type Priority string
+
+const (
+	PriorityNone        Priority = ""
+	PriorityDueThisWeek Priority = "due_this_week" // system: due within the week
+	PriorityLate        Priority = "late"          // system: final slice's day passed
+	PriorityFlagged     Priority = "flagged"       // user-marked, until funded or unflagged
+)
+
+// CardDollars are a card's whole-dollar numbers for the dashboard.
+type CardDollars struct {
+	Goal      int64 `json:"goal"`      // rounded up
+	Saved     int64 `json:"saved"`     // rounded down
+	Remaining int64 `json:"remaining"` // rounded up
+}
+
+// BillProgress is the "Whole bill" bar shown on slices of a split bill.
+type BillProgress struct {
+	Total      Cents    `json:"total_cents"`
+	Credited   Cents    `json:"credited_cents"`
+	Remaining  Cents    `json:"remaining_cents"`
+	Standing   Standing `json:"standing"`
+	Ahead      Cents    `json:"ahead_cents"`
+	WeeksEarly int      `json:"weeks_early"`
+}
+
+// Card is one target as Home shows it.
+type Card struct {
+	TargetID     string        `json:"target_id"`
+	BillID       string        `json:"bill_id,omitempty"`
+	Name         string        `json:"name"`
+	AccountID    string        `json:"account_id"`
+	SliceNumber  int           `json:"slice_number"`
+	SliceCount   int           `json:"slice_count"`
+	DueOn        Date          `json:"due_on"`
+	DaysLeft     int           `json:"days_left"`
+	Goal         Cents         `json:"goal_cents"`
+	Credited     Cents         `json:"credited_cents"`
+	Remaining    Cents         `json:"remaining_cents"`
+	Status       SliceStatus   `json:"status"`
+	Priority     Priority      `json:"priority"`
+	UserPriority bool          `json:"user_priority"`
+	Dollars      CardDollars   `json:"dollars"`
+	Bill         *BillProgress `json:"bill,omitempty"`
+}
+
+// Week is the gauge on top of Home.
+type Week struct {
+	StartsOn Date `json:"starts_on"`
+	EndsOn   Date `json:"ends_on"`
+	// Needed is the total of this week's due (and late) targets; Made is
+	// what is already credited to them.
+	Needed Cents `json:"needed_cents"`
+	Made   Cents `json:"made_cents"`
+	// IdealToday is today's mark: where Made would be if each target were
+	// saved evenly from the start of the week to its due day.
+	IdealToday Cents `json:"ideal_today_cents"`
+	// ToTodaysMark is IdealToday - Made: positive is "$X to today's mark",
+	// negative is "$X past today's mark".
+	ToTodaysMark Cents       `json:"to_todays_mark_cents"`
+	Dollars      WeekDollars `json:"dollars"`
+}
+
+// WeekDollars are the gauge's whole-dollar numbers.
+type WeekDollars struct {
+	Needed int64 `json:"needed"` // rounded up
+	Made   int64 `json:"made"`   // rounded down
+}
+
+// Home is everything the Home screen shows.
+type Home struct {
+	Today Date `json:"today"`
+	Week  Week `json:"week"`
+	Pace  Pace `json:"pace"`
+	// ComingUp holds priority targets: due this week, late, or flagged.
+	ComingUp []Card `json:"coming_up"`
+	// Shelf holds every other plan's next open target, soonest first.
+	Shelf []Card `json:"shelf"`
+	// NextWeek lists next week's open slices, offered first once this week
+	// is all funded.
+	NextWeek []Card `json:"next_week"`
+	// NextUp is the soonest shelf target when nothing is due this week (the
+	// quiet-week "runway" view).
+	NextUp *Card `json:"next_up"`
+	// AllFunded is true when this week has due targets and all are funded.
+	AllFunded bool `json:"all_funded"`
+}
+
+// BuildHome resolves every plan and sorts its targets onto Home.
+func BuildHome(plans []HomePlan, today Date, weekStartsOn time.Weekday) Home {
+	start, end := WeekBounds(today, weekStartsOn)
+	h := Home{
+		Today:    today,
+		Week:     Week{StartsOn: start, EndsOn: end},
+		ComingUp: []Card{},
+		Shelf:    []Card{},
+		NextWeek: []Card{},
+	}
+	views := make([]PlanView, 0, len(plans))
+	var system, systemFunded int
+
+	for _, p := range plans {
+		v := Resolve(p.Plan, today)
+		// A plan that was fully funded and finished before this week is
+		// done: it leaves Home and stops counting toward pace.
+		if v.Remaining == 0 && v.FinalDue < start {
+			continue
+		}
+		views = append(views, v)
+		placed := false
+		var shelf *Card
+		for i, s := range v.Slices {
+			meta := p.Targets[s.ID]
+			c := newCard(p, v, i, meta)
+			switch {
+			case s.Status == SliceLate:
+				c.Priority = PriorityLate
+			case s.DueOn >= start && s.DueOn <= end && (s.DueOn >= today || s.Status == SliceFunded):
+				c.Priority = PriorityDueThisWeek
+			case s.DueOn > end && s.Status == SliceOpen:
+				if s.DueOn <= end.AddDays(7) {
+					h.NextWeek = append(h.NextWeek, c)
+				}
+				if meta.UserPriority {
+					c.Priority = PriorityFlagged
+				} else {
+					if !placed && shelf == nil {
+						cc := c
+						shelf = &cc
+					}
+					continue
+				}
+			default:
+				continue
+			}
+			// A funded card celebrates this week, but its plan's next open
+			// slice still belongs on the shelf.
+			if c.Status != SliceFunded {
+				placed = true
+			}
+			h.ComingUp = append(h.ComingUp, c)
+			if c.Priority == PriorityFlagged {
+				continue
+			}
+			system++
+			if c.Status == SliceFunded {
+				systemFunded++
+			}
+			h.Week.Needed += c.Goal
+			h.Week.Made += c.Credited
+			h.Week.IdealToday += idealToday(c, start, today)
+		}
+		if !placed && shelf != nil {
+			h.Shelf = append(h.Shelf, *shelf)
+		}
+	}
+
+	sortCards(h.ComingUp)
+	sortCards(h.Shelf)
+	sortCards(h.NextWeek)
+	h.Week.ToTodaysMark = h.Week.IdealToday - h.Week.Made
+	h.Week.Dollars = WeekDollars{Needed: RoundUpDollars(h.Week.Needed), Made: RoundDownDollars(h.Week.Made)}
+	h.AllFunded = system > 0 && system == systemFunded
+	if system == 0 && len(h.Shelf) > 0 {
+		next := h.Shelf[0]
+		h.NextUp = &next
+	}
+	h.Pace = OverallPace(views, today)
+	return h
+}
+
+func newCard(p HomePlan, v PlanView, i int, meta TargetMeta) Card {
+	s := v.Slices[i]
+	c := Card{
+		TargetID: s.ID, BillID: p.BillID, Name: meta.Name, AccountID: meta.AccountID,
+		SliceNumber: s.Number, SliceCount: len(v.Slices),
+		DueOn: s.DueOn, DaysLeft: s.DaysLeft,
+		Goal: s.Goal, Credited: s.Credited, Remaining: s.Remaining,
+		Status: s.Status, UserPriority: meta.UserPriority && s.Status != SliceFunded,
+		Dollars: CardDollars{
+			Goal:      RoundUpDollars(s.Goal),
+			Saved:     RoundDownDollars(s.Credited),
+			Remaining: RoundUpDollars(s.Remaining),
+		},
+	}
+	if len(v.Slices) > 1 {
+		c.Bill = &BillProgress{
+			Total: v.Total, Credited: v.Total - v.Remaining, Remaining: v.Remaining,
+			Standing: v.Standing, Ahead: v.Ahead, WeeksEarly: v.WeeksEarly,
+		}
+	}
+	return c
+}
+
+// idealToday is how much of a card's goal would be saved by today if it
+// were saved evenly from the week's first day through its due day.
+func idealToday(c Card, weekStart, today Date) Cents {
+	if c.Priority == PriorityLate || c.DueOn <= today {
+		return c.Goal
+	}
+	span := weekStart.DaysUntil(c.DueOn) + 1
+	elapsed := weekStart.DaysUntil(today) + 1
+	return ceilDiv(c.Goal*Cents(elapsed), span)
+}
+
+func sortCards(cs []Card) {
+	sort.SliceStable(cs, func(i, j int) bool {
+		if cs[i].DueOn != cs[j].DueOn {
+			return cs[i].DueOn < cs[j].DueOn
+		}
+		return cs[i].Name < cs[j].Name
+	})
+}

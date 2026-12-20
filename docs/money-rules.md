@@ -1,0 +1,78 @@
+# Money rules (Phase 2)
+
+How the Go API turns bills and deposits into the numbers Home shows. The
+code is `api/internal/money` (pure functions, no database), with a
+table-driven test for every rule below. If a rule changes, change the test
+first.
+
+## Ground rules
+
+- Money is integer cents. Home shows whole dollars: goals, remaining and pace
+  round **up**, saved rounds **down**. "Done" is judged on exact cents.
+- Dates are calendar days in the household's time zone (default from the
+  device, one setting for the whole household). Weeks start on Sunday.
+- Every target has a due date.
+- Every dollar goes to a target. There is no unallocated pool.
+
+## Splitting a bill into targets
+
+- At or under the household threshold ($400): one target, due on the due date.
+- Over it: even weekly slices counting back from the due date, one for every
+  weekly due date from today on. Each slice is due on the bill's due weekday.
+  Leftover cents go on the last slice.
+- Under a week of runway: one slice. The preview flags it as `short_runway`
+  so the UI can show the amber heads-up.
+- "Already set aside" (starting amount) is saved as an add entry noted
+  "Starting amount" on slice 1. Surplus rolls forward, so it fills slice 1
+  first and then slice 2. It counts toward the actual pace.
+
+## Surplus and catch-up
+
+- **Surplus rolls forward**: money beyond a slice's goal counts toward the
+  next slice. Money left after the last slice first fills earlier open slices
+  that are still short; only then is it bill surplus (`surplus_cents`, which
+  rolls to the next cycle of a recurring bill in Phase 6).
+- **Catch-up**: when a slice's day passes before it's covered, it shows as
+  `rolled_over` (never "missed"), and its shortfall spreads over the slices
+  left. Each open slice's goal is `max(planned goal, remaining ÷ slices
+  left)`, capped at what remains, rounded down, with the last slice taking
+  the rest. Goals always add up to the bill exactly.
+- **Final slice missed**: the full remainder stays on it and it is `late`
+  (amber), with a negative `days_left` for the "2 days late" label.
+- **Standing**: `behind` while funding trails the slices whose days passed;
+  `ahead` with `ahead_cents` for money beyond everything due through the
+  current slice; `weeks_early` counts later slices already covered.
+
+## Pace
+
+- **Needed per day** = what's left ÷ days from today through the due date
+  (today included). Home adds up every active plan's needed pace, so every
+  due date is respected. Past the due date the whole remainder is needed now.
+- **Actual per day** = net money saved ÷ days since saving started (today
+  counts as day 1). Starting amounts count; deducts lower it. Per target it's
+  measured since the bill started; on Home, since the oldest active bill
+  started. A plan finished before this week stops counting.
+
+## Home
+
+- **Coming up**: targets due this week (including ones already funded this
+  week, so they can celebrate and condense), late final slices, and targets
+  the user flagged (until funded or unflagged).
+- **Shelf**: each other plan's next open slice, soonest first. A split bill
+  shows one card, with a "Whole bill" progress object.
+- **Gauge** (`week`): totals of this week's due and late targets. Today's
+  mark assumes each one is saved evenly from Sunday to its due day.
+  `to_todays_mark_cents` is positive for "$X to today's mark" and negative
+  for "$X past today's mark". Flagged targets due later are not in the gauge.
+- **Quiet week**: nothing due this week, so `next_up` holds the soonest shelf
+  target for the runway view. **All funded**: `all_funded` is true and
+  `next_week` lists next week's open slices to offer first.
+
+## Money entries
+
+- Add funds and deduct both take a total and per-target amounts that must add
+  up to it exactly. Choosing a target implies its account.
+- A deduct can't take more than a target holds right now (whether it should
+  spill to other targets is an open Phase 4 question).
+- Undo marks the entry voided; nothing is deleted. Undo is refused if it would
+  leave a target below $0 (undo the later deduct first).

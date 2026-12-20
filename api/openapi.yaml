@@ -1,0 +1,436 @@
+openapi: 3.1.0
+info:
+  title: Elevate API
+  version: 0.2.0
+  description: |
+    The Go API owns every money rule; the web app only displays results.
+    Money is always integer cents (`*_cents`). Dates are `YYYY-MM-DD` in the
+    household's time zone. Every route except `/api/health` needs a Supabase
+    access token: `Authorization: Bearer <jwt>`.
+
+    Errors look like `{"error": {"code": "invalid", "message": "..."}}`. The
+    message is written to be shown to people as is. Codes: `bad_request`
+    (400), `unauthorized` (401), `not_found` / `no_household` (404),
+    `conflict` (409), `invalid` (422), `internal` (500), `not_configured` (503).
+servers:
+  - url: /
+security:
+  - supabase: []
+paths:
+  /api/health:
+    get:
+      summary: Liveness check
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string }
+                  version: { type: string }
+  /api/household:
+    get:
+      summary: The signed-in login's household (404 no_household on first run)
+      responses:
+        "200": { $ref: "#/components/responses/Household" }
+        "404": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Create the household on first run; the login becomes its owner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, time_zone]
+              properties:
+                name: { type: string, maxLength: 80 }
+                time_zone: { type: string, example: America/New_York }
+      responses:
+        "201": { $ref: "#/components/responses/Household" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+    patch:
+      summary: Rename the household or change its (household-wide) time zone
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, maxLength: 80 }
+                time_zone: { type: string }
+      responses:
+        "200": { $ref: "#/components/responses/Household" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/home:
+    get:
+      summary: Everything the Home screen shows
+      responses:
+        "200":
+          description: Home
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Home" }
+  /api/accounts:
+    get:
+      summary: Accounts with balances derived from their targets
+      responses:
+        "200":
+          description: Accounts
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Account" }
+    post:
+      summary: Add an account
+      requestBody: { $ref: "#/components/requestBodies/Name" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Account" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/accounts/{id}:
+    patch:
+      summary: Rename an account
+      parameters: [{ $ref: "#/components/parameters/ID" }]
+      requestBody: { $ref: "#/components/requestBodies/Name" }
+      responses:
+        "204": { description: Renamed }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/income-sources:
+    get:
+      summary: Saved income sources, A to Z
+      responses:
+        "200":
+          description: Sources
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/IncomeSource" }
+    post:
+      summary: Save a new income source
+      requestBody: { $ref: "#/components/requestBodies/Name" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IncomeSource" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/bills/preview:
+    post:
+      summary: Preview how a new target splits, without saving
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewBill" }
+      responses:
+        "200":
+          description: Preview
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BillPreview" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/bills:
+    post:
+      summary: Save a target (a bill), its weekly slices and any starting amount
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewBill" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  bill_id: { type: string, format: uuid }
+                  target_ids: { type: array, items: { type: string, format: uuid } }
+                  starting_entry_id: { type: string, format: uuid }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/targets/{id}:
+    get:
+      summary: Target details with its whole plan and per-target pace
+      parameters: [{ $ref: "#/components/parameters/ID" }]
+      responses:
+        "200":
+          description: Target
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TargetDetails" }
+        "404": { $ref: "#/components/responses/Error" }
+    patch:
+      summary: Flag or unflag a target as a priority
+      parameters: [{ $ref: "#/components/parameters/ID" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_priority]
+              properties:
+                user_priority: { type: boolean }
+      responses:
+        "204": { description: Updated }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/entries/add:
+    post:
+      summary: Add funds, split across targets (must add up to the amount)
+      requestBody: { $ref: "#/components/requestBodies/NewEntry" }
+      responses:
+        "201": { $ref: "#/components/responses/Entry" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/entries/deduct:
+    post:
+      summary: Deduct unexpected spend from targets (no target below $0)
+      requestBody: { $ref: "#/components/requestBodies/NewEntry" }
+      responses:
+        "201": { $ref: "#/components/responses/Entry" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/entries/{id}/undo:
+    post:
+      summary: Undo an add or deduct (kept in history as voided)
+      parameters: [{ $ref: "#/components/parameters/ID" }]
+      responses:
+        "204": { description: Undone }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+components:
+  securitySchemes:
+    supabase:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    ID:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  requestBodies:
+    Name:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name]
+            properties:
+              name: { type: string, maxLength: 60 }
+    NewEntry:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [amount_cents, allocations]
+            properties:
+              amount_cents: { type: integer, minimum: 1 }
+              income_source_id: { type: string, format: uuid, description: add only }
+              note: { type: string, maxLength: 280 }
+              allocations:
+                type: array
+                minItems: 1
+                items: { $ref: "#/components/schemas/Allocation" }
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: object
+                properties:
+                  code: { type: string }
+                  message: { type: string }
+    Household:
+      description: Household
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Household" }
+    Entry:
+      description: Saved entry
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Entry" }
+  schemas:
+    Date: { type: string, format: date }
+    Household:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        time_zone: { type: string }
+        week_starts_on: { type: integer, description: 0 = Sunday }
+        split_threshold_cents: { type: integer }
+    Account:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        balance_cents: { type: integer }
+        target_count: { type: integer }
+    IncomeSource:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    Allocation:
+      type: object
+      required: [target_id, amount_cents]
+      properties:
+        target_id: { type: string, format: uuid }
+        amount_cents: { type: integer, minimum: 1, description: always positive; the entry kind sets the direction }
+    Entry:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [add, deduct] }
+        amount_cents: { type: integer }
+        note: { type: string }
+        occurred_at: { type: string, format: date-time }
+        allocations: { type: array, items: { $ref: "#/components/schemas/Allocation" } }
+    NewBill:
+      type: object
+      required: [amount_cents, due_on]
+      properties:
+        account_id: { type: string, format: uuid, description: required to save; ignored by preview }
+        name: { type: string, maxLength: 80 }
+        amount_cents: { type: integer, minimum: 1 }
+        due_on: { $ref: "#/components/schemas/Date" }
+        repeats:
+          type: object
+          properties:
+            unit: { type: string, enum: [week, month, year] }
+            every: { type: integer, minimum: 1, maximum: 52 }
+        starting_cents: { type: integer, minimum: 0, description: money already set aside; fills slice 1 first }
+    BillPreview:
+      type: object
+      properties:
+        total_cents: { type: integer }
+        split: { type: boolean }
+        short_runway: { type: boolean, description: over the threshold but due in under a week }
+        slices: { type: array, items: { $ref: "#/components/schemas/Slice" } }
+        pace: { $ref: "#/components/schemas/Pace" }
+    Slice:
+      type: object
+      properties:
+        id: { type: string }
+        slice_number: { type: integer }
+        due_on: { $ref: "#/components/schemas/Date" }
+        days_left: { type: integer, description: negative once late }
+        original_goal_cents: { type: integer }
+        goal_cents: { type: integer, description: after catch-up }
+        funded_cents: { type: integer, description: allocated straight to this target }
+        carried_in_cents: { type: integer, description: surplus rolled in from other slices }
+        credited_cents: { type: integer }
+        remaining_cents: { type: integer }
+        status: { type: string, enum: [funded, open, rolled_over, late] }
+    Pace:
+      type: object
+      properties:
+        needed_per_day_cents: { type: integer }
+        actual_per_day_cents: { type: integer }
+        since: { $ref: "#/components/schemas/Date" }
+        days: { type: integer }
+    Plan:
+      type: object
+      properties:
+        total_cents: { type: integer }
+        funded_cents: { type: integer }
+        remaining_cents: { type: integer }
+        surplus_cents: { type: integer }
+        starts_on: { $ref: "#/components/schemas/Date" }
+        final_due_on: { $ref: "#/components/schemas/Date" }
+        slices: { type: array, items: { $ref: "#/components/schemas/Slice" } }
+        current_index: { type: integer }
+        standing: { type: string, enum: [funded, ahead, on_track, behind] }
+        ahead_cents: { type: integer }
+        behind_cents: { type: integer }
+        weeks_early: { type: integer }
+        pace: { $ref: "#/components/schemas/Pace" }
+    TargetDetails:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        account_id: { type: string, format: uuid }
+        bill_id: { type: string, format: uuid }
+        user_priority: { type: boolean }
+        slice: { $ref: "#/components/schemas/Slice" }
+        plan: { $ref: "#/components/schemas/Plan" }
+    Card:
+      type: object
+      properties:
+        target_id: { type: string, format: uuid }
+        bill_id: { type: string, format: uuid }
+        name: { type: string }
+        account_id: { type: string, format: uuid }
+        slice_number: { type: integer }
+        slice_count: { type: integer }
+        due_on: { $ref: "#/components/schemas/Date" }
+        days_left: { type: integer }
+        goal_cents: { type: integer }
+        credited_cents: { type: integer }
+        remaining_cents: { type: integer }
+        status: { type: string, enum: [funded, open, rolled_over, late] }
+        priority: { type: string, enum: ["", due_this_week, late, flagged] }
+        user_priority: { type: boolean }
+        dollars:
+          type: object
+          description: whole dollars for the dashboard (goal/remaining round up, saved rounds down)
+          properties:
+            goal: { type: integer }
+            saved: { type: integer }
+            remaining: { type: integer }
+        bill:
+          type: object
+          description: the "Whole bill" bar, only on slices of a split bill
+          properties:
+            total_cents: { type: integer }
+            credited_cents: { type: integer }
+            remaining_cents: { type: integer }
+            standing: { type: string }
+            ahead_cents: { type: integer }
+            weeks_early: { type: integer }
+    Home:
+      type: object
+      properties:
+        today: { $ref: "#/components/schemas/Date" }
+        week:
+          type: object
+          properties:
+            starts_on: { $ref: "#/components/schemas/Date" }
+            ends_on: { $ref: "#/components/schemas/Date" }
+            needed_cents: { type: integer }
+            made_cents: { type: integer }
+            ideal_today_cents: { type: integer }
+            to_todays_mark_cents: { type: integer, description: "positive: $X to today's mark; negative: past it" }
+            dollars:
+              type: object
+              properties:
+                needed: { type: integer }
+                made: { type: integer }
+        pace: { $ref: "#/components/schemas/Pace" }
+        coming_up: { type: array, items: { $ref: "#/components/schemas/Card" } }
+        shelf: { type: array, items: { $ref: "#/components/schemas/Card" } }
+        next_week: { type: array, items: { $ref: "#/components/schemas/Card" } }
+        next_up: { oneOf: [{ $ref: "#/components/schemas/Card" }, { type: "null" }] }
+        all_funded: { type: boolean }
