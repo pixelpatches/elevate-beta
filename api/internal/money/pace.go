@@ -12,6 +12,20 @@ type Pace struct {
 	ActualPerDay Cents `json:"actual_per_day_cents"`
 	Since        Date  `json:"since"`
 	Days         int   `json:"days"` // days counted for ActualPerDay, today included
+	// Dollars are the whole-dollar numbers for display ("$86/day"):
+	// needed rounds up, actual rounds down, like goals and saved amounts.
+	Dollars PaceDollars `json:"dollars"`
+}
+
+// PaceDollars is a pace in whole dollars per day.
+type PaceDollars struct {
+	NeededPerDay int64 `json:"needed_per_day"`
+	ActualPerDay int64 `json:"actual_per_day"`
+}
+
+func (p Pace) withDollars() Pace {
+	p.Dollars = PaceDollars{NeededPerDay: RoundUpDollars(p.NeededPerDay), ActualPerDay: RoundDownDollars(p.ActualPerDay)}
+	return p
 }
 
 // neededPerDay spreads remaining over the days from today through due,
@@ -49,7 +63,7 @@ func PlanPace(v PlanView, today Date) Pace {
 		ActualPerDay: actual,
 		Since:        v.StartsOn,
 		Days:         days,
-	}
+	}.withDollars()
 }
 
 // OverallPace is the all-targets pace on Home. Needed adds up each active
@@ -71,5 +85,5 @@ func OverallPace(plans []PlanView, today Date) Pace {
 		p.Since = today
 	}
 	p.ActualPerDay, p.Days = actualPerDay(saved, p.Since, today)
-	return p
+	return p.withDollars()
 }

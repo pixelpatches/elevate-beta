@@ -570,7 +570,8 @@ export interface paths {
                     "application/json": {
                         /** @enum {string} */
                         kind: "add" | "deduct";
-                        amount_cents: number;
+                        /** @description the entry's total; the lines must add up to it. Leave it out to preview an unfinished split as it stands. */
+                        amount_cents?: number;
                         allocations: components["schemas"]["Allocation"][];
                     };
                 };
@@ -787,6 +788,11 @@ export interface components {
             actual_per_day_cents?: number;
             since?: components["schemas"]["Date"];
             days?: number;
+            /** @description whole dollars per day (needed rounds up, actual rounds down) */
+            dollars?: {
+                needed_per_day: number;
+                actual_per_day: number;
+            };
         };
         Plan: {
             total_cents?: number;

@@ -52,6 +52,8 @@ first.
 - **Needed per day** = what's left ÷ days from today through the due date
   (today included). Home adds up every active plan's needed pace, so every
   due date is respected. Past the due date the whole remainder is needed now.
+- Pace also comes in whole dollars (`dollars`): needed rounds up, actual
+  rounds down.
 - **Actual per day** = net money saved ÷ days since saving started (today
   counts as day 1). Starting amounts count; deducts lower it. Per target it's
   measured since the bill started; on Home, since the oldest active bill
