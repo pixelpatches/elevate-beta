@@ -427,6 +427,13 @@ components:
         actual_per_day_cents: { type: integer }
         since: { $ref: "#/components/schemas/Date" }
         days: { type: integer }
+        dollars:
+          type: object
+          description: whole dollars per day (needed rounds up, actual rounds down)
+          required: [needed_per_day, actual_per_day]
+          properties:
+            needed_per_day: { type: integer }
+            actual_per_day: { type: integer }
     Plan:
       type: object
       properties:

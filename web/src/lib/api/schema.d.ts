@@ -787,6 +787,11 @@ export interface components {
             actual_per_day_cents?: number;
             since?: components["schemas"]["Date"];
             days?: number;
+            /** @description whole dollars per day (needed rounds up, actual rounds down) */
+            dollars?: {
+                needed_per_day: number;
+                actual_per_day: number;
+            };
         };
         Plan: {
             total_cents?: number;

@@ -121,6 +121,9 @@ func TestPreviewAdd(t *testing.T) {
 	if p.Pace.After.NeededPerDay >= p.Pace.Before.NeededPerDay {
 		t.Fatalf("needed pace should drop: %+v", p.Pace)
 	}
+	if d := p.Pace.Before.Dollars; d.NeededPerDay != RoundUpDollars(p.Pace.Before.NeededPerDay) || d.ActualPerDay != RoundDownDollars(p.Pace.Before.ActualPerDay) {
+		t.Fatalf("pace dollars = %+v for %+v", d, p.Pace.Before)
+	}
 	if p.AccountID != "acct" {
 		t.Fatalf("shared account not recorded: %q", p.AccountID)
 	}
