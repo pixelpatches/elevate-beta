@@ -1,0 +1,46 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './BottomBar.stories'
+
+<Meta of={Stories} />
+
+# BottomBar
+
+**Status: beta** · Home's fixed bar: Menu on the left, Deduct and Add funds on the right, over a soft fade.
+
+<Canvas of={Stories.Default} />
+
+## Use when
+
+- Home and other top-level views.
+
+## Don't use when
+
+- Inside a flow (PagedForm), or while the keyboard is open.
+
+## Anatomy
+
+1 Fade · 2 Menu · 3 Deduct (minus) · 4 Add funds pill. 48px targets, safe-area padding.
+
+## States
+
+Default · dimmed (offline: still tappable, the tap explains with a toast).
+
+## Accessibility
+
+Buttons are real buttons with names; the pair sits in a “Quick actions” nav. Pages under it add bottom padding so the last card clears it (WCAG 2.4.11).
+
+## Code
+
+```tsx
+import { BottomBar } from '@/ds'
+
+<BottomBar onMenu={openMenu} onDeduct={() => navigate({ to: '/deduct' })} onAdd={() => navigate({ to: '/add-funds' })} />
+```
+
+## Related
+
+Button, IconButton, Toast
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />

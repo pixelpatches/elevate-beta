@@ -34,6 +34,13 @@ export { TargetRow, FundedMark, type TargetRowProps } from './components/TargetR
 export { AllocationStatus, type AllocationStatusProps } from './components/AllocationStatus/AllocationStatus'
 export { BarLegend, type BarLegendProps } from './components/BarLegend/BarLegend'
 export { SummaryBox, type SummaryBoxProps } from './components/SummaryBox/SummaryBox'
+export { Gauge, type GaugeProps } from './components/Gauge/Gauge'
+export { PaceCard, type PaceCardProps } from './components/PaceCard/PaceCard'
+export { BlockBar, type BlockBarProps } from './components/BlockBar/BlockBar'
+export { TargetCard, FundedRow, type TargetCardProps, type FundedRowProps } from './components/TargetCard/TargetCard'
+export { ShelfList, type ShelfListProps, type ShelfItem } from './components/ShelfList/ShelfList'
+export { BottomBar, type BottomBarProps } from './components/BottomBar/BottomBar'
+export { Celebration, type CelebrationProps } from './components/Celebration/Celebration'
 
 export { CtaFooter, type CtaFooterProps } from './patterns/CtaFooter/CtaFooter'
 export { PagedForm, type PagedFormProps } from './patterns/PagedForm/PagedForm'

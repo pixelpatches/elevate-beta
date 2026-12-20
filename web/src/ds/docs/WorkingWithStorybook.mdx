@@ -176,3 +176,30 @@ story called `ArrowUpWraps`. It clicks **Checking A**, presses
 `{ArrowUp}`, and checks **Cash box** is now checked. (Radio buttons wrap
 around from the first to the last, so this should pass.)
 
+
+## Lesson 5: full-screen stories and phone sizes
+
+Most stories sit in a small padded box. Pieces that cover the screen (the
+bottom bar, the first-win celebration) need the whole canvas, so their
+stories say so:
+
+```tsx
+const meta = {
+  component: BottomBar,
+  parameters: { layout: 'fullscreen' }, // no padding, no centring
+}
+```
+
+- `parameters` are settings for how Storybook shows a story; `args` are the
+  component's props. Put `parameters` on `meta` and every story gets them.
+- Open **Components → BottomBar → Default**, then use the **viewport**
+  button in the toolbar (the phone-and-tablet icon) to pick a small phone.
+  The bar stays pinned to the bottom and its buttons keep their 48px size.
+- Open **Components → Celebration → First Win** and press Escape: it does
+  what “Back to Home” does (see the **Actions** tab).
+
+**Your turn (10 minutes):** in
+`web/src/ds/components/PaceCard/PaceCard.stories.tsx`, add a story called
+`BigNumbers` with `actual: '$1,204'` and `needed: '$1,180'`. Switch the
+viewport to the smallest phone and check that both numbers still fit on one
+line each.

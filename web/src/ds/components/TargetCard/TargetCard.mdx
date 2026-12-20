@@ -1,0 +1,46 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './TargetCard.stories'
+
+<Meta of={Stories} />
+
+# TargetCard
+
+**Status: beta** · A target in Home's “Coming up”: days left beside a card with name, saved / goal, the block bar and one quiet line. Also FundedRow, its slim after-win form.
+
+<Canvas of={Stories.Default} />
+
+## Use when
+
+- Targets due this week on Home.
+
+## Don't use when
+
+- Targets due later: ShelfList.
+
+## Anatomy
+
+1 Days left (amber at 2 days or fewer) · 2 Name · 3 Saved / goal · 4 Bar · 5 Footnote · 6 Optional extra (Whole bill bar, starting amount note).
+
+## States
+
+Default · due soon · win (funded tint, badge, check pops in) · funded row. Not tappable yet: Target details arrives in Phase 5.
+
+## Accessibility
+
+An article whose heading also reads the days left (“T-Mobile, due in 4 days”). The day column is a visual repeat.
+
+## Code
+
+```tsx
+import { BlockBar, TargetCard } from '@/ds'
+
+<TargetCard title="T-Mobile" saved="$150" goal="$264" daysLeft={4} footnote="$18 to the next block · $114 to go" bar={<BlockBar … />} />
+```
+
+## Related
+
+BlockBar, ShelfList, Celebration
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
