@@ -1,0 +1,48 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './BlockBar.stories'
+
+<Meta of={Stories} />
+
+# BlockBar
+
+**Status: beta** · A target's goal cut into even blocks (one per $25, at most 12, from the API) that fill as money lands. Quick wins you can see.
+
+<Canvas of={Stories.PartFilled} />
+
+## Use when
+
+- Each card in Home's “Coming up”.
+
+## Don't use when
+
+- Slim rows (shelf, pickers): ProgressBar.
+
+## Anatomy
+
+Even blocks with 4px gaps; filled blocks in spearmint, the current one part-filled.
+
+## States
+
+Empty · part-filled · full. Fills animate; under Reduce Motion they jump.
+
+## Accessibility
+
+One progressbar with the target's name and a value in words (“$150 of $264 saved”). The blocks are decoration.
+
+## Code
+
+```tsx
+import { BlockBar } from '@/ds'
+
+<BlockBar blocks={card.blocks} goalCents={card.goal_cents} creditedCents={card.credited_cents} label="T-Mobile" valueText="$150 of $264 saved" />
+```
+
+The web app never decides the block count: it comes from the API (`blocks`).
+
+## Related
+
+TargetCard, ProgressBar
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />

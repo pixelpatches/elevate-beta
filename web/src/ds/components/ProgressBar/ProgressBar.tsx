@@ -16,8 +16,8 @@ export type ProgressBarProps = {
   totalCents: number
   /** Drawn left to right in this order. Shares only: the bar never adds money up. */
   segments: ProgressSegment[]
-  /** md = 8px (cards, the selected picker row); sm = 6px (other picker rows, setup's slice timeline). */
-  size?: 'md' | 'sm'
+  /** md = 8px (cards, the selected picker row); sm = 6px (other picker rows, setup's slice timeline); xs = 4px (Home's shelf rows and Whole bill bar). */
+  size?: 'md' | 'sm' | 'xs'
   /** What the bar is, for screen readers: "Mortgage, slice 1 of 4". */
   label: string
   /** The numbers in words, for screen readers: "$600 of $786 saved, adding $186". */
@@ -48,7 +48,7 @@ export function ProgressBar({ totalCents, segments, size = 'md', label, valueTex
       aria-valuemax={Math.max(totalCents, 0)}
       aria-valuenow={Math.min(saved, Math.max(totalCents, 0))}
       aria-valuetext={valueText}
-      className={cx('flex w-full items-center overflow-hidden rounded-full bg-secondary', size === 'md' ? 'h-2' : 'h-bar-sm', className)}
+      className={cx('flex w-full items-center overflow-hidden rounded-full bg-secondary', size === 'md' ? 'h-2' : size === 'sm' ? 'h-bar-sm' : 'h-1', className)}
     >
       {segments.map((s, i) =>
         s.cents > 0 ? (

@@ -1,0 +1,46 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './PaceCard.stories'
+
+<Meta of={Stories} />
+
+# PaceCard
+
+**Status: beta** · Two paces side by side: what you're actually setting aside per day, and what keeps you on track.
+
+<Canvas of={Stories.Ahead} />
+
+## Use when
+
+- Under Home's gauge.
+
+## Don't use when
+
+- Any single-number stat: use text.
+
+## Anatomy
+
+1 Your actual pace (spearmint) · 2 Divider · 3 Pace to stay on track (orchid). Both per day.
+
+## States
+
+Ahead or behind look the same; the numbers carry it. Never red.
+
+## Accessibility
+
+A labelled section; each stat reads as label then value, “$131/day”.
+
+## Code
+
+```tsx
+import { PaceCard } from '@/ds'
+
+<PaceCard actual="$131" needed="$124" />
+```
+
+## Related
+
+Gauge
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />

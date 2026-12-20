@@ -1,0 +1,46 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './Celebration.stories'
+
+<Meta of={Stories} />
+
+# Celebration
+
+**Status: beta** · The full-screen moment for a household's very first funded target. Shown once ever; later wins celebrate in the card.
+
+<Canvas of={Stories.FirstWin} />
+
+## Use when
+
+- The first funded target ever (the API remembers it was seen).
+
+## Don't use when
+
+- Any later win: TargetCard's win tone.
+
+## Anatomy
+
+Glow · a row of blocks popping in · big funded check · eyebrow · heading · line · one button.
+
+## States
+
+One. Under Reduce Motion nothing moves; it just appears.
+
+## Accessibility
+
+A native modal dialog: the page behind is inert, focus starts on the button, Escape does what the button does.
+
+## Code
+
+```tsx
+import { Celebration } from '@/ds'
+
+<Celebration eyebrow="Your first funded target" title="Harmony is handled." body="…" actionLabel="Back to Home" onAction={done} />
+```
+
+## Related
+
+TargetCard
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />

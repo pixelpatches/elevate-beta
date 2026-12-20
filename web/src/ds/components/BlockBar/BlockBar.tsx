@@ -1,0 +1,46 @@
+import { cx } from '../../utils/cx'
+
+export type BlockBarProps = {
+  /** How many even blocks the goal is cut into (from the API, 1 to 12). */
+  blocks: number
+  /** The goal in cents, from the API. */
+  goalCents: number
+  /** Saved so far in cents, from the API. */
+  creditedCents: number
+  /** What it is, for screen readers: "T-Mobile". */
+  label: string
+  /** The numbers in words: "$150 of $264 saved". */
+  valueText: string
+  className?: string
+}
+
+/**
+ * A target's progress as a row of even blocks that fill one by one: the
+ * quick-win bar on Home's cards. Blocks only turn the API's cents into
+ * fill widths; "$X to the next block" comes from the API.
+ */
+export function BlockBar({ blocks, goalCents, creditedCents, label, valueText, className }: BlockBarProps) {
+  const n = Math.max(1, Math.min(12, Math.round(blocks)))
+  const filled = goalCents > 0 ? Math.min(1, Math.max(0, creditedCents / goalCents)) * n : 0
+  return (
+    <div
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- blocks, not one native bar
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={Math.max(goalCents, 0)}
+      aria-valuenow={Math.min(Math.max(creditedCents, 0), Math.max(goalCents, 0))}
+      aria-valuetext={valueText}
+      className={cx('flex w-full gap-1', className)}
+    >
+      {Array.from({ length: n }, (_, i) => (
+        <span key={i} className="block h-4 flex-1 overflow-hidden rounded-2xs bg-secondary">
+          <span
+            className="block h-full bg-progress transition-all duration-500 ease-pop motion-reduce:transition-none"
+            style={{ width: `${Math.min(1, Math.max(0, filled - i)) * 100}%` }}
+          />
+        </span>
+      ))}
+    </div>
+  )
+}

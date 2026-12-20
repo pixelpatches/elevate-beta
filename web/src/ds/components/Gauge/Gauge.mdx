@@ -1,0 +1,46 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './Gauge.stories'
+
+<Meta of={Stories} />
+
+# Gauge
+
+**Status: beta** · Home's weekly half-ring: how much of this week's money is set aside, against today's mark. From the signed-off Phase 3 gauge board.
+
+<Canvas of={Stories.Ahead} />
+
+## Use when
+
+- The top of Home, once per screen.
+
+## Don't use when
+
+- A single target's progress: BlockBar or ProgressBar.
+
+## Anatomy
+
+1 Track · 2 Made arc (spearmint, indigo once all funded) · 3 Striped gap up to the mark when behind (orchid) · 4 Today's mark: bold tick and pointer, no label · 5 Big value · 6 Caption.
+
+## States
+
+Ahead · behind (striped gap) · empty · all funded. The arc animates in; under Reduce Motion it just appears.
+
+## Accessibility
+
+One image with a full sentence label: “$805 of $1,255 this week; today’s mark is $540”. The value and caption are also real text.
+
+## Code
+
+```tsx
+import { Gauge } from '@/ds'
+
+<Gauge madeCents={80500} neededCents={125500} markCents={54000} value="$805" caption="of $1,255 due this week" label="…" />
+```
+
+## Related
+
+PaceCard, BlockBar
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />

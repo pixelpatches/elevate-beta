@@ -201,6 +201,14 @@
 }
 
 /*
+ * The first-win screen's glow: a soft funded-tint light behind the check,
+ * fading to the page background (signed-off Takeover board).
+ */
+@utility bg-celebration {
+  background: radial-gradient(circle at 50% 38%, var(--funded-tint), var(--background) 70%);
+}
+
+/*
  * Stagger for lists that rise in one row after another (90ms apart).
  * animation-delay-90, -180, -270. Only whole numbers of ms.
  */
@@ -252,7 +260,8 @@
   --color-progress-soft: var(--progress-soft);
 
   /* Radius on the 8pt grid (mock values snapped: 10->12, 14/18->16/20). */
-  --radius-xs: calc(var(--radius) - 8px); /* 8px: tiny chips, block cells */
+  --radius-2xs: calc(var(--radius) - 12px); /* 4px: block-bar cells */
+  --radius-xs: calc(var(--radius) - 8px); /* 8px: tiny chips */
   --radius-sm: calc(var(--radius) - 4px); /* 12px: small fields inside rows */
   --radius-md: var(--radius); /* 16px: inputs, rows, inline messages */
   --radius-lg: calc(var(--radius) + 4px); /* 20px: cards, toasts */
