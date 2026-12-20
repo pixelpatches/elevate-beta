@@ -1,0 +1,19 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+
+<Meta title="Foundations/Layout and touch" />
+
+# Layout and touch
+
+Elevate is phone-first and runs as an installed app (PWA), so layout has to
+survive notches, home indicators and mobile address bars.
+
+| Rule | How |
+|---|---|
+| Page height | `min-h-dvh`, never `100vh` or `h-screen`. Let the page scroll. |
+| Safe areas | The app shell and bottom bar pad with `max(env(safe-area-inset-*), 12px)`. Screens don't add their own. |
+| Touch targets | At least **44 x 44px** (WCAG 2.5.8 asks for 24; we use 44). Bottom-bar buttons are 48px. Small icons get an invisible 44px hit area. DS components own this, so screens never need to think about it. |
+| Inputs | 16px text or larger, so iPhone doesn't zoom. |
+| Bottom bar | Fixed on top-level screens, and content scrolls behind it. Pages get bottom padding of bar height + safe area, plus `scroll-padding-bottom`, so focus never hides under it (WCAG 2.4.11). It's hidden inside flows and while the keyboard is open. |
+| Width | Content is 390px wide in the mocks, with 20px side padding. Larger screens center a phone-width column. |
+| Spacing: 8pt grid | Steps of **8px** (`gap-2` 8, `p-4` 16, `gap-6` 24, `p-8` 32). **4px half steps** where needed (`gap-1` 4, `gap-3` 12, `px-5` 20). Fractions like `gap-1.5` fail lint, except `0.5` (2px) for hairline gaps. Heights follow the same rule: 44, 48, 52px. No arbitrary values (`p-[13px]`). |
+| Radius | `rounded-sm` 12px · `rounded-md` 14px (inputs) · `rounded-lg` 16px · `rounded-xl` 20px · `rounded-full` (pills, buttons). Cards are 18px in the mocks; the card radius token lands with the components. |

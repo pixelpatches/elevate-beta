@@ -109,7 +109,14 @@ jobs:
       - run: npm run typecheck
       # Every theme's text/background pairs must reach 4.5:1 (src/theme).
       - run: npm run test:contrast
+      # ds-site/tokens.json is generated from src/index.css; it must be current.
+      - name: Design tokens are up to date
+        run: |
+          npm run tokens
+          git diff --exit-code -- ds-site/tokens.json || { echo "::error::Run 'npm run tokens' in web/ and commit ds-site/tokens.json."; exit 1; }
       - run: npm run build
+      # The design system site (Storybook) must build.
+      - run: npm run build-storybook
 
   db:
     name: Database migrations

@@ -1,0 +1,62 @@
+import { Meta, Unstyled } from '@storybook/addon-docs/blocks'
+import { ColorRoles } from './ColorRoles'
+
+<Meta title="Foundations/Colors" />
+
+# Colors
+
+Theme: **Slate + spearmint** (signed off 2026-12-19). Each color has **one
+job**. Money colors mean money, so controls use only the light ink and the
+quiet greys. Nothing is red: problems use attention amber, and late is
+neutral grey.
+
+Use the role's Tailwind class (`bg-progress`, `text-funded-soft`,
+`border-input`). Hex codes and Tailwind's palette (`bg-blue-500`) fail lint
+and CI. Every role that text sits on has a `-foreground` partner, tested to
+4.5:1 contrast. The status colors are also checked to stay apart under
+deuteranomaly, the most common color-vision difference.
+
+## Money roles
+
+<Unstyled>
+<ColorRoles
+  roles={[
+    { name: 'progress', job: 'Money made so far.', use: 'Bars, blocks, gauge arc, actual pace.' },
+    { name: 'funded', job: 'Done. Wins.', use: 'Funded card and check, full gauge, “+$X ahead”.' },
+    { name: 'funded-tint', job: 'Background of a funded card.' },
+    { name: 'funded-soft', job: 'Funded-colored text on dark surfaces.' },
+    { name: 'needed', job: 'The plan marker only.', use: 'Ideal-today tick, needed pace.' },
+    { name: 'attention', job: 'Look at this. Never “danger”.', use: 'Due in 2 days or less, “$X short”, field fixes, failures. Text, icons and thin stripes only.' },
+    { name: 'info', job: 'Neutral facts.', use: 'Late, days-left peek, heads-ups.' },
+  ]}
+/>
+</Unstyled>
+
+## Surfaces and text
+
+<Unstyled>
+<ColorRoles
+  roles={[
+    { name: 'background', job: 'The page.' },
+    { name: 'card', job: 'Cards, sheets, popovers.' },
+    { name: 'muted', job: 'Empty tracks behind bars and gauges; dimmed buttons; skeleton bones.' },
+    { name: 'border', job: 'Card and divider lines.' },
+    { name: 'input', job: 'Input and chip borders.' },
+    { name: 'foreground', job: 'Main text.' },
+    { name: 'soft-foreground', job: 'Secondary text.' },
+    { name: 'muted-foreground', job: 'Hints, captions, labels (5.5:1 on card).' },
+  ]}
+/>
+</Unstyled>
+
+## Controls
+
+<Unstyled>
+<ColorRoles
+  roles={[
+    { name: 'primary', job: 'The one main action on a screen: light ink, dark text.', use: 'Add funds, Next, Confirm.' },
+    { name: 'secondary', job: 'Everything else you can press.', use: 'Deduct, Back, Menu.' },
+    { name: 'ring', job: 'Keyboard focus outline.' },
+  ]}
+/>
+</Unstyled>

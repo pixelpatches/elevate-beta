@@ -14,7 +14,7 @@ _Last updated: 2026-12-20. Update this file whenever [CHANGELOG.md](CHANGELOG.md
 | Frontend language | TypeScript | Accepted | [0004](0004-frontend.md) |
 | UI framework | React, via **Vite SPA** | Accepted | [0004](0004-frontend.md) |
 | Routing / server data | TanStack Router + TanStack Query | Accepted | [0009](0009-frontend-architecture-and-design-system.md) |
-| Design system | `web/src/ds/`, Storybook 11 as the DS site, WCAG 2.2 AA | Accepted | [0009](0009-frontend-architecture-and-design-system.md) |
+| Design system | `web/src/ds/`, Storybook 11 as the DS site (Vercel project `elevate-ds`), DTCG `tokens.json`, 8pt grid, WCAG 2.2 AA | Accepted | [0009](0009-frontend-architecture-and-design-system.md) |
 | Lint | oxlint + `eslint-plugin-boundaries` + `eslint-plugin-better-tailwindcss` (JS plugins) | Accepted | [0009](0009-frontend-architecture-and-design-system.md) |
 | Styling | Tailwind CSS, dark mode first | Accepted | [0004](0004-frontend.md) |
 | Motion | Motion (formerly Framer Motion) | Accepted | [0004](0004-frontend.md) |

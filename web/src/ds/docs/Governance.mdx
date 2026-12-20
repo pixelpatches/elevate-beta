@@ -1,0 +1,51 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+
+<Meta title="About/Governance" />
+
+# Governance
+
+How the DS grows without drifting. This applies to people and agents alike.
+
+## Adding a piece
+
+1. **Need it?** First check whether an existing piece or variant covers it.
+2. **Propose it**: give its name, purpose, props, states and where it's used.
+   An agent stops and proposes instead of building a one-off.
+3. **Mock it** on the design canvas, with every state.
+4. **Sign-off** from Valmé. The decision gets a row in the decision log.
+5. **Build** it in `web/src/ds/` with a story for every state and a docs page
+   that uses the fixed headings. It starts at status **beta**.
+6. **Stable** once a real screen uses it and it passes the checks below.
+
+## Statuses
+
+| Status | Meaning |
+|---|---|
+| proposed | Mocked or described, not built. Don't use it. |
+| beta | Built and signed off. Use it, but its props may still change. |
+| stable | Used in the app and checked. Changes need a changelog entry. |
+| deprecated | Being replaced. The docs say what to use instead. |
+
+## Component page template
+
+Every component page uses these headings, in this order, so people and agents
+always know where to look:
+
+**Use when** · **Don't use when** · **Anatomy** · **States** ·
+**Accessibility** · **Code** · **Related**
+
+## Checks before stable
+
+- A story for every state, each passing the Accessibility panel.
+- Keyboard and screen reader checked by hand, with notes in the
+  Accessibility section.
+- A Reduce Motion version of every animation.
+- Token classes only, with no hex codes or arbitrary values (lint and CI).
+- No imports from `features/`, `app/` or `lib/` (lint).
+
+## Changing a piece
+
+Changes that only add something (a new optional prop or variant) are fine
+anytime. Removing or renaming a prop, or changing a default, needs a
+changelog entry and every use updated in the same PR. A change to how
+something looks needs a mock and sign-off, like a new piece.

@@ -3,6 +3,7 @@
   // Guardrails, not style nits. Each rule here stops a real kind of drift.
   // See CLAUDE.md for the plain-language version.
   "plugins": ["react", "typescript", "oxc", "jsx-a11y"],
+  "ignorePatterns": ["dist/**", "storybook-static/**"],
 
   // ESLint plugins run by oxlint. We don't use ESLint itself: its TypeScript
   // parser doesn't support TypeScript 7 yet (ADR 0009). oxlint's JS plugin
@@ -54,7 +55,14 @@
     "better-tailwindcss/no-unknown-classes": "error",
     "better-tailwindcss/no-restricted-classes": [
       "error",
-      { "restrict": [{ "pattern": "^.*\\[.*\\].*$", "message": "No arbitrary values. Use a token class, or propose a new token." }] }
+      {
+        "restrict": [
+          { "pattern": "^.*\\[.*\\].*$", "message": "No arbitrary values. Use a token class, or propose a new token." },
+          // 8pt grid: spacing and sizes in steps of 8px, 4px half steps where needed
+          // (Tailwind 1 = 4px, so whole numbers only). 0.5 (2px) is allowed for hairline gaps.
+          { "pattern": "^(?:[\\w-]+:)*-?(?:p[xytrblse]?|m[xytrblse]?|gap(?:-[xy])?|space-[xy]|w|h|size|min-[wh]|max-[wh]|inset(?:-[xy])?|top|right|bottom|left|start|end|translate-[xy]|scroll-[pm][xytrblse]?)-(?!0\\.5$)\\d+\\.\\d+$", "message": "Off the 8pt grid. Use whole steps (gap-2 = 8px, gap-3 = 12px half step)." }
+        ]
+      }
     ],
 
     // 4. Browser storage and the service worker only through their wrappers.

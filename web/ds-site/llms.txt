@@ -1,0 +1,34 @@
+# Elevate design system
+
+> The design system for Elevate, a calm money-goals PWA (React 19, Vite,
+> Tailwind CSS 4). Components live in web/src/ds and are imported from "@/ds".
+> Build screens from these pieces only; if one is missing, propose it instead
+> of building a one-off (see Governance).
+
+## Rules
+- Colors: role tokens only (bg-card, text-progress, border-input). No hex, no Tailwind palette, no arbitrary values.
+- Type: text-caption, text-meta, text-small, text-body, text-input, text-title-sm, text-title, text-page, text-step, text-display; font-sans (Inter), font-display (Space Grotesk).
+- Grid: 8pt (steps of 8px, 4px half steps; no fractional Tailwind steps except 0.5).
+- Principles: follow the Laws of UX page (Fitts, Hick, Doherty 400ms, goal-gradient, peak-end...).
+- Layout: min-h-dvh (never 100vh), safe-area insets in the shell, touch targets >= 44px.
+- Feedback: Skeleton while loading (after ~300ms), button pending state while saving, Toast when done, InlineMessage for failures and heads-ups, EmptyState for empty lists. Never red; attention amber + icon.
+- Accessibility: WCAG 2.2 AA; Reduce Motion version of every animation.
+
+## Data
+- [tokens.json](/tokens.json): every token in W3C DTCG format, with the Tailwind classes that use it.
+- MCP: run `npm run storybook` in web/, then connect to http://localhost:6006/mcp for components, props, stories and docs.
+
+## Docs
+- [Getting started](/?path=/docs/getting-started--docs)
+- [Principles and Laws of UX](/?path=/docs/foundations-principles--docs)
+- [Colors](/?path=/docs/foundations-colors--docs)
+- [Type](/?path=/docs/foundations-type--docs)
+- [Layout and touch](/?path=/docs/foundations-layout-and-touch--docs)
+- [Motion](/?path=/docs/foundations-motion--docs)
+- [Accessibility](/?path=/docs/foundations-accessibility--docs)
+- [Governance](/?path=/docs/about-governance--docs)
+- [Changelog](/?path=/docs/about-changelog--docs)
+
+## Source
+- Components: https://github.com/pixelpatches/elevate-beta/tree/staging/web/src/ds
+- Theme source of truth: https://github.com/pixelpatches/elevate-beta/blob/staging/web/src/index.css

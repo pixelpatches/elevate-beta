@@ -39,6 +39,9 @@ A new dependency needs Valmé's OK first, plus a line in
   No hex codes, no Tailwind palette colors, no arbitrary values (`p-[13px]`).
   Lint and CI fail on all three.
 - Accessibility target: **WCAG 2.2 AA**.
+- Every design and build follows the Laws of UX and our principles (DS site:
+  Foundations → Principles). Spacing and sizes sit on an **8pt grid** (4px
+  half steps where needed); lint blocks off-grid steps.
 - Always give system feedback (skeletons, button pending state, calm errors,
   empty states). Details in [web/CLAUDE.md](web/CLAUDE.md).
 

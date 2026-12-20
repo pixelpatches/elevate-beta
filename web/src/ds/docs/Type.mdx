@@ -1,0 +1,37 @@
+import { Meta, Unstyled } from '@storybook/addon-docs/blocks'
+import { TypeScale } from './ColorRoles'
+
+<Meta title="Foundations/Type" />
+
+# Type
+
+**Inter** for reading (`font-sans`, the default). **Space Grotesk** for
+headings and big numbers (`font-display`). The scale is exactly the sizes the
+signed-off mocks use. Tailwind's own sizes (`text-sm`, `text-lg`) are
+switched off, so a screen can't invent a new size. If a design needs one,
+propose a token.
+
+<Unstyled>
+<TypeScale
+  sizes={[
+    { token: 'display', px: 44, use: '$805', display: true },
+    { token: 'step', px: 30, use: 'Here is what changes', display: true },
+    { token: 'page', px: 28, use: 'Runway looks clear-ish', display: true },
+    { token: 'title', px: 22, use: 'No targets yet', display: true },
+    { token: 'title-sm', px: 19, use: 'Coming up', display: true },
+    { token: 'input', px: 16, use: 'Inputs and buttons (iPhone zooms below 16px)' },
+    { token: 'body', px: 15, use: 'Body copy, card titles, chips' },
+    { token: 'small', px: 14, use: 'Secondary text, eyebrows, list rows' },
+    { token: 'meta', px: 13, use: 'Helper text, row details, hints' },
+    { token: 'caption', px: 12, use: 'Step labels, captions' },
+  ]}
+/>
+</Unstyled>
+
+## Rules
+
+- Weights: 400 body, 500 inputs, 600 labels and buttons, 700 display.
+- Money is formatted by `lib/money`, never by hand: dashboard numbers are
+  whole dollars, and exact cents appear only on Target details.
+- Line heights come with each size token, so don't set `leading-*` unless a
+  design asks for it.
