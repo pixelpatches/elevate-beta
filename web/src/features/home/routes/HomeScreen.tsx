@@ -1,7 +1,7 @@
 import { onlineManager, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { BottomBar, Celebration, EmptyState, Gauge, InlineMessage, NoteCard, PaceCard, RunwayCard, ShelfList, Toast, useDelayedFlag } from '@/ds'
+import { BottomBar, Celebration, haptic, EmptyState, Gauge, InlineMessage, NoteCard, PaceCard, RunwayCard, ShelfList, Toast, useDelayedFlag } from '@/ds'
 import { homeQuery, householdQuery, markFirstWinSeen, type HomeCard } from '@/lib/api'
 import { addDays } from '@/lib/dates'
 import { formatDollars } from '@/lib/money'
@@ -65,7 +65,10 @@ export function HomeScreen() {
 
   // Celebrated once on this phone; next time they fold into a slim row.
   useEffect(() => {
-    if (!waiting && winsKey) remember(winsKey.split(','))
+    if (!waiting && winsKey) {
+      haptic('win')
+      remember(winsKey.split(','))
+    }
   }, [waiting, winsKey, remember])
 
   const seenFirstWin = useMutation({

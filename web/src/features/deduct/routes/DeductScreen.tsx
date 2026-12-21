@@ -1,5 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
+import { haptic } from '@/ds'
 import type { EntryPreview } from '@/lib/api'
 import { parseCents } from '@/lib/money'
 import { useSplit } from '@/lib/split'
@@ -39,6 +40,7 @@ export function DeductScreen() {
       { amountCents, allocations: split.allocations, note: note.trim() || undefined },
       {
         onSuccess: (entry) => {
+          haptic('success')
           setSaved(true)
           // Let the label morph into a check (~300ms), then Home + toast.
           setTimeout(() => {

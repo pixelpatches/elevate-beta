@@ -25,6 +25,8 @@ import * as Stories from './DatePicker.stories'
 
 Picked · today · before `min` (dimmed, can’t be picked) · keyboard focus. Previous month is off when it would only show days before `min`.
 
+**Swipe** (touch): drag the days left for the next month, right for the previous one. Past a third of the width, or a quick flick, changes month; shorter springs back. Mostly vertical drags scroll the page. With no earlier month, a right drag resists and springs back. The weekday letters stay put. Reduce Motion: the month swaps with a fade, no slide. Each month change plays a light haptic tick.
+
 ## Accessibility
 
 Each day is a button named in full (“Friday, January 15, 2027”) with aria-pressed when picked and aria-current=“date” for today. Only one day is in the tab order; arrows move by day and week, Home/End to the week’s ends, Page Up/Down by month. The month name is a polite live region. Board days are 40px; built at 44px for our touch rule.

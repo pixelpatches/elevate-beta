@@ -27,14 +27,14 @@ export function BottomBar({ onMenu, onDeduct, onAdd, dimmed = false, className }
             type="button"
             aria-label="Deduct"
             onClick={onDeduct}
-            className="flex size-12 items-center justify-center rounded-full bg-secondary text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex size-12 press-sm items-center justify-center rounded-full bg-secondary text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <Icon name="minus" size={20} />
           </button>
           <button
             type="button"
             onClick={onAdd}
-            className="flex h-12 items-center gap-2 rounded-full bg-primary px-5 text-control font-semibold text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex h-12 press items-center gap-2 rounded-full bg-primary px-5 text-control font-semibold text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <Icon name="plus" size={20} />
             Add funds

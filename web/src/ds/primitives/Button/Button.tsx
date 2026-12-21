@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from 'react'
 import { cx } from '../../utils/cx'
 import { useMinDuration } from '../../utils/useMinDuration'
+import { haptic } from '../../utils/haptics'
 import { Icon, type IconName } from '../Icon/Icon'
 import { Spinner } from '../Spinner/Spinner'
 
@@ -27,7 +28,7 @@ export type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'disable
 
 const base =
   'inline-flex items-center justify-center gap-2 rounded-full font-semibold text-control select-none ' +
-  'transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+  'press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
 const variants = {
   primary: 'bg-primary text-primary-foreground active:brightness-90',
@@ -66,6 +67,7 @@ export function Button({
       e.preventDefault()
       return
     }
+    if (variant === 'primary') haptic('tick')
     onClick?.(e)
   }
 

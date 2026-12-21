@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Button } from '../../primitives/Button/Button'
 import { Icon } from '../../primitives/Icon/Icon'
 import { cx } from '../../utils/cx'
+import { haptic } from '../../utils/haptics'
 
 export type CelebrationProps = {
   /** Small caps line: "Your first funded target". */
@@ -31,6 +32,7 @@ export function Celebration({ eyebrow, title, body, actionLabel, onAction, class
   useEffect(() => {
     const dialog = ref.current
     if (dialog && !dialog.open) dialog.showModal()
+    haptic('celebrate')
     return () => dialog?.close()
   }, [])
 

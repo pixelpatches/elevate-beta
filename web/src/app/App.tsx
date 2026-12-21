@@ -1,9 +1,15 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider } from '@tanstack/react-router'
 import { useEffect } from 'react'
+import { setHapticsEnabled } from '@/ds'
 import { onAuthChange } from '@/lib/auth'
+import { readPref } from '@/lib/storage'
 import { queryClient } from './queryClient'
 import { router } from './router'
+
+// Haptics are on unless this phone turned them off (pref "haptics" = "off").
+// The Menu switch that writes it waits on the DS Switch sign-off.
+setHapticsEnabled(readPref('haptics') !== 'off')
 
 export function App() {
   // Keep screens in step with the session: a reset link goes to the new

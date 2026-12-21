@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import { fn } from 'storybook/test'
+import { Chip } from '../../components/Chip/Chip'
+import { IconButton } from '../IconButton/IconButton'
 import { Button } from './Button'
 
 const meta = {
@@ -56,6 +58,38 @@ export const SaveSequence: Story = {
             setTimeout(() => setState('rest'), 2600)
           }}
         />
+      </div>
+    )
+  },
+}
+
+/**
+ * Press feel. Open this on your phone (or press and hold with the
+ * mouse): everything squishes a little and springs back. Turn on Reduce
+ * Motion and only the color changes. On a phone, the primary button and the
+ * chips also buzz (Android) or tick (iPhone, iOS 18+).
+ */
+export const PressFeel: Story = {
+  render: function Render(args) {
+    const [picked, setPicked] = useState('$100')
+    return (
+      <div className="flex w-80 flex-col gap-4">
+        <Button {...args} fullWidth />
+        <Button {...args} variant="secondary" fullWidth>
+          Back
+        </Button>
+        <Button {...args} fullWidth blockedReason="$234 left to allocate" />
+        <div className="flex gap-2">
+          {['$50', '$100', '$250'].map((v) => (
+            <Chip key={v} selected={picked === v} onClick={() => setPicked(v)}>
+              {v}
+            </Chip>
+          ))}
+        </div>
+        <div className="flex gap-2">
+          <IconButton icon="back" label="Back" />
+          <IconButton icon="close" label="Close" />
+        </div>
       </div>
     )
   },
