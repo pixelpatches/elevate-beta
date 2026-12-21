@@ -10,6 +10,7 @@ survive notches, home indicators and mobile address bars.
 | Rule | How |
 |---|---|
 | Page height | `min-h-dvh`, never `100vh` or `h-screen`. Let the page scroll. |
+| On-screen keyboard | Phones draw the keyboard over the page. PagedForm, Screen and BottomSheet handle it (`useKeyboardInset`): while it's open the page fits the visible area and the CTA footer sits just above the keyboard. Build full pages from them and this comes free. |
 | Safe areas | The app shell and bottom bar pad with `max(env(safe-area-inset-*), 12px)`. Screens don't add their own. |
 | Touch targets | At least **44 x 44px** (WCAG 2.5.8 asks for 24; we use 44). Bottom-bar buttons are 48px. Small icons get an invisible 44px hit area. DS components own this, so screens never need to think about it. |
 | Inputs | 16px text or larger, so iPhone doesn't zoom. |

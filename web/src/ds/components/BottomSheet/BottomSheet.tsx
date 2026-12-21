@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { IconButton } from '../../primitives/IconButton/IconButton'
 import { cx } from '../../utils/cx'
+import { useKeyboardInset } from '../../utils/useKeyboardInset'
 
 export type BottomSheetProps = {
   /** Whether the sheet is showing. */
@@ -24,6 +25,8 @@ export type BottomSheetProps = {
  */
 export function BottomSheet({ open, onClose, title, eyebrow, children, className }: BottomSheetProps) {
   const ref = useRef<HTMLDialogElement>(null)
+  // Sheets with a field (rename, set aside) sit on top of the keyboard, not under it.
+  useKeyboardInset(open)
 
   useEffect(() => {
     const dialog = ref.current
@@ -47,11 +50,12 @@ export function BottomSheet({ open, onClose, title, eyebrow, children, className
       }}
       className={cx(
         'mx-auto mt-auto mb-0 w-full max-w-md bg-transparent p-0 text-foreground backdrop:bg-scrim',
+        'keyboard-open:mb-keyboard',
         'open:animate-rise motion-reduce:open:animate-fade-in',
         className,
       )}
     >
-      <div className="flex max-h-dvh flex-col gap-4 overflow-y-auto rounded-t-xl border-t border-input bg-card px-5 pt-3 pb-safe">
+      <div className="flex max-h-dvh flex-col gap-4 overflow-y-auto rounded-t-xl border-t border-input bg-card px-5 pt-3 pb-safe keyboard-open:max-h-visible keyboard-open:pb-3">
         <span aria-hidden="true" className="h-1 w-10 self-center rounded-full bg-input" />
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-1">

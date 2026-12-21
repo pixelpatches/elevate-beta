@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { IconButton } from '../../primitives/IconButton/IconButton'
 import { StepDots } from '../../components/StepDots/StepDots'
 import { cx } from '../../utils/cx'
+import { useKeyboardInset } from '../../utils/useKeyboardInset'
 
 export type PagedFormProps = {
   /** The current step, from 1. Leave step and total out on pages between step runs (Setup's lists). */
@@ -46,8 +47,16 @@ export function PagedForm({
   footer,
   className,
 }: PagedFormProps) {
+  useKeyboardInset()
   return (
-    <div className={cx('flex min-h-dvh flex-col bg-background px-safe pt-safe pb-safe text-foreground', className)}>
+    <div
+      className={cx(
+        'flex min-h-dvh flex-col bg-background px-safe pt-safe pb-safe text-foreground',
+        // Keyboard open: fit the visible area, footer pinned just above the keyboard.
+        'keyboard-open:min-h-visible keyboard-open:pb-0',
+        className,
+      )}
+    >
       <div className="flex items-center justify-between pt-3">
         {onBack ? (
           <IconButton icon="back" label="Back" onClick={onBack} unavailable={locked} />
@@ -67,7 +76,9 @@ export function PagedForm({
         {description ? <p className="m-0 text-body text-soft-foreground">{description}</p> : null}
       </header>
       <main className="mt-6 flex flex-1 flex-col">{children}</main>
-      {footer}
+      {footer ? (
+        <div className="bg-background keyboard-open:sticky keyboard-open:bottom-keyboard keyboard-open:pb-3">{footer}</div>
+      ) : null}
     </div>
   )
 }
