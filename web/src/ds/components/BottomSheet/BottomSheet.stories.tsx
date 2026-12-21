@@ -14,7 +14,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Opens from a button; Close, Escape or a tap on the dimmed page closes it and focus goes back. */
+/** Opens from a button; Close, Escape, a tap on the dimmed page or dragging the handle down closes it, and focus goes back. */
 export const Default: Story = {
   render: function Render(args) {
     const [open, setOpen] = useState(false)

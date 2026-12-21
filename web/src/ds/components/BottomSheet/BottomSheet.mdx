@@ -9,6 +9,8 @@ import * as Stories from './BottomSheet.stories'
 
 <Canvas of={Stories.Default} />
 
+On a phone, open it and drag the handle down to close it.
+
 ## Use when
 
 - Editing one value, or a quick choice, without leaving the page (“Already set aside?”).
@@ -24,13 +26,26 @@ import * as Stories from './BottomSheet.stories'
 ## States
 
 - Open (rises in; fades under Reduce Motion)
+- Dragging: the sheet follows the finger down; an upward drag barely moves
 - Closed
+
+## Drag to close
+
+Drag the top of the sheet (the handle and title row) down to close it. Past a
+third of the sheet's height, or a quick flick down, closes it; a shorter drag
+springs back. The content below doesn't start a drag, so it can scroll and
+its fields and buttons work as usual. Works with touch and with a mouse.
+Under Reduce Motion the sheet still follows the finger, then closes without
+sliding away (issue #43).
 
 ## Accessibility
 
 - Native `<dialog>`: focus moves in and is trapped, Escape closes, focus returns to the opener.
 - The title names the dialog.
 - Close is 44px.
+- Dragging is never the only way to close: Close, Escape and a tap on the
+  dimmed page all work too (WCAG 2.5.7 Dragging Movements). A drag that
+  starts on Close doesn't also count as a tap on it.
 
 ## Code
 

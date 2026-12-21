@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { IconButton } from '../../primitives/IconButton/IconButton'
 import { cx } from '../../utils/cx'
 import { useKeyboardInset } from '../../utils/useKeyboardInset'
@@ -6,7 +6,7 @@ import { useKeyboardInset } from '../../utils/useKeyboardInset'
 export type BottomSheetProps = {
   /** Whether the sheet is showing. */
   open: boolean
-  /** Called when the person closes it: Close button, Escape, or tapping the dimmed page. */
+  /** Called when the person closes it: Close button, Escape, tapping the dimmed page, or dragging it down. */
   onClose: () => void
   /** The sheet's heading, also its accessible name. */
   title: string
@@ -17,23 +17,99 @@ export type BottomSheetProps = {
   className?: string
 }
 
+/** How far a drag must go, as a share of the sheet's height, to close it. */
+const DISMISS_SHARE = 1 / 3
+/** A downward flick this fast (px per ms) closes it even when short. */
+const FLICK_SPEED = 0.5
+/** Movement before a press counts as a drag; smaller is still a tap (on Close). */
+const SLOP_PX = 8
+const SLIDE_MS = 200
+
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+type Drag = { id: number; y: number; t: number; dragging: boolean }
+
 /**
  * A panel that slides up over the page for a short, focused task (edit one
  * field, confirm a choice). Built on the native <dialog>: focus moves in and
- * is trapped, Escape closes it, focus returns to the opener. Whole flows use
- * PagedForm pages instead.
+ * is trapped, Escape closes it, focus returns to the opener. Drag the top of
+ * the sheet (handle and title row) down to close it (issue #43); Close stays
+ * as the tap way (WCAG 2.5.7). Whole flows use PagedForm pages instead.
  */
 export function BottomSheet({ open, onClose, title, eyebrow, children, className }: BottomSheetProps) {
   const ref = useRef<HTMLDialogElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  const drag = useRef<Drag | null>(null)
+  const timer = useRef<number | undefined>(undefined)
+  const dragged = useRef(false)
+  const [offset, setOffset] = useState(0)
+  const [sliding, setSliding] = useState(false)
   // Sheets with a field (rename, set aside) sit on top of the keyboard, not under it.
   useKeyboardInset(open)
 
   useEffect(() => {
     const dialog = ref.current
     if (!dialog) return
-    if (open && !dialog.open) dialog.showModal()
+    if (open && !dialog.open) {
+      window.clearTimeout(timer.current)
+      setSliding(false)
+      setOffset(0)
+      dialog.showModal()
+    }
     if (!open && dialog.open) dialog.close()
   }, [open])
+
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    dragged.current = false
+    if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return
+    drag.current = { id: e.pointerId, y: e.clientY, t: e.timeStamp, dragging: false }
+  }
+
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current
+    if (!d || d.id !== e.pointerId) return
+    const dy = e.clientY - d.y
+    if (!d.dragging) {
+      if (Math.abs(dy) < SLOP_PX) return
+      d.dragging = true
+      dragged.current = true
+      e.currentTarget.setPointerCapture(e.pointerId)
+    }
+    setSliding(false)
+    // Up has nowhere to go: resist a little instead of following the finger.
+    setOffset(dy > 0 ? dy : dy / 6)
+  }
+
+  const onPointerEnd = (e: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current
+    drag.current = null
+    if (!d || d.id !== e.pointerId || !d.dragging) return
+    const dy = e.clientY - d.y
+    const speed = dy / Math.max(1, e.timeStamp - d.t)
+    const height = panel.current?.offsetHeight ?? 1
+    const far = dy > height * DISMISS_SHARE || speed > FLICK_SPEED
+    if (far && e.type === 'pointerup') {
+      if (reducedMotion()) {
+        onClose()
+        return
+      }
+      setSliding(true)
+      setOffset(height)
+      timer.current = window.setTimeout(onClose, SLIDE_MS)
+    } else {
+      setSliding(true)
+      setOffset(0)
+    }
+  }
+
+  // The drag's own click (lifting off Close after dragging) must not also close.
+  const onClickCapture = (e: MouseEvent) => {
+    if (!dragged.current) return
+    dragged.current = false
+    e.stopPropagation()
+  }
 
   return (
     // A tap on the dimmed page closes the sheet; Escape is the keyboard way (onCancel).
@@ -49,22 +125,41 @@ export function BottomSheet({ open, onClose, title, eyebrow, children, className
         if (e.target === e.currentTarget) onClose()
       }}
       className={cx(
-        'mx-auto mt-auto mb-0 w-full max-w-md bg-transparent p-0 text-foreground backdrop:bg-scrim',
+        'mx-auto mt-auto mb-0 w-full max-w-md overflow-visible bg-transparent p-0 text-foreground backdrop:bg-scrim',
         'keyboard-open:mb-keyboard',
         'open:animate-rise motion-reduce:open:animate-fade-in',
         className,
       )}
     >
-      <div className="flex max-h-dvh flex-col gap-4 overflow-y-auto rounded-t-xl border-t border-input bg-card px-5 pt-3 pb-safe keyboard-open:max-h-visible keyboard-open:pb-3">
-        <span aria-hidden="true" className="h-1 w-10 self-center rounded-full bg-input" />
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex flex-col gap-1">
-            {eyebrow ? <span className="text-meta text-muted-foreground">{eyebrow}</span> : null}
-            <h2 id="sheet-title" className="m-0 font-display text-title font-bold">
-              {title}
-            </h2>
+      <div
+        ref={panel}
+        className={cx(
+          'flex max-h-dvh flex-col gap-4 overflow-y-auto rounded-t-xl border-t border-input bg-card px-5 pb-safe keyboard-open:max-h-visible keyboard-open:pb-3',
+          sliding && 'transition-transform duration-200 ease-calm',
+        )}
+        style={offset ? { transform: `translateY(${offset}px)` } : undefined}
+        onTransitionEnd={() => setSliding(false)}
+      >
+        {/* The drag zone: handle plus title row. Drag only; the Close button is the tap way. */}
+        {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions */}
+        <div
+          className="-mx-5 flex cursor-grab touch-none flex-col gap-4 px-5 pt-3 select-none active:cursor-grabbing"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerEnd}
+          onPointerCancel={onPointerEnd}
+          onClickCapture={onClickCapture}
+        >
+          <span aria-hidden="true" className="h-1 w-10 self-center rounded-full bg-input" />
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              {eyebrow ? <span className="text-meta text-muted-foreground">{eyebrow}</span> : null}
+              <h2 id="sheet-title" className="m-0 font-display text-title font-bold">
+                {title}
+              </h2>
+            </div>
+            <IconButton icon="close" label="Close" onClick={onClose} />
           </div>
-          <IconButton icon="close" label="Close" onClick={onClose} />
         </div>
         {children}
       </div>
