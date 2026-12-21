@@ -47,8 +47,8 @@ never replaces it.
 - iPhone Safari has no Vibration API. On iOS 18 and later every kind plays
   one light tick (a hidden system switch is toggled); older iPhones get
   nothing.
-- On by default. `setHapticsEnabled(false)` turns them off; the app reads
-  the saved choice (pref `haptics` = `off`) at start-up.
+- On by default. The Menu's Haptics Switch turns them off on that phone
+  (`setHapticsEnabled`, saved as pref `haptics`); the app reads it at start-up.
 - Built into Button (primary), Chip, RadioCardGroup, DatePicker and
   Celebration. Screens add `success` and `win` themselves.
 - **Reduce Motion**: every animation has a fallback, either a fade or

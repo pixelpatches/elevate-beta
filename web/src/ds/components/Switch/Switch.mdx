@@ -1,0 +1,43 @@
+import { ArgTypes, Canvas, Meta } from '@storybook/addon-docs/blocks'
+import * as Stories from './Switch.stories'
+
+<Meta of={Stories} />
+
+# Switch
+
+**Status: beta** · An on/off setting that applies at once. Signed off 2026-12-21 for the Menu's Haptics setting (decision D120).
+
+<Canvas of={Stories.On} />
+
+## Use when
+
+- A setting that takes effect the moment it's flipped: “Haptics”.
+
+## Don't use when
+
+- Picking one of several named things: RadioCardGroup.
+- A choice that only counts after a Save or Next button: a Chip or RadioCardGroup inside the flow.
+
+## Anatomy
+
+1 Label · 2 Help line (optional) · 3 Track, 48 × 28 · 4 Thumb, 20px. The whole row is the tap target (at least 44px tall).
+
+## States
+
+Off (quiet track, thumb left) · on (primary track, thumb right) · keyboard focus (ring around the track) · disabled (dimmed, can't change). On is shown by the thumb's side as well as the fill, so it never relies on color alone. The thumb slides on `ease-pop`; under Reduce Motion it jumps.
+
+## Accessibility
+
+A native checkbox with `role="switch"`: Space toggles it, and screen readers say “Haptics, switch, on”. The help line is linked with `aria-describedby`. Changing it plays a light haptic tick (after the change, so turning haptics on answers with one).
+
+## Code
+
+```tsx
+import { Switch } from '@/ds'
+
+<Switch label="Haptics" description="Little buzzes when you tap and win." checked={on} onCheckedChange={setOn} />
+```
+
+## Props
+
+<ArgTypes of={Stories} />

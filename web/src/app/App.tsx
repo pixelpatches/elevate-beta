@@ -8,7 +8,7 @@ import { queryClient } from './queryClient'
 import { router } from './router'
 
 // Haptics are on unless this phone turned them off (pref "haptics" = "off").
-// The Menu switch that writes it waits on the DS Switch sign-off.
+// The Menu's Haptics switch writes it.
 setHapticsEnabled(readPref('haptics') !== 'off')
 
 export function App() {

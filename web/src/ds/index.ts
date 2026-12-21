@@ -24,6 +24,7 @@ export { DashedButton, type DashedButtonProps } from './components/DashedButton/
 export { IntroList, type IntroListProps, type IntroListItem } from './components/IntroList/IntroList'
 export { RadioCardGroup, type RadioCardGroupProps, type RadioCardOption } from './components/RadioCardGroup/RadioCardGroup'
 export { DatePicker, type DatePickerProps } from './components/DatePicker/DatePicker'
+export { Switch, type SwitchProps } from './components/Switch/Switch'
 export { SliceTimeline, type SliceTimelineProps, type SliceTimelineItem } from './components/SliceTimeline/SliceTimeline'
 export { ActionRow, type ActionRowProps } from './components/ActionRow/ActionRow'
 export { Card, type CardProps } from './components/Card/Card'
