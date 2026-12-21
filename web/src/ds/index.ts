@@ -49,3 +49,4 @@ export { Screen, type ScreenProps } from './patterns/Screen/Screen'
 
 export { useDelayedFlag, useMinDuration } from './utils/useMinDuration'
 export { cx } from './utils/cx'
+export { haptic, hapticsEnabled, setHapticsEnabled, type HapticKind } from './utils/haptics'

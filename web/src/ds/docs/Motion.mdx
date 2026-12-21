@@ -16,6 +16,41 @@ It's never decoration, and it never makes anyone wait.
   check (~300ms), then Home with the undo toast. A funded card celebrates in
   place, then condenses. The first-ever win gets a full screen.
 - Skeleton shimmer is slow and faint (1.6s).
+
+## Press feel
+
+Everything you tap answers your finger (signed off 2026-12-21).
+
+| Utility | Squish | Used by |
+|---|---|---|
+| `press` | 97% | Button, the bottom bar's Add |
+| `press-sm` | 98% | IconButton, Chip, ActionRow, DashedButton, RadioCardGroup cards, DatePicker days and arrows, Toast action, bottom bar Deduct/Menu |
+
+It squishes in 80ms and springs back in 220ms on `ease-pop`. Dimmed, pending
+and done buttons (`aria-disabled`) don't squish. Both utilities carry the
+color transition too, so don't add `transition-colors` next to them.
+Reduce Motion: color change only.
+
+## Haptics
+
+`haptic(kind)` from `@/ds` adds a buzz to what the screen already shows; it
+never replaces it.
+
+| Kind | When | Android pattern |
+|---|---|---|
+| `tick` | Primary button tap, chip or option picked, month change, Undo | 10ms |
+| `success` | Money saved, after the API says OK | two short pulses |
+| `win` | A target funded (in-card win on Home) | short rising pattern |
+| `celebrate` | The first-ever win screen | longer pattern |
+
+- Calm errors get no haptic ("pressure, not panic").
+- iPhone Safari has no Vibration API. On iOS 18 and later every kind plays
+  one light tick (a hidden system switch is toggled); older iPhones get
+  nothing.
+- On by default. `setHapticsEnabled(false)` turns them off; the app reads
+  the saved choice (pref `haptics` = `off`) at start-up.
+- Built into Button (primary), Chip, RadioCardGroup, DatePicker and
+  Celebration. Screens add `success` and `win` themselves.
 - **Reduce Motion**: every animation has a fallback, either a fade or
   nothing. Under Reduce Motion the shimmer stops and spinners slow down.
   Storybook and tests check both.

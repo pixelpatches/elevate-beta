@@ -42,7 +42,7 @@ export function IconButton({
       aria-busy={showPending || undefined}
       onClick={(e) => (inert ? e.preventDefault() : onClick?.(e))}
       className={cx(
-        'inline-flex shrink-0 items-center justify-center transition-colors',
+        'inline-flex shrink-0 items-center justify-center press-sm',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
         size === 'md' ? 'size-11' : 'size-12',
         variant === 'secondary' && 'rounded-full bg-secondary text-foreground active:brightness-125',

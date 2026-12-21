@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Icon, Toast } from '@/ds'
+import { haptic, Icon, Toast } from '@/ds'
 import { moneyKeys, undoEntry } from '@/lib/api'
 import { clearEntryToast, useEntryToast } from '@/lib/toast'
 
@@ -37,7 +37,14 @@ export function EntryToastHost() {
             key={toast.entryId}
             message={toast.message}
             detail={toast.detail}
-            action={{ label: undo.isPending ? 'Undoing…' : 'Undo', onClick: () => !undo.isPending && undo.mutate(toast.entryId) }}
+            action={{
+              label: undo.isPending ? 'Undoing…' : 'Undo',
+              onClick: () => {
+                if (undo.isPending) return
+                haptic('tick')
+                undo.mutate(toast.entryId)
+              },
+            }}
             onTimeout={() => !undo.isPending && clearEntryToast()}
           />
         ) : phase === 'undone' ? (

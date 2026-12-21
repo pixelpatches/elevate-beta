@@ -22,7 +22,7 @@ export function ActionRow({ title, meta, value, valueIsEmpty = false, className,
     <button
       type={type}
       className={cx(
-        'flex w-full items-center gap-3 rounded-md border border-border bg-card py-3 pr-3 pl-4 text-left transition-colors',
+        'flex w-full items-center gap-3 rounded-md border border-border bg-card py-3 pr-3 pl-4 text-left press-sm',
         'hover:border-input focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
         className,
       )}

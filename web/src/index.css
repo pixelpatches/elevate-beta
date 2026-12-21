@@ -204,6 +204,44 @@
 }
 
 /*
+ * Tactile press (signed off 2026-12-21, issue #38): squish on touch, spring
+ * back with a tiny overshoot on release. press = buttons (97%), press-sm =
+ * cards, chips, rows and small icons (98%). Dimmed, pending or done buttons
+ * (aria-disabled) don't squish. Reduce Motion: color change only.
+ * Both own the color transition too, so don't add transition-colors.
+ */
+@utility press {
+  transition-property: color, background-color, border-color, filter, transform;
+  transition-duration: 150ms, 150ms, 150ms, 150ms, 220ms;
+  transition-timing-function: ease-out, ease-out, ease-out, ease-out, var(--ease-pop);
+  &:active:not([aria-disabled='true']) {
+    transform: scale(0.97);
+    transition-duration: 80ms;
+    transition-timing-function: ease-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:active:not([aria-disabled='true']) {
+      transform: none;
+    }
+  }
+}
+@utility press-sm {
+  transition-property: color, background-color, border-color, filter, transform;
+  transition-duration: 150ms, 150ms, 150ms, 150ms, 220ms;
+  transition-timing-function: ease-out, ease-out, ease-out, ease-out, var(--ease-pop);
+  &:active:not([aria-disabled='true']) {
+    transform: scale(0.98);
+    transition-duration: 80ms;
+    transition-timing-function: ease-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:active:not([aria-disabled='true']) {
+      transform: none;
+    }
+  }
+}
+
+/*
  * "Adding now": pale spearmint diagonal stripes on the track color
  * (signed off 2026-12-19). Used by ProgressBar's adding segment.
  */

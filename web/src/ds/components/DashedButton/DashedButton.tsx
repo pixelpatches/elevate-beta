@@ -16,7 +16,7 @@ export function DashedButton({ children, className, type = 'button', ...rest }: 
     <button
       type={type}
       className={cx(
-        'flex min-h-14 w-full items-center justify-center gap-2 rounded-md border border-dashed border-input px-4 py-2 text-body font-semibold text-foreground transition-colors',
+        'flex min-h-14 w-full items-center justify-center gap-2 rounded-md border border-dashed border-input px-4 py-2 text-body font-semibold text-foreground press-sm',
         'hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
         className,
       )}

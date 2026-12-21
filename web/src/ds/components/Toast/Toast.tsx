@@ -57,7 +57,7 @@ export function Toast({ message, detail, action, duration = 6000, onTimeout, cla
           <button
             type="button"
             onClick={action.onClick}
-            className="h-11 shrink-0 rounded-full border border-input px-4 text-body font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="h-11 shrink-0 press-sm rounded-full border border-input px-4 text-body font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {action.label}
           </button>

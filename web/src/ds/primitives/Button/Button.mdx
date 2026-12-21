@@ -31,7 +31,7 @@ import * as Stories from './Button.stories'
 ## States
 
 - Rest
-- Pressed (darker)
+- Pressed: squishes to 97% and darkens, then springs back on release (`press`). No squish when dimmed, pending or done, or under Reduce Motion. A primary tap also plays a light haptic tick (see Foundations → Motion).
 - Focus (2px ring outline)
 - Pending: spinner + `pendingLabel`, `aria-busy`, no repeat taps, at least 400ms
 - Blocked: the reason inside the dimmed button, `aria-disabled` (still focusable)
