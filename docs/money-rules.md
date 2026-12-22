@@ -9,6 +9,8 @@ first.
 
 - Money is integer cents. Home shows whole dollars: goals, remaining and pace
   round **up**, saved rounds **down**. "Done" is judged on exact cents.
+  Once saved reaches its goal it shows the goal's rounded-up number, so a
+  funded target never reads "$193 / $194".
 - Dates are calendar days in the household's time zone (default from the
   device, one setting for the whole household). Weeks start on Sunday.
 - Every target has a due date.

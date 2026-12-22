@@ -137,6 +137,18 @@ func TestBuildHomeAllFunded(t *testing.T) {
 	}
 }
 
+func TestBuildHomeFundedWithOddCents(t *testing.T) {
+	h := BuildHome([]HomePlan{
+		single("geico", "Geico", 19346, 19346, d(time.December, 1), d(time.December, 11)),
+	}, d(time.December, 9), time.Sunday)
+	if got := h.ComingUp[0].Dollars; got != (CardDollars{Goal: 194, Saved: 194}) {
+		t.Fatalf("card dollars %+v", got)
+	}
+	if h.Week.Dollars.Made != 194 || h.Week.Dollars.Needed != 194 {
+		t.Fatalf("week dollars %+v", h.Week.Dollars)
+	}
+}
+
 func TestBuildHomeFlagEndsWhenFunded(t *testing.T) {
 	today := d(time.December, 9)
 	p := single("tv", "TV", 30000, 30000, d(time.December, 1), DateOf(2027, time.January, 10))

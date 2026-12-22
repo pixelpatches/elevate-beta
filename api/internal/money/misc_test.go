@@ -24,6 +24,25 @@ func TestRounding(t *testing.T) {
 	}
 }
 
+func TestSavedDollars(t *testing.T) {
+	tests := []struct {
+		saved, goal Cents
+		want        int64
+	}{
+		{19346, 19346, 194}, // funded with odd cents: "$194 / $194"
+		{19345, 19346, 193}, // one cent short: never looks done
+		{18000, 18000, 180},
+		{20000, 19346, 194},
+		{0, 0, 0},
+		{-150, 19346, -2},
+	}
+	for _, tt := range tests {
+		if got := SavedDollars(tt.saved, tt.goal); got != tt.want {
+			t.Errorf("SavedDollars(%d, %d) = %d, want %d", tt.saved, tt.goal, got, tt.want)
+		}
+	}
+}
+
 func TestDate(t *testing.T) {
 	x := DateOf(2028, time.February, 29)
 	if x.String() != "2028-02-29" || x.Weekday() != time.Tuesday {

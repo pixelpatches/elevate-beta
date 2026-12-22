@@ -43,7 +43,7 @@ const (
 // CardDollars are a card's whole-dollar numbers for the dashboard.
 type CardDollars struct {
 	Goal        int64 `json:"goal"`          // rounded up
-	Saved       int64 `json:"saved"`         // rounded down
+	Saved       int64 `json:"saved"`         // rounded down; the goal once funded
 	Remaining   int64 `json:"remaining"`     // rounded up
 	ToNextBlock int64 `json:"to_next_block"` // rounded up
 }
@@ -60,7 +60,7 @@ type BillProgress struct {
 	Dollars BillDollars `json:"dollars"`
 }
 
-// BillDollars round like CardDollars: total up, credited down.
+// BillDollars round like CardDollars: total up, credited down (the total once funded).
 type BillDollars struct {
 	Total    int64 `json:"total"`
 	Credited int64 `json:"credited"`
@@ -167,7 +167,7 @@ func weekStanding(toMark Cents) WeekStanding {
 // WeekDollars are the gauge's whole-dollar numbers.
 type WeekDollars struct {
 	Needed int64 `json:"needed"` // rounded up
-	Made   int64 `json:"made"`   // rounded down
+	Made   int64 `json:"made"`   // rounded down; needed once all funded
 	// Remaining is "$X to go this week" (rounded up).
 	Remaining int64 `json:"remaining"`
 	// ToTodaysMark is "$X to today's mark" (rounded up); 0 at or past it.
@@ -270,7 +270,7 @@ func BuildHome(plans []HomePlan, today Date, weekStartsOn time.Weekday) Home {
 	h.Week.Standing = weekStanding(h.Week.ToTodaysMark)
 	h.Week.Dollars = WeekDollars{
 		Needed:       RoundUpDollars(h.Week.Needed),
-		Made:         RoundDownDollars(h.Week.Made),
+		Made:         SavedDollars(h.Week.Made, h.Week.Needed),
 		Remaining:    RoundUpDollars(h.Week.Remaining),
 		ToTodaysMark: RoundUpDollars(max(h.Week.ToTodaysMark, 0)),
 	}
@@ -293,7 +293,7 @@ func newCard(p HomePlan, v PlanView, i int, meta TargetMeta) Card {
 		Status: s.Status, UserPriority: meta.UserPriority && s.Status != SliceFunded, Logged: meta.Logged,
 		Dollars: CardDollars{
 			Goal:      RoundUpDollars(s.Goal),
-			Saved:     RoundDownDollars(s.Credited),
+			Saved:     SavedDollars(s.Credited, s.Goal),
 			Remaining: RoundUpDollars(s.Remaining),
 		},
 	}
@@ -303,7 +303,7 @@ func newCard(p HomePlan, v PlanView, i int, meta TargetMeta) Card {
 		c.Bill = &BillProgress{
 			Total: v.Total, Credited: v.Total - v.Remaining, Remaining: v.Remaining,
 			Standing: v.Standing, Ahead: v.Ahead, WeeksEarly: v.WeeksEarly,
-			Dollars: BillDollars{Total: RoundUpDollars(v.Total), Credited: RoundDownDollars(v.Total - v.Remaining)},
+			Dollars: BillDollars{Total: RoundUpDollars(v.Total), Credited: SavedDollars(v.Total-v.Remaining, v.Total)},
 		}
 	}
 	return c
