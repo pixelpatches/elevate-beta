@@ -83,7 +83,7 @@ export function TargetRow({ name, pick, change, bar, amounts, status, note, clas
 
   if (!pick) {
     return (
-      <div className={cx('flex flex-col gap-3 rounded-lg border border-border bg-card p-4', className)}>
+      <div className={cx('flex flex-col gap-3 rounded-lg bg-card p-4', className)}>
         <div className="flex justify-between gap-2 text-body font-semibold">
           <span className="min-w-0">{name}</span>
           {change ? <span className="shrink-0">{change}</span> : null}
@@ -105,8 +105,8 @@ export function TargetRow({ name, pick, change, bar, amounts, status, note, clas
         field.current?.focus()
       }}
       className={cx(
-        'flex cursor-pointer flex-col gap-3 rounded-md border px-4 py-3 transition-colors',
-        selected ? 'border-input bg-muted' : 'border-border bg-card',
+        'flex flex-col gap-3 rounded-md border px-4 py-3',
+        selected ? 'border-primary bg-muted transition-colors' : 'cursor-pointer border-input bg-card press-sm',
         className,
       )}
     >

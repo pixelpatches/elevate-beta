@@ -22,12 +22,9 @@ export function PasswordField({ purpose = 'current', requirements, hint, error, 
       {requirements.map((r) => (
         <span key={r.label} className={cx('inline-flex items-center gap-2', r.met ? 'text-soft-foreground' : 'text-muted-foreground')}>
           <span
-            className={cx(
-              'inline-flex size-5 items-center justify-center rounded-full border-2',
-              r.met ? 'border-soft-foreground' : 'border-input',
-            )}
+            className="inline-flex size-5 items-center justify-center"
           >
-            {r.met ? <Icon name="check" size={16} strokeWidth={3} /> : null}
+            {r.met ? <Icon name="check" size={16} strokeWidth={3} /> : <span className="size-1 rounded-full bg-info" />}
           </span>
           {r.label}
           <span className="sr-only">{r.met ? '(done)' : '(not yet)'}</span>

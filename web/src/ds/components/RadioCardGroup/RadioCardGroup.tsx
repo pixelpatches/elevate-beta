@@ -40,7 +40,7 @@ export function RadioCardGroup({ label, options, value, onValueChange, className
             className={cx(
               'flex cursor-pointer items-center gap-3 rounded-md border p-4 press-sm',
               'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
-              checked ? 'border-primary bg-muted' : 'border-border bg-card hover:border-input',
+              checked ? 'border-primary bg-muted' : 'border-input bg-card hover:bg-muted',
             )}
           >
             <input

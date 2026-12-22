@@ -21,7 +21,7 @@ import * as Stories from './ListRow.stories'
 
 ## Anatomy
 
-1 Icon tile (40px, muted fill) · 2 Title · 3 Meta line · 4 Optional action (44px ghost IconButton). Card fill, border, 16px corners.
+1 Icon tile (40px, muted fill) · 2 Title · 3 Meta line · 4 Optional action (44px IconButton, filled so it reads as a button). Card fill, no outline, 16px corners.
 
 ## States
 
@@ -37,7 +37,7 @@ The row isn’t a control, only its action is. Give the action a full name (“R
 import { ListRow } from '@/ds'
 
 <ListRow icon="wallet" title="Checking A" meta="Just added"
-  action={<IconButton icon="pencil" label="Rename Checking A" variant="ghost" />} />
+  action={<IconButton icon="pencil" label="Rename Checking A" />} />
 ```
 
 <ArgTypes of={Stories} />

@@ -17,3 +17,12 @@ export const Empty: Story = {}
 
 /** Board P3SetAsideAfter. */
 export const WithValue: Story = { args: { meta: 'Slice 1 is covered, $114 toward slice 2.', value: '$900', valueIsEmpty: false } }
+
+/** Home when the week is all funded: opens Add funds (signed off 2026-12-22). */
+export const Suggestion: Story = {
+  args: {
+    title: 'Want a head start?',
+    meta: 'Next week’s slices are first in line: Mortgage slice 2, $786 due Jan 1. Add funds will suggest it.',
+    value: undefined,
+  },
+}

@@ -203,3 +203,32 @@ const meta = {
 `BigNumbers` with `actual: '$1,204'` and `needed: '$1,180'`. Switch the
 viewport to the smallest phone and check that both numbers still fit on one
 line each.
+
+
+## Lesson 6: a docs page that shows real pieces
+
+Most pages here belong to one component. **Foundations → Tappable or not**
+belongs to a rule instead, so it's a plain docs page (an `.mdx` file with no
+stories) that shows several real components side by side:
+
+```tsx
+import { Meta, Unstyled } from '@storybook/addon-docs/blocks'
+import { TappableOrNot } from './TappableOrNot'
+
+<Meta title="Foundations/Tappable or not" />
+
+<Unstyled>
+<TappableOrNot />
+</Unstyled>
+```
+
+- `<Meta title>` decides where the page sits in the sidebar.
+- `<Unstyled>` stops Storybook's own text styles from leaking into our
+  pieces.
+- The examples are the real components, not pictures, so they change when the
+  components do.
+
+**Your turn (5 minutes):** open **Foundations → Tappable or not** and tap
+everything in both columns. Only the right side should respond. Then change
+**Chip → Default** in the **Controls** tab: turn `add` on and watch it go
+dashed.

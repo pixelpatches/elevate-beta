@@ -38,7 +38,7 @@ export function AccountsStep({
             title={a.name ?? ''}
             meta={freshIds.has(a.id ?? '') ? 'Just added' : undefined}
             fresh={freshIds.has(a.id ?? '')}
-            action={<IconButton icon="pencil" variant="ghost" label={`Rename ${a.name}`} onClick={() => onRename(a)} />}
+            action={<IconButton icon="pencil" label={`Rename ${a.name}`} onClick={() => onRename(a)} />}
           />
         ))}
         <DashedButton onClick={onAddAnother}>Add another account</DashedButton>

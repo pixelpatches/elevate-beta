@@ -32,7 +32,7 @@ export type RunwayCardProps = {
  */
 export function RunwayCard({ title, description, items, className }: RunwayCardProps) {
   return (
-    <section aria-labelledby="runway-title" className={cx('flex flex-col gap-4 rounded-lg border border-border bg-card px-4 py-4', className)}>
+    <section aria-labelledby="runway-title" className={cx('flex flex-col gap-4 rounded-lg bg-card px-4 py-4', className)}>
       <div className="flex flex-col gap-1">
         <h2 id="runway-title" className="m-0 font-display text-title font-bold">
           {title}
