@@ -1,7 +1,7 @@
 import { onlineManager, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { BottomBar, Celebration, haptic, EmptyState, Gauge, InlineMessage, NoteCard, PaceCard, RunwayCard, ShelfList, Toast, useDelayedFlag } from '@/ds'
+import { ActionRow, BottomBar, Celebration, haptic, EmptyState, Gauge, InlineMessage, NoteCard, PaceCard, RunwayCard, ShelfList, Toast, useDelayedFlag } from '@/ds'
 import { homeQuery, householdQuery, markFirstWinSeen, type HomeCard } from '@/lib/api'
 import { addDays } from '@/lib/dates'
 import { formatDollars } from '@/lib/money'
@@ -156,7 +156,7 @@ export function HomeScreen() {
         {mode === 'week' && fresh && !tipDismissed ? (
           <NoteCard
             variant="tip"
-            icon="plus"
+            icon="sparkle"
             title="Got paid? Start here."
             onDismiss={() => {
               writePref(TIP_KEY, '1')
@@ -170,9 +170,7 @@ export function HomeScreen() {
         {mode === 'week' || flaggedOnly.length > 0 ? (
           <ComingUp cards={mode === 'week' ? comingUp : flaggedOnly} fresh={fresh} firstWinId={firstWinId} newWins={newWins}>
             {data.all_funded && (data.next_week ?? []).length > 0 ? (
-              <NoteCard variant="offer" title="Want a head start?">
-                {headStartLine(data.next_week ?? [])}
-              </NoteCard>
+              <ActionRow title="Want a head start?" meta={headStartLine(data.next_week ?? [])} onClick={() => go('/add-funds', 'Adding funds')} />
             ) : null}
           </ComingUp>
         ) : null}

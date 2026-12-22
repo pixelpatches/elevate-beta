@@ -1,0 +1,43 @@
+import { Meta, Unstyled } from '@storybook/addon-docs/blocks'
+import { TappableOrNot } from './TappableOrNot'
+
+<Meta title="Foundations/Tappable or not" />
+
+# Tappable or not
+
+**An outline means you can tap it or type in it. Information has no outline.**
+Signed off 2026-12-22. People should never have to test a card to find out
+whether it does something (law of similarity).
+
+<Unstyled>
+<TappableOrNot />
+</Unstyled>
+
+## What each style means
+
+| It looks like | It means | Use |
+|---|---|---|
+| Card fill, no outline | Just information | Card, ListRow, PaceCard, NoteCard, SummaryBox |
+| Outline + chevron on the right | Opens something | ActionRow |
+| Outline + chevron pointing down | Opens right here, inside the same card | ShelfList's funded line |
+| Outline + empty ring on the left | Pick me | RadioCardGroup, TargetRow (picker) |
+| Outlined pill | Pick a value | Chip |
+| Outlined or underlined field | Type here | TextField, MoneyInput |
+| Dashed outline | An empty spot you can fill | DashedButton, Chip `add`, an empty inline amount |
+| Filled pill | Do it | Button |
+| Filled circle | Do it, icon only | IconButton |
+| Underlined words | A quiet action | Button `text` |
+
+## Rules
+
+- Tappable outlines use `border-input`. It's 3:1 or more on every surface
+  (WCAG 1.4.11), and `npm run test:contrast` checks it.
+- `border-border` is for divider lines, not for boxes.
+- Never put a ring, a chevron, dashes or a plus on something that doesn't
+  respond to a tap.
+- Everything tappable gets `press` or `press-sm` and a 44px touch area.
+- Exceptions: things that float over the page (Toast, BottomSheet, the bottom
+  bar) keep an edge so they stand apart from what's behind them. Icons inside
+  a field, and the close on a tip, stay bare.
+- TargetCard, FundedRow and ShelfList's rows still have their old look. They follow
+  this rule once they open Target details.

@@ -14,16 +14,17 @@ export type ActionRowProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'chil
 }
 
 /**
- * A card-styled row that opens something (a bottom sheet) to change one
- * optional value. Shows the current value and a chevron.
+ * An outlined row that opens something: a bottom sheet to change one optional
+ * value, or a flow ("Want a head start?"). The outline and chevron say it's
+ * tappable (Foundations, Tappable or not).
  */
 export function ActionRow({ title, meta, value, valueIsEmpty = false, className, type = 'button', ...rest }: ActionRowProps) {
   return (
     <button
       type={type}
       className={cx(
-        'flex w-full items-center gap-3 rounded-md border border-border bg-card py-3 pr-3 pl-4 text-left press-sm',
-        'hover:border-input focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+        'flex w-full items-center gap-3 rounded-md border border-input bg-card py-3 pr-3 pl-4 text-left press-sm',
+        'hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
         className,
       )}
       {...rest}
@@ -35,7 +36,7 @@ export function ActionRow({ title, meta, value, valueIsEmpty = false, className,
       {value ? (
         <span className={cx('text-body font-semibold', valueIsEmpty ? 'text-soft-foreground' : 'text-foreground')}>{value}</span>
       ) : null}
-      <span aria-hidden="true" className="text-muted-foreground">
+      <span aria-hidden="true" className="text-foreground">
         <Icon name="chevron" size={18} />
       </span>
     </button>

@@ -16,7 +16,7 @@ export function Card({ children, tone = 'raised', className, ...rest }: CardProp
   return (
     <div
       className={cx(
-        'flex flex-col gap-4 border border-border p-4',
+        'flex flex-col gap-4 p-4',
         tone === 'raised' ? 'rounded-lg bg-card' : 'rounded-md bg-background',
         className,
       )}

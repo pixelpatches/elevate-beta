@@ -13,6 +13,23 @@ Newest first. Dates are when the change merged into `staging`.
 - **Changed**: ProgressBar has a `funded` segment, a full bar in the funded
   color. Always pair it with the word “funded”.
 
+## 2026-12-22 (tappable or not)
+
+- **New rule**: an outline means you can tap it or type in it; information
+  has no outline. See Foundations → Tappable or not.
+- **Changed**: `input` is brighter (`#6B7383`) and now 3:1 on every surface;
+  `npm run test:contrast` checks it.
+- **Changed**: Card, PaceCard, RunwayCard, ListRow, NoteCard, SummaryBox,
+  InlineMessage, IconTile, IntroList, DatePicker's frame and TargetRow's
+  preview lose their outline. ActionRow, RadioCardGroup and TargetRow's
+  picker get the clearer one.
+- **Changed**: SliceTimeline and PasswordField use dots and checks, not
+  rings. DatePicker's month arrows are filled circles.
+- **New**: Chip `add`, a dashed “add one more” chip.
+- **Removed**: NoteCard `offer`. Use ActionRow, which people can tap.
+- TargetCard, FundedRow and ShelfList change next, when they open Target
+  details.
+
 ## 2026-12-21 (sheet drag)
 
 - **Fixed**: BottomSheet's handle now works. Drag the top of any sheet down

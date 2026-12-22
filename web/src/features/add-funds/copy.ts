@@ -20,7 +20,7 @@ export const copy = {
   source: {
     title: 'Where did it come from?',
     blocked: 'Pick a source to continue',
-    newSource: '+ New source',
+    newSource: 'New source',
     noteLabel: 'Note',
     noteOptional: '(optional)',
     sheetTitle: 'New source', // NEW

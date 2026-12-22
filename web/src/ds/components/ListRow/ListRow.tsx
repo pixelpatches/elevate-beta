@@ -24,7 +24,7 @@ export function ListRow({ icon, title, meta, action, fresh = false, className }:
   return (
     <div
       className={cx(
-        'flex items-center gap-3 rounded-md border border-border bg-card py-3 pr-2 pl-4',
+        'flex items-center gap-3 rounded-md bg-card py-3 pr-2 pl-4',
         fresh && 'animate-rise motion-reduce:animate-none',
         className,
       )}

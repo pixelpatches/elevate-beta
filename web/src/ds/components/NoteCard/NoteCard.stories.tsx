@@ -23,18 +23,9 @@ export const Default: Story = {}
 export const Tip: Story = {
   args: {
     variant: 'tip',
-    icon: 'plus',
+    icon: 'sparkle',
     title: 'Got paid? Start here.',
     children: 'Tap Add funds, say how much, and pick which bills it goes to. The blocks fill as you go.',
     onDismiss: fn(),
-  },
-}
-
-/** Board P3HomeAllFunded: an optional next step, on a dashed card. */
-export const Offer: Story = {
-  args: {
-    variant: 'offer',
-    title: 'Want a head start?',
-    children: 'Next week’s slices are first in line: Mortgage slice 2, $786 due Jan 1. Add funds will suggest it.',
   },
 }

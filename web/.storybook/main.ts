@@ -24,7 +24,7 @@ const config: StorybookConfig = {
         'Getting started',
         'Working with Storybook',
         'Foundations',
-        ['Principles', 'Colors', 'Type', 'Layout and touch', 'Motion', 'Accessibility'],
+        ['Principles', 'Colors', 'Type', 'Tappable or not', 'Layout and touch', 'Motion', 'Accessibility'],
         'Primitives',
         'Components',
         'Patterns',

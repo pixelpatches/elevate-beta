@@ -15,7 +15,7 @@ type Story = StoryObj<typeof meta>
 
 /** An account in Setup, with its rename pencil (board P3SetupAccounts). */
 export const Account: Story = {
-  args: { action: <IconButton icon="pencil" label="Rename Checking A" variant="ghost" /> },
+  args: { action: <IconButton icon="pencil" label="Rename Checking A" /> },
 }
 
 /** A target in Setup. No pencil until target editing ships (D104). */

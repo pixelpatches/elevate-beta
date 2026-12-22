@@ -92,19 +92,19 @@ export function ShelfList({ title, items, funded, className }: ShelfListProps) {
         </ul>
       ) : null}
       {funded && funded.items.length > 0 ? (
-        <div className="rounded-md border border-border bg-card">
+        <div className="rounded-md border border-input bg-card">
           <button
             type="button"
             aria-expanded={open}
             aria-controls={fundedId}
             onClick={() => setOpen(!open)}
-            className="flex min-h-12 w-full press-sm cursor-pointer items-center gap-3 rounded-md px-4 py-3 text-left"
+            className="flex min-h-12 w-full press-sm cursor-pointer items-center gap-3 rounded-md px-4 py-3 text-left hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-funded-tint text-funded">
               <Icon name="check" size={16} strokeWidth={3} />
             </span>
             <span className="min-w-0 flex-1 text-small font-semibold text-soft-foreground">{funded.label}</span>
-            <span className={cx('text-muted-foreground transition-transform duration-200 ease-calm motion-reduce:transition-none', open ? '-rotate-90' : 'rotate-90')}>
+            <span className={cx('text-foreground transition-transform duration-200 ease-calm motion-reduce:transition-none', open ? '-rotate-90' : 'rotate-90')}>
               <Icon name="chevron" size={18} />
             </span>
           </button>

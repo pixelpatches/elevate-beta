@@ -34,7 +34,7 @@ export function HomeSkeleton() {
         <Skeleton className="h-4 w-36" />
       </div>
       <Skeleton className="mx-auto h-4 w-52" />
-      <div className="flex items-center gap-4 rounded-lg border border-border bg-card p-4">
+      <div className="flex items-center gap-4 rounded-lg bg-card p-4">
         {[0, 1].map((i) => (
           <div key={i} className="flex flex-1 flex-col gap-2">
             <Skeleton className="h-3 w-24" />
