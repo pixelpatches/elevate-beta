@@ -10,7 +10,7 @@ import { ComingUp } from '../components/ComingUp'
 import { HomeFailed } from '../components/HomeFailed'
 import { HomeSkeleton } from '../components/HomeSkeleton'
 import { MenuSheet } from '../components/MenuSheet'
-import { firstWinBody, gaugeLabel, headStartLine, headline, homeMode, isFresh, shortTitle, statusLine, weekLabel } from '../copy'
+import { firstWinBody, fundedLaterLabel, gaugeLabel, headStartLine, headline, homeMode, isFresh, shortTitle, statusLine, weekLabel } from '../copy'
 import { useCelebrated } from '../hooks/useCelebrated'
 
 const TIP_KEY = 'home.tip.dismissed'
@@ -22,6 +22,8 @@ const useOnline = () =>
     () => onlineManager.isOnline(),
   )
 
+const dueIn = (c: HomeCard) => `${c.days_left ?? 0} ${c.days_left === 1 ? 'day' : 'days'}`
+
 const shelfItem = (c: HomeCard) => ({
   id: c.target_id ?? '',
   title: c.name ?? '',
@@ -29,7 +31,15 @@ const shelfItem = (c: HomeCard) => ({
   goal: formatDollars(c.dollars?.goal ?? 0),
   savedCents: c.credited_cents ?? 0,
   goalCents: c.goal_cents ?? 0,
-  dueIn: `${c.days_left ?? 0} ${c.days_left === 1 ? 'day' : 'days'}`,
+  dueIn: dueIn(c),
+})
+
+const fundedItem = (c: HomeCard) => ({
+  id: c.target_id ?? '',
+  title: c.name ?? '',
+  detail: `${formatDollars(c.dollars?.goal ?? 0)} funded`,
+  goalCents: c.goal_cents ?? 0,
+  dueIn: dueIn(c),
 })
 
 /**
@@ -92,6 +102,7 @@ export function HomeScreen() {
     const fresh = isFresh(data)
     const w = data.week
     const shelf = data.shelf ?? []
+    const fundedLater = data.funded_later ?? []
     // Quiet week: the next three weeks go on the runway, the rest under "Later".
     const runwayEnd = addDays(w?.ends_on ?? data.today ?? '', 21)
     const runway = mode === 'quiet' ? shelf.filter((c) => (c.due_on ?? '') <= runwayEnd) : []
@@ -132,7 +143,7 @@ export function HomeScreen() {
           </section>
         ) : null}
 
-        {mode === 'quiet' ? (
+        {mode === 'quiet' && (runwayItems.length > 0 || fundedLater.length === 0) ? (
           <RunwayCard
             title="Nothing due this week"
             description="Here’s what’s coming. A head start now means a calmer week later."
@@ -164,7 +175,13 @@ export function HomeScreen() {
           </ComingUp>
         ) : null}
 
-        {later.length > 0 ? <ShelfList title={mode === 'quiet' ? 'Later' : 'On the shelf'} items={later.map(shelfItem)} /> : null}
+        {later.length > 0 || fundedLater.length > 0 ? (
+          <ShelfList
+            title={mode === 'quiet' ? 'Later' : 'On the shelf'}
+            items={later.map(shelfItem)}
+            funded={{ label: fundedLaterLabel(fundedLater.length), items: fundedLater.map(fundedItem) }}
+          />
+        ) : null}
       </div>
     )
   }

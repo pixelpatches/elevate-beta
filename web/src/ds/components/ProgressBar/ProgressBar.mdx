@@ -15,6 +15,8 @@ import * as Stories from './ProgressBar.stories'
 
 <Canvas of={Stories.StripesOnly} />
 
+<Canvas of={Stories.Funded} />
+
 ## Use when
 
 - Target cards and the target picker rows.
@@ -32,7 +34,7 @@ import * as Stories from './ProgressBar.stories'
 
 ## States
 
-- Saved only, adding, removing, stripes only, empty.
+- Saved only, adding, removing, stripes only, funded, empty.
 - Sizes: **md** 8px, **sm** 6px.
 - Width changes ease in over 300ms; no motion under Reduce Motion.
 
@@ -45,7 +47,7 @@ import * as Stories from './ProgressBar.stories'
 ## Accessibility
 
 - `role="progressbar"` with a `label` ("Mortgage, slice 1 of 4") and a `valueText` in words ("$600 of $786 saved, adding $186"), since cents alone mean little read aloud.
-- Saved, adding and removed differ by pattern (solid, stripes, dashed), not only color.
+- Saved, adding and removed differ by pattern (solid, stripes, dashed), not only color. Funded differs by color alone, so the row must say “funded” in words.
 
 ## Code
 

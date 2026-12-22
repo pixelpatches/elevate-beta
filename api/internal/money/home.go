@@ -183,6 +183,9 @@ type Home struct {
 	ComingUp []Card `json:"coming_up"`
 	// Shelf holds every other plan's next open target, soonest first.
 	Shelf []Card `json:"shelf"`
+	// FundedLater holds one card for each plan with nothing left to fund and
+	// nothing in ComingUp: its next target due after this week, soonest first.
+	FundedLater []Card `json:"funded_later"`
 	// NextWeek lists next week's open slices, offered first once this week
 	// is all funded.
 	NextWeek []Card `json:"next_week"`
@@ -197,11 +200,12 @@ type Home struct {
 func BuildHome(plans []HomePlan, today Date, weekStartsOn time.Weekday) Home {
 	start, end := WeekBounds(today, weekStartsOn)
 	h := Home{
-		Today:    today,
-		Week:     Week{StartsOn: start, EndsOn: end},
-		ComingUp: []Card{},
-		Shelf:    []Card{},
-		NextWeek: []Card{},
+		Today:       today,
+		Week:        Week{StartsOn: start, EndsOn: end},
+		ComingUp:    []Card{},
+		Shelf:       []Card{},
+		FundedLater: []Card{},
+		NextWeek:    []Card{},
 	}
 	views := make([]PlanView, 0, len(plans))
 	var system, systemFunded int
@@ -215,7 +219,8 @@ func BuildHome(plans []HomePlan, today Date, weekStartsOn time.Weekday) Home {
 		}
 		views = append(views, v)
 		placed := false
-		var shelf *Card
+		var shelf, fundedLater *Card
+		before := len(h.ComingUp)
 		for i, s := range v.Slices {
 			meta := p.Targets[s.ID]
 			c := newCard(p, v, i, meta)
@@ -237,6 +242,11 @@ func BuildHome(plans []HomePlan, today Date, weekStartsOn time.Weekday) Home {
 					}
 					continue
 				}
+			case s.DueOn > end && s.Status == SliceFunded:
+				if fundedLater == nil {
+					fundedLater = &c
+				}
+				continue
 			default:
 				continue
 			}
@@ -260,10 +270,14 @@ func BuildHome(plans []HomePlan, today Date, weekStartsOn time.Weekday) Home {
 		if !placed && shelf != nil {
 			h.Shelf = append(h.Shelf, *shelf)
 		}
+		if v.Remaining == 0 && fundedLater != nil && len(h.ComingUp) == before {
+			h.FundedLater = append(h.FundedLater, *fundedLater)
+		}
 	}
 
 	sortCards(h.ComingUp)
 	sortCards(h.Shelf)
+	sortCards(h.FundedLater)
 	sortCards(h.NextWeek)
 	h.Week.ToTodaysMark = h.Week.IdealToday - h.Week.Made
 	h.Week.Remaining = h.Week.Needed - h.Week.Made

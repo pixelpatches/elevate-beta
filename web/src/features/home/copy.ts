@@ -11,7 +11,7 @@ export type HomeMode = 'empty' | 'quiet' | 'week'
 /** Which layout Home uses: no targets at all, nothing due this week, or a normal week. */
 export function homeMode(home: Home): HomeMode {
   const comingUp = home.coming_up ?? []
-  if (comingUp.length === 0 && (home.shelf ?? []).length === 0 && (home.next_week ?? []).length === 0) return 'empty'
+  if (comingUp.length === 0 && (home.shelf ?? []).length === 0 && (home.next_week ?? []).length === 0 && (home.funded_later ?? []).length === 0) return 'empty'
   if (!comingUp.some((c) => c.priority !== 'flagged')) return 'quiet'
   return 'week'
 }
@@ -80,6 +80,9 @@ export const cardTitle = (c: HomeCard) => ((c.slice_count ?? 1) > 1 ? `${c.name}
 
 /** "Mortgage slice 2" (shorter, for sentences). */
 export const shortTitle = (c: HomeCard) => ((c.slice_count ?? 1) > 1 ? `${c.name} slice ${c.slice_number}` : (c.name ?? ''))
+
+/** The line that folds away targets funded ahead of time (D130). */
+export const fundedLaterLabel = (count: number) => `${count} more funded for later`
 
 export function cardFootnote(c: HomeCard): string {
   const d = c.dollars

@@ -1,5 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { ShelfList } from './ShelfList'
+
+const funded = {
+  label: '4 more funded for later',
+  items: [
+    { id: 'netflix', title: 'Netflix', detail: '$23 funded', goalCents: 2299, dueIn: '11 days' },
+    { id: 'gym', title: 'Gym', detail: '$45 funded', goalCents: 4500, dueIn: '14 days' },
+    { id: 'phone', title: 'Phone plan', detail: '$70 funded', goalCents: 7000, dueIn: '19 days' },
+    { id: 'insurance', title: 'Renters insurance', detail: '$180 funded', goalCents: 18000, dueIn: '32 days' },
+  ],
+}
 
 const meta = {
   title: 'Components/ShelfList',
@@ -24,3 +35,24 @@ export const Default: Story = {}
 
 /** Quiet week (board P3QuietRunway): the same list under "Later". */
 export const Later: Story = { args: { title: 'Later' } }
+
+/** Board P3ShelfFundedClosed. Funded targets fold into one line at the end. Tap it. */
+export const FundedClosed: Story = { args: { funded } }
+
+/** Board P3ShelfFundedOpen. The story taps the line for you; tap again to close. */
+export const FundedOpen: Story = {
+  args: { funded },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const line = canvas.getByRole('button', { name: '4 more funded for later' })
+    await expect(line).toHaveAttribute('aria-expanded', 'false')
+    await expect(canvas.queryByText('Netflix')).not.toBeVisible()
+    await userEvent.click(line)
+    await expect(line).toHaveAttribute('aria-expanded', 'true')
+    // The rows fade in, so wait for them.
+    await waitFor(() => expect(canvas.getByText('Netflix')).toBeVisible())
+  },
+}
+
+/** Everything due later is funded: the heading and the line, nothing else. */
+export const OnlyFunded: Story = { args: { items: [], funded } }

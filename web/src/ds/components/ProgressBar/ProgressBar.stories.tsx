@@ -67,3 +67,8 @@ export const Sizes: Story = {
     </div>
   ),
 }
+
+/** ShelfList's funded rows: the whole goal is saved. */
+export const Funded: Story = {
+  args: { size: 'xs', totalCents: 7000, segments: [{ kind: 'funded', cents: 7000 }], label: 'Phone plan', valueText: '$70 funded' },
+}

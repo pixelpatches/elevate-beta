@@ -157,6 +157,48 @@ func TestBuildHomeFlagEndsWhenFunded(t *testing.T) {
 	if len(h.ComingUp) != 0 {
 		t.Fatalf("funded flagged target still in coming up: %v", names(h.ComingUp))
 	}
+	if got := names(h.FundedLater); len(got) != 1 || got[0] != "TV" || h.FundedLater[0].UserPriority {
+		t.Fatalf("funded later = %v", got)
+	}
+}
+
+func TestBuildHomeFundedLater(t *testing.T) {
+	today := d(time.December, 9) // week is Dec 6..12; slices due Dec 6, 13, 20, 27
+	slices := meta("Mortgage", "a", "b", "c", "d")
+	home := func(plans ...HomePlan) Home { return BuildHome(plans, today, time.Sunday) }
+
+	h := home(
+		single("tv", "TV", 30000, 30000, d(time.December, 1), DateOf(2027, time.January, 10)),
+		single("water", "Water", 6000, 6000, d(time.December, 1), d(time.December, 13)),   // first day after this week
+		single("geico", "Geico", 18000, 18000, d(time.December, 1), d(time.December, 12)), // last day of this week
+		single("couch", "Couch", 60000, 59999, d(time.December, 1), DateOf(2027, time.February, 1)),
+	)
+	if got := names(h.FundedLater); len(got) != 2 || got[0] != "Water" || got[1] != "TV" {
+		t.Fatalf("funded later = %v", got)
+	}
+	if got := names(h.Shelf); len(got) != 1 || got[0] != "Couch" {
+		t.Fatalf("shelf = %v", got)
+	}
+	if h.Week.Needed != 18000 {
+		t.Fatalf("funded later counted in the week: %+v", h.Week)
+	}
+
+	// Fully funded, but this week's slice already shows it in Coming up.
+	if h := home(HomePlan{BillID: "m", Plan: fourSlices(25000, 25000, 25000, 25000), Targets: slices}); len(h.FundedLater) != 0 || len(h.ComingUp) != 1 {
+		t.Fatalf("funded later = %v, coming up %v", names(h.FundedLater), names(h.ComingUp))
+	}
+	// Slice 2 is funded but slice 3 is open: the bill stays on the shelf.
+	if h := home(HomePlan{BillID: "m", Plan: fourSlices(25000, 25000), Targets: slices}); len(h.FundedLater) != 0 || len(h.Shelf) != 1 {
+		t.Fatalf("funded later = %v, shelf %v", names(h.FundedLater), names(h.Shelf))
+	}
+	// Nothing due this week and all funded: one card, for the next slice.
+	h = BuildHome([]HomePlan{{BillID: "m", Plan: fourSlices(25000, 25000, 25000, 25000), Targets: slices}}, d(time.December, 1), time.Sunday)
+	if len(h.FundedLater) != 1 || h.FundedLater[0].SliceNumber != 1 || len(h.ComingUp) != 0 {
+		t.Fatalf("funded later = %+v", h.FundedLater)
+	}
+	if h := home(); h.FundedLater == nil {
+		t.Fatal("funded later must be an empty list, not null")
+	}
 }
 
 func TestBuildHomeDropsFinishedPlans(t *testing.T) {

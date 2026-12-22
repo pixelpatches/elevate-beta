@@ -9,25 +9,35 @@ import * as Stories from './ShelfList.stories'
 
 <Canvas of={Stories.Default} />
 
+Targets due later that are already funded fold into one line at the end. Tap it to open or close them.
+
+<Canvas of={Stories.FundedClosed} />
+
+<Canvas of={Stories.FundedOpen} />
+
 ## Use when
 
 - Home's “On the shelf”, and “Later” on a quiet week.
 
 ## Don't use when
 
-- Targets due this week: TargetCard.
+- Targets due this week: TargetCard, or FundedRow once funded.
 
 ## Anatomy
 
-Section heading · rows with name, saved / goal and a thin bar · the peek: days left, revealed on swipe.
+Section heading · rows with name, saved / goal and a thin bar · the peek: days left, revealed on swipe · optional funded line: check, label, chevron · its rows, inside the same card under a hairline: name, “$23 funded” and a full bar in the funded color.
 
 ## States
 
 Resting · peeking (while the finger is down). Rows aren't tappable yet (Target details is Phase 5).
 
+Funded line: closed (every time the screen opens) · open · none, when nothing is funded for later. With no other rows, the heading stays with just the line.
+
 ## Accessibility
 
 The swipe is a shortcut, never the only way: every row's text always includes the days left for screen readers (“Geico, $120 of $194, due in 13 days”), and Target details will show it too (WCAG 2.5.7, decided 2026-12-19).
+
+The funded line is a real button, 48px tall, with `aria-expanded` and `aria-controls`, so Enter and Space work and screen readers say whether it's open. The rows say “funded” in words, not only in color. The rows fade in, with no movement.
 
 ## Code
 
@@ -35,6 +45,7 @@ The swipe is a shortcut, never the only way: every row's text always includes th
 import { ShelfList } from '@/ds'
 
 <ShelfList title="On the shelf" items={items} />
+<ShelfList title="On the shelf" items={items} funded={{ label: '4 more funded for later', items: fundedItems }} />
 ```
 
 ## Related
