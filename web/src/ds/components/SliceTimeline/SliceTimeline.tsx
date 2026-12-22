@@ -74,17 +74,17 @@ export function SliceTimeline({ label, items, className }: SliceTimelineProps) {
 
 function SliceMark({ mark }: { mark: 'open' | 'current' | 'covered' }) {
   if (mark === 'current') {
-    return <span aria-hidden="true" className="size-6 shrink-0 rounded-full border-2 border-primary bg-primary" />
+    return <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center"><span className="size-3 rounded-full bg-primary" /></span>
   }
   if (mark === 'covered') {
     return (
       <span
         aria-hidden="true"
-        className="flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-soft-foreground text-soft-foreground"
+        className="flex size-6 shrink-0 items-center justify-center text-soft-foreground"
       >
         <Icon name="check" size={16} strokeWidth={3} />
       </span>
     )
   }
-  return <span aria-hidden="true" className="size-6 shrink-0 rounded-full border-2 border-input" />
+  return <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center"><span className="size-2 rounded-full bg-info" /></span>
 }

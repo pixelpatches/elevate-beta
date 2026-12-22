@@ -10,7 +10,7 @@ problems, so each component page also lists what we checked by hand.
 
 | WCAG | What it means for us |
 |---|---|
-| 1.4.3 / 1.4.11 Contrast | Text 4.5:1, UI parts and focus 3:1. Pairs are tested in CI (`npm run test:contrast`). |
+| 1.4.3 / 1.4.11 Contrast | Text 4.5:1, UI parts and focus 3:1. Text pairs and tappable outlines are tested in CI (`npm run test:contrast`). |
 | 1.4.1 Use of color | Color is never the only signal: amber always comes with an icon and words, and funded comes with a check. |
 | 2.1.1 Keyboard | Everything works by keyboard. A dimmed button uses `aria-disabled`, not `disabled`, so it stays focusable and can say why. |
 | 2.4.7 / 2.4.11 Focus | A visible `ring` outline, never hidden under the bottom bar. |

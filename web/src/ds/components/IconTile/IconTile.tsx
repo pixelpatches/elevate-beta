@@ -12,7 +12,7 @@ export function IconTile({ icon, className }: IconTileProps) {
   return (
     <div
       aria-hidden="true"
-      className={cx('flex size-18 items-center justify-center rounded-lg border border-border bg-card text-soft-foreground', className)}
+      className={cx('flex size-18 items-center justify-center rounded-lg bg-card text-soft-foreground', className)}
     >
       <Icon name={icon} size={32} strokeWidth={1.8} />
     </div>

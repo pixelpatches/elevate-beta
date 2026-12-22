@@ -44,7 +44,7 @@
   --destructive: #ffc857; /* Elevate never uses red; destructive = attention */
   --destructive-foreground: #111318;
   --border: #2a2f39;
-  --input: #3f4552; /* input borders */
+  --input: #6b7383; /* outline of anything you can tap or type in; 3:1 (WCAG 1.4.11) */
   --ring: #f3f4f7;
 
   /* Elevate domain roles */
@@ -332,5 +332,9 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  /* Tailwind 4 leaves buttons with the arrow cursor. */
+  button:not(:disabled, [aria-disabled='true']) {
+    cursor: pointer;
   }
 }

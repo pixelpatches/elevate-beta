@@ -31,7 +31,7 @@ export function IntroList({ items, className }: IntroListProps) {
         >
           <span
             aria-hidden="true"
-            className="flex size-11 shrink-0 items-center justify-center rounded-sm border border-border bg-card text-soft-foreground"
+            className="flex size-11 shrink-0 items-center justify-center rounded-sm bg-card text-soft-foreground"
           >
             <Icon name={item.icon} size={20} strokeWidth={2} />
           </span>

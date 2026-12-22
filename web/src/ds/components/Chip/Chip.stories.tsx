@@ -16,6 +16,8 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {}
 export const Selected: Story = { args: { selected: true } }
 export const WithPrefix: Story = { args: { prefix: 'Last added', children: '$420' } }
+/** The last chip in a list, when people can add their own. */
+export const Add: Story = { args: { add: true, children: 'New source' } }
 
 /** Saved sources: tap to pick one. Nothing is pre-selected (signed off). */
 export const SavedSources: Story = {

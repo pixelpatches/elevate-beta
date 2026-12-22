@@ -87,7 +87,7 @@ export function SourceStep({ amountCents, sourceId, note, onSourceChange, onNote
                   </Chip>,
                 ],
           )}
-          <Chip onClick={() => setSheetOpen(true)}>{copy.source.newSource}</Chip>
+          <Chip add onClick={() => setSheetOpen(true)}>{copy.source.newSource}</Chip>
         </div>
       )}
 

@@ -2,6 +2,9 @@
 // each `--x` / `--x-foreground` pair, and foreground/muted-foreground on the
 // page and card backgrounds, must reach WCAG AA 4.5:1.
 //
+// The outline of tappable things (--input, --ring) must reach 3:1 on the
+// surfaces it sits on (WCAG 1.4.11).
+//
 // It also simulates deuteranomaly (Machado et al. 2009, severity 0.6) and
 // checks the main status colors stay at least ΔE 30 (CIE76, in CIELAB) apart.
 //
@@ -10,6 +13,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const MIN = 4.5
+const MIN_OUTLINE = 3
 const css = readFileSync(fileURLToPath(new URL('../index.css', import.meta.url)), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '')
 
@@ -104,6 +108,18 @@ for (const [theme, vars] of themes) {
     const ok = ratio >= MIN
     if (!ok) failures++
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${theme}: ${fg} on ${bg} = ${ratio.toFixed(2)}:1`)
+  }
+}
+
+// Outline = you can tap it or type in it, so it has to be visible.
+for (const [theme, vars] of themes) {
+  for (const outline of ['input', 'ring']) {
+    for (const bg of ['background', 'card', 'muted']) {
+      const ratio = contrast(resolve(vars, bg), resolve(vars, outline))
+      const ok = ratio >= MIN_OUTLINE
+      if (!ok) failures++
+      console.log(`${ok ? 'ok  ' : 'FAIL'} ${theme}: ${outline} outline on ${bg} = ${ratio.toFixed(2)}:1`)
+    }
   }
 }
 

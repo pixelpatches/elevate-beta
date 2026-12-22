@@ -182,7 +182,7 @@ export function DatePicker({ label, value, onValueChange, today, min, className 
   }
 
   return (
-    <fieldset className={cx('rounded-lg border border-border bg-card px-3 pt-3 pb-2', className)}>
+    <fieldset className={cx('rounded-lg bg-card px-3 pt-3 pb-2', className)}>
       <legend className="sr-only">{label}</legend>
       <div className="flex items-center justify-between pb-2">
         <button
@@ -193,7 +193,7 @@ export function DatePicker({ label, value, onValueChange, today, min, className 
             haptic('tick')
             setShown(addMonths(shown, -1))
           }}
-          className="flex size-11 press-sm items-center justify-center rounded-full text-soft-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-40"
+          className="flex size-11 press-sm items-center justify-center rounded-full bg-secondary text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-40"
         >
           <Icon name="back" size={18} />
         </button>
@@ -207,7 +207,7 @@ export function DatePicker({ label, value, onValueChange, today, min, className 
             haptic('tick')
             setShown(addMonths(shown, 1))
           }}
-          className="flex size-11 press-sm items-center justify-center rounded-full text-soft-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          className="flex size-11 press-sm items-center justify-center rounded-full bg-secondary text-foreground focus-visible:outline-2 focus-visible:outline-ring"
         >
           <Icon name="chevron" size={18} />
         </button>

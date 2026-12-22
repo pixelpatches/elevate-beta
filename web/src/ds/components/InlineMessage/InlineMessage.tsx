@@ -48,7 +48,7 @@ export function InlineMessage({
     <div role={live === 'assertive' ? 'alert' : 'status'}
       id={id}
       className={cx(
-        'flex animate-rise items-start gap-3 border border-border bg-card motion-reduce:animate-fade-in',
+        'flex animate-rise items-start gap-3 bg-card motion-reduce:animate-fade-in',
         banner ? 'rounded-md px-4 py-3 text-meta' : cx('rounded-md border-l-3 p-4 text-small', t.stripe),
         className,
       )}

@@ -10,7 +10,7 @@ export type SummaryBoxProps = {
 /** A quiet dashed box of facts at the end of a preview step. */
 export function SummaryBox({ rows, className }: SummaryBoxProps) {
   return (
-    <dl className={cx('m-0 flex flex-col gap-2 rounded-md border border-dashed border-input p-4 text-small', className)}>
+    <dl className={cx('m-0 flex flex-col gap-2 rounded-md bg-card p-4 text-small', className)}>
       {rows.map((r) => (
         <div key={r.label} className="flex justify-between gap-4">
           <dt className="text-muted-foreground">{r.label}</dt>

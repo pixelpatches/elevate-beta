@@ -13,6 +13,8 @@ import * as Stories from './Chip.stories'
 
 <Canvas of={Stories.WithPrefix} />
 
+<Canvas of={Stories.Add} />
+
 <Canvas of={Stories.LongLabel} />
 
 <Canvas of={Stories.LongLabelInRow} />
@@ -24,7 +26,7 @@ import * as Stories from './Chip.stories'
 
 ## Don't use when
 
-- Actions: use Button.
+- Actions: use Button. The one exception is `add`, the last chip in a list.
 - On/off settings: a switch (not built yet).
 
 ## Anatomy
@@ -36,6 +38,7 @@ import * as Stories from './Chip.stories'
 - Default
 - Selected: light outline + filled check, `aria-pressed="true"`
 - Long label: wraps onto a second line, left-aligned, and the chip grows taller. Nothing is cut off.
+- Add (“New source”): dashed with a plus, opens something
 - Focus ring
 
 ## Accessibility
