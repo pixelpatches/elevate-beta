@@ -494,7 +494,7 @@ components:
         user_priority: { type: boolean }
         dollars:
           type: object
-          description: whole dollars for the dashboard (goal/remaining round up, saved rounds down)
+          description: whole dollars for the dashboard (goal/remaining round up, saved rounds down until funded, then equals goal)
           properties:
             goal: { type: integer }
             saved: { type: integer }
@@ -540,7 +540,7 @@ components:
         dollars: { $ref: "#/components/schemas/CardDollars" }
     CardDollars:
       type: object
-      description: whole dollars (goal/remaining round up, saved rounds down)
+      description: whole dollars (goal/remaining round up, saved rounds down until funded, then equals goal)
       required: [goal, saved, remaining]
       properties:
         goal: { type: integer }

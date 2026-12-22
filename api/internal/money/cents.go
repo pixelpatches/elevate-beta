@@ -34,6 +34,16 @@ func RoundDownDollars(c Cents) int64 {
 	return -((-int64(c) + 99) / 100)
 }
 
+// SavedDollars is a saved amount next to its goal in whole dollars: rounded
+// down, except once the exact cents reach the goal. Then it matches the
+// rounded-up goal, so a funded target never reads "$193 / $194".
+func SavedDollars(saved, goal Cents) int64 {
+	if saved >= goal {
+		return RoundUpDollars(goal)
+	}
+	return RoundDownDollars(saved)
+}
+
 func minCents(a, b Cents) Cents {
 	if a < b {
 		return a

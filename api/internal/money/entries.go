@@ -99,7 +99,7 @@ func PickList(plans []HomePlan, kind EntryKind, today Date, weekStartsOn time.We
 				ThisWeek:   s.Status == SliceLate || s.DueOn <= end,
 				Deductible: maxCents(s.Funded, 0),
 				Dollars: CardDollars{
-					Goal: RoundUpDollars(s.Goal), Saved: RoundDownDollars(s.Credited),
+					Goal: RoundUpDollars(s.Goal), Saved: SavedDollars(s.Credited, s.Goal),
 					Remaining: RoundUpDollars(s.Remaining),
 				},
 			})
@@ -207,7 +207,7 @@ type TargetState struct {
 func stateOf(s SliceView) TargetState {
 	return TargetState{
 		Goal: s.Goal, Credited: s.Credited, Remaining: s.Remaining, Status: s.Status,
-		Dollars: CardDollars{Goal: RoundUpDollars(s.Goal), Saved: RoundDownDollars(s.Credited), Remaining: RoundUpDollars(s.Remaining)},
+		Dollars: CardDollars{Goal: RoundUpDollars(s.Goal), Saved: SavedDollars(s.Credited, s.Goal), Remaining: RoundUpDollars(s.Remaining)},
 	}
 }
 

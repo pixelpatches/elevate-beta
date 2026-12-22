@@ -914,7 +914,7 @@ export interface components {
             /** @enum {string} */
             priority?: "" | "due_this_week" | "late" | "flagged";
             user_priority?: boolean;
-            /** @description whole dollars for the dashboard (goal/remaining round up, saved rounds down) */
+            /** @description whole dollars for the dashboard (goal/remaining round up, saved rounds down until funded, then equals goal) */
             dollars?: {
                 goal?: number;
                 saved?: number;
@@ -968,7 +968,7 @@ export interface components {
             deductible_cents: number;
             dollars: components["schemas"]["CardDollars"];
         };
-        /** @description whole dollars (goal/remaining round up, saved rounds down) */
+        /** @description whole dollars (goal/remaining round up, saved rounds down until funded, then equals goal) */
         CardDollars: {
             goal: number;
             saved: number;
