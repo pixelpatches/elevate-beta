@@ -49,7 +49,7 @@ const listClass = 'm-0 flex touch-pan-y list-none flex-col gap-3 p-0 select-none
  * Home's slim rows for everything not due this week, soonest first. Swipe
  * left anywhere on the list to peek every row's days left at once; it springs
  * back on release (signed off). Screen readers always hear the days left.
- * Funded targets fold into one line at the end; tap it to open or close them.
+ * Funded targets fold into one card at the end; tap it and it grows to show them.
  */
 export function ShelfList({ title, items, funded, className }: ShelfListProps) {
   const [peek, setPeek] = useState(false)
@@ -92,13 +92,13 @@ export function ShelfList({ title, items, funded, className }: ShelfListProps) {
         </ul>
       ) : null}
       {funded && funded.items.length > 0 ? (
-        <>
+        <div className="rounded-md border border-border bg-card">
           <button
             type="button"
             aria-expanded={open}
             aria-controls={fundedId}
             onClick={() => setOpen(!open)}
-            className="flex min-h-12 w-full press-sm cursor-pointer items-center gap-3 rounded-md border border-border bg-card px-4 py-3 text-left"
+            className="flex min-h-12 w-full press-sm cursor-pointer items-center gap-3 rounded-md px-4 py-3 text-left"
           >
             <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-funded-tint text-funded">
               <Icon name="check" size={16} strokeWidth={3} />
@@ -108,14 +108,14 @@ export function ShelfList({ title, items, funded, className }: ShelfListProps) {
               <Icon name="chevron" size={18} />
             </span>
           </button>
-          <ul id={fundedId} hidden={!open} className={cx(listClass, 'animate-rise motion-reduce:animate-fade-in')} {...swipe}>
+          <ul id={fundedId} hidden={!open} className={'mx-4 mt-0 mb-4 flex touch-pan-y animate-fade-in list-none flex-col gap-3 border-t border-border p-0 pt-3 select-none'} {...swipe}>
             {funded.items.map((item) => (
               <ShelfRow key={item.id} title={item.title} dueIn={item.dueIn} amount={item.detail} funded peek={peek}>
                 <ProgressBar size="xs" totalCents={item.goalCents} segments={[{ kind: 'funded', cents: item.goalCents }]} label={item.title} valueText={item.detail} />
               </ShelfRow>
             ))}
           </ul>
-        </>
+        </div>
       ) : null}
     </section>
   )

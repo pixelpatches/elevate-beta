@@ -49,7 +49,7 @@ export const FundedOpen: Story = {
     await expect(canvas.queryByText('Netflix')).not.toBeVisible()
     await userEvent.click(line)
     await expect(line).toHaveAttribute('aria-expanded', 'true')
-    // The rows ease in, so wait for them.
+    // The rows fade in, so wait for them.
     await waitFor(() => expect(canvas.getByText('Netflix')).toBeVisible())
   },
 }
