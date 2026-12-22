@@ -5,8 +5,9 @@ export type ProgressSegment = {
    * progress: money already saved (spearmint).
    * adding: money this entry adds (pale spearmint stripes, after a 2px gap).
    * removed: money this entry takes out (dashed outline, after a 2px gap).
+   * funded: the whole goal is saved (indigo). Always say "funded" in words too.
    */
-  kind: 'progress' | 'adding' | 'removed'
+  kind: 'progress' | 'adding' | 'removed' | 'funded'
   /** Integer cents, straight from the API. */
   cents: number
 }
@@ -58,6 +59,7 @@ export function ProgressBar({ totalCents, segments, size = 'md', label, valueTex
             className={cx(
               'shrink-0 transition-all duration-300 ease-calm motion-reduce:transition-none',
               s.kind === 'progress' && 'h-full bg-progress',
+              s.kind === 'funded' && 'h-full bg-funded',
               s.kind === 'adding' && 'h-full bg-stripes-adding',
               s.kind === 'removed' && 'h-1 rounded-xs border border-dashed border-info',
               i > 0 && s.kind !== 'progress' && 'ml-0.5',

@@ -68,6 +68,9 @@ first.
   the user flagged (until funded or unflagged).
 - **Shelf**: each other plan's next open slice, soonest first. A split bill
   shows one card, with a "Whole bill" progress object.
+- **Funded for later** (`funded_later`): each fully funded plan with nothing
+  in Coming up, as its next target due after this week, soonest first. Home
+  folds these into one line at the end of the shelf (D130).
 - **Gauge** (`week`): totals of this week's due and late targets. Today's
   mark assumes each one is saved evenly from Sunday to its due day.
   `to_todays_mark_cents` is positive for "$X to today's mark" and negative

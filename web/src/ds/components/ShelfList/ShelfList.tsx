@@ -1,4 +1,5 @@
-import { useRef, useState, type PointerEvent } from 'react'
+import { useId, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { Icon } from '../../primitives/Icon/Icon'
 import { ProgressBar } from '../ProgressBar/ProgressBar'
 import { cx } from '../../utils/cx'
 
@@ -16,22 +17,44 @@ export type ShelfItem = {
   dueIn: string
 }
 
+export type ShelfFundedItem = {
+  id: string
+  /** "Netflix" */
+  title: string
+  /** "$23 funded" */
+  detail: string
+  goalCents: number
+  /** Shown on the swipe peek and always read out: "13 days". */
+  dueIn: string
+}
+
 export type ShelfListProps = {
   /** "On the shelf", "Later" */
   title: string
   items: ShelfItem[]
+  /** Targets due later that need nothing more. They fold into one line at the end; leave out or empty for no line. */
+  funded?: {
+    /** "4 more funded for later" */
+    label: string
+    /** Soonest first. */
+    items: ShelfFundedItem[]
+  }
   className?: string
 }
 
 const PEEK_AFTER_PX = 24
+const listClass = 'm-0 flex touch-pan-y list-none flex-col gap-3 p-0 select-none'
 
 /**
  * Home's slim rows for everything not due this week, soonest first. Swipe
  * left anywhere on the list to peek every row's days left at once; it springs
  * back on release (signed off). Screen readers always hear the days left.
+ * Funded targets fold into one line at the end; tap it to open or close them.
  */
-export function ShelfList({ title, items, className }: ShelfListProps) {
+export function ShelfList({ title, items, funded, className }: ShelfListProps) {
   const [peek, setPeek] = useState(false)
+  const [open, setOpen] = useState(false)
+  const fundedId = useId()
   const start = useRef<{ x: number; y: number } | null>(null)
 
   const onDown = (e: PointerEvent) => {
@@ -48,50 +71,89 @@ export function ShelfList({ title, items, className }: ShelfListProps) {
     start.current = null
     setPeek(false)
   }
+  const swipe = { onPointerDown: onDown, onPointerMove: onMove, onPointerUp: onEnd, onPointerCancel: onEnd, onPointerLeave: onEnd }
 
   return (
     <section aria-label={title} className={cx('flex flex-col gap-3', className)}>
       <h2 className="m-0 font-display text-title-sm font-semibold">{title}</h2>
-      <ul
-        className="m-0 flex touch-pan-y list-none flex-col gap-3 p-0 select-none"
-        onPointerDown={onDown}
-        onPointerMove={onMove}
-        onPointerUp={onEnd}
-        onPointerCancel={onEnd}
-        onPointerLeave={onEnd}
-      >
-        {items.map((item) => (
-          <li key={item.id} className="flex flex-col gap-2">
-            <div className="flex justify-between gap-2 text-small">
-              <span className="text-foreground">
-                {item.title}
-                <span className="sr-only">, due in {item.dueIn}</span>
-              </span>
-              <span className="flex gap-2 whitespace-nowrap">
-                <span className="text-muted-foreground">
-                  {item.saved} / {item.goal}
-                </span>
-                <span
-                  aria-hidden="true"
-                  className={cx(
-                    'w-16 text-right font-bold text-muted-foreground tabular-nums italic transition-all duration-200 ease-calm motion-reduce:transition-none',
-                    peek ? 'opacity-100' : 'hidden',
-                  )}
-                >
-                  {item.dueIn}
-                </span>
-              </span>
-            </div>
-            <ProgressBar
-              size="xs"
-              totalCents={item.goalCents}
-              segments={[{ kind: 'progress', cents: item.savedCents }]}
-              label={item.title}
-              valueText={`${item.saved} of ${item.goal}`}
-            />
-          </li>
-        ))}
-      </ul>
+      {items.length > 0 ? (
+        <ul className={listClass} {...swipe}>
+          {items.map((item) => (
+            <ShelfRow key={item.id} title={item.title} dueIn={item.dueIn} amount={`${item.saved} / ${item.goal}`} peek={peek}>
+              <ProgressBar
+                size="xs"
+                totalCents={item.goalCents}
+                segments={[{ kind: 'progress', cents: item.savedCents }]}
+                label={item.title}
+                valueText={`${item.saved} of ${item.goal}`}
+              />
+            </ShelfRow>
+          ))}
+        </ul>
+      ) : null}
+      {funded && funded.items.length > 0 ? (
+        <>
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={fundedId}
+            onClick={() => setOpen(!open)}
+            className="flex min-h-12 w-full press-sm cursor-pointer items-center gap-3 rounded-md border border-border bg-card px-4 py-3 text-left"
+          >
+            <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-funded-tint text-funded">
+              <Icon name="check" size={16} strokeWidth={3} />
+            </span>
+            <span className="min-w-0 flex-1 text-small font-semibold text-soft-foreground">{funded.label}</span>
+            <span className={cx('text-muted-foreground transition-transform duration-200 ease-calm motion-reduce:transition-none', open ? '-rotate-90' : 'rotate-90')}>
+              <Icon name="chevron" size={18} />
+            </span>
+          </button>
+          <ul id={fundedId} hidden={!open} className={cx(listClass, 'animate-rise motion-reduce:animate-fade-in')} {...swipe}>
+            {funded.items.map((item) => (
+              <ShelfRow key={item.id} title={item.title} dueIn={item.dueIn} amount={item.detail} funded peek={peek}>
+                <ProgressBar size="xs" totalCents={item.goalCents} segments={[{ kind: 'funded', cents: item.goalCents }]} label={item.title} valueText={item.detail} />
+              </ShelfRow>
+            ))}
+          </ul>
+        </>
+      ) : null}
     </section>
+  )
+}
+
+type ShelfRowProps = {
+  title: string
+  dueIn: string
+  /** "$120 / $194", "$23 funded" */
+  amount: string
+  funded?: boolean
+  peek: boolean
+  /** The bar. */
+  children: ReactNode
+}
+
+function ShelfRow({ title, dueIn, amount, funded = false, peek, children }: ShelfRowProps) {
+  return (
+    <li className="flex flex-col gap-2">
+      <div className="flex justify-between gap-2 text-small">
+        <span className="text-foreground">
+          {title}
+          <span className="sr-only">, due in {dueIn}</span>
+        </span>
+        <span className="flex gap-2 whitespace-nowrap">
+          <span className={funded ? 'text-funded-soft' : 'text-muted-foreground'}>{amount}</span>
+          <span
+            aria-hidden="true"
+            className={cx(
+              'w-16 text-right font-bold text-muted-foreground tabular-nums italic transition-all duration-200 ease-calm motion-reduce:transition-none',
+              peek ? 'opacity-100' : 'hidden',
+            )}
+          >
+            {dueIn}
+          </span>
+        </span>
+      </div>
+      {children}
+    </li>
   )
 }

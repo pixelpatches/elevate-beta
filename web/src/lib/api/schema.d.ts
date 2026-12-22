@@ -1080,6 +1080,8 @@ export interface components {
             pace?: components["schemas"]["Pace"];
             coming_up?: components["schemas"]["Card"][];
             shelf?: components["schemas"]["Card"][];
+            /** @description bills with nothing left to fund and nothing in coming_up: each one's next target due after this week, soonest first */
+            funded_later?: components["schemas"]["Card"][];
             next_week?: components["schemas"]["Card"][];
             next_up?: components["schemas"]["Card"] | null;
             all_funded?: boolean;

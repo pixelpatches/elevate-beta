@@ -664,6 +664,10 @@ components:
         pace: { $ref: "#/components/schemas/Pace" }
         coming_up: { type: array, items: { $ref: "#/components/schemas/Card" } }
         shelf: { type: array, items: { $ref: "#/components/schemas/Card" } }
+        funded_later:
+          type: array
+          description: "bills with nothing left to fund and nothing in coming_up: each one's next target due after this week, soonest first"
+          items: { $ref: "#/components/schemas/Card" }
         next_week: { type: array, items: { $ref: "#/components/schemas/Card" } }
         next_up: { oneOf: [{ $ref: "#/components/schemas/Card" }, { type: "null" }] }
         all_funded: { type: boolean }

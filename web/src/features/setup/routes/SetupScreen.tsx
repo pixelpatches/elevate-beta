@@ -47,7 +47,7 @@ function savedTargets(home: HomeData | undefined, accountName: (id: string) => s
   if (!home) return []
   const seen = new Set<string>()
   const rows: SavedTarget[] = []
-  for (const c of [...(home.coming_up ?? []), ...(home.next_week ?? []), ...(home.shelf ?? [])]) {
+  for (const c of [...(home.coming_up ?? []), ...(home.next_week ?? []), ...(home.shelf ?? []), ...(home.funded_later ?? [])]) {
     const id = c.bill_id || c.target_id || ''
     if (!id || seen.has(id)) continue
     seen.add(id)
