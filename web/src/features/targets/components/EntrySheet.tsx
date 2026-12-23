@@ -1,0 +1,140 @@
+import { BottomSheet, Button, haptic, InlineMessage, Skeleton, SkeletonGroup, TargetRow, useDelayedFlag } from '@/ds'
+import type { HistoryEntry, PreviewTarget } from '@/lib/api'
+import { formatCents, formatDollars } from '@/lib/money'
+import { useOnline } from '@/lib/online'
+import { showEntryToast } from '@/lib/toast'
+import { shortName } from '@/lib/words'
+import { copy, entryEyebrow, exact, removedToast, removeIntro, removeLabel } from '../copy'
+import { useEntry, useRemoveEntry } from '../hooks/useTarget'
+
+type Props = {
+  /** The tapped history row; its words show while the rest loads. */
+  entry: HistoryEntry
+  open: boolean
+  onClose: () => void
+}
+
+/**
+ * One entry: what it was, what removing it would change, and the button that
+ * removes all of it (board P5RemoveSheet). For mistakes; Undo follows.
+ */
+export function EntrySheet({ entry, open, onClose }: Props) {
+  const details = useEntry(open ? entry.entry_id : null)
+  const remove = useRemoveEntry()
+  const online = useOnline()
+  const showBones = useDelayedFlag(details.isPending)
+  const d = details.data
+  const targets = d?.removal.targets ?? []
+  const before = d?.removal.pace.before.dollars?.needed_per_day
+  const after = d?.removal.pace.after.dollars?.needed_per_day
+
+  const close = () => {
+    if (remove.isPending) return
+    remove.reset()
+    onClose()
+  }
+
+  return (
+    <BottomSheet open={open} onClose={close} eyebrow={entryEyebrow(entry)} title={exact(entry.amount_cents)}>
+      {entry.note && !entry.starting ? <p className="m-0 -mt-2 text-small text-soft-foreground">{entry.kind === 'deduct' ? `For: ${entry.note}` : `Note: “${entry.note}”`}</p> : null}
+
+      {details.isError ? (
+        <InlineMessage
+          title={copy.sheet.loadFailed}
+          action={{ label: copy.retry, onClick: () => void details.refetch(), icon: 'refresh', pending: details.isFetching }}
+        >
+          {details.error.message}
+        </InlineMessage>
+      ) : !d ? (
+        showBones ? (
+          <SkeletonGroup label="Loading this entry" className="flex flex-col gap-2">
+            <Skeleton className="h-4 w-60" />
+            <Skeleton shape="block" className="h-24 w-full" />
+          </SkeletonGroup>
+        ) : (
+          <div className="h-30" />
+        )
+      ) : (
+        <>
+          <p className="m-0 text-small text-soft-foreground">{removeIntro(entry, targets.length)}</p>
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {targets.map((t) => (
+              <li key={t.target_id}>
+                <RemovalRow t={t} />
+              </li>
+            ))}
+          </ul>
+          {before !== undefined && after !== undefined && before !== after ? (
+            <p className="m-0 flex items-center justify-between gap-3 text-small">
+              <span className="text-soft-foreground">{copy.pace.needed}</span>
+              <span className="font-display font-semibold whitespace-nowrap text-needed">
+                {formatDollars(before)} → {formatDollars(after)}
+                <span className="text-caption text-muted-foreground">/day</span>
+              </span>
+            </p>
+          ) : null}
+          <div className="flex flex-col gap-3">
+            {remove.isError ? (
+              <InlineMessage title={copy.sheet.failed} live="assertive">
+                {remove.error.message}
+              </InlineMessage>
+            ) : (
+              <p className="m-0 text-center text-meta text-muted-foreground">{d.removable ? copy.sheet.hint : copy.sheet.lockedNote}</p>
+            )}
+            <Button
+              variant="attention"
+              icon="trash"
+              fullWidth
+              pending={remove.isPending}
+              pendingLabel={copy.sheet.removing}
+              blockedReason={!d.removable ? copy.sheet.locked : !online ? copy.sheet.offline : undefined}
+              onClick={() =>
+                remove.mutate(entry.entry_id, {
+                  onSuccess: () => {
+                    haptic('success')
+                    showEntryToast({ entryId: entry.entry_id, removed: true, ...removedToast(entry, targets.map((t) => t.name)) })
+                    onClose()
+                  },
+                })
+              }
+            >
+              {removeLabel(entry)}
+            </Button>
+          </div>
+        </>
+      )}
+    </BottomSheet>
+  )
+}
+
+function RemovalRow({ t }: { t: PreviewTarget }) {
+  const change = t.change_cents
+  const unfunds = t.before.status === 'funded' && t.after.status !== 'funded'
+  return (
+    <TargetRow
+      tone="sunken"
+      name={t.slice_count > 1 ? `${t.name} · slice ${t.slice_number}` : t.name}
+      change={formatCents(change, { cents: 'always', signed: true })}
+      bar={{
+        totalCents: t.after.goal_cents,
+        segments:
+          change < 0
+            ? [
+                { kind: 'progress', cents: t.after.credited_cents },
+                { kind: 'removed', cents: -change },
+              ]
+            : [
+                { kind: 'progress', cents: t.before.credited_cents },
+                { kind: 'adding', cents: change },
+              ],
+        valueText: `${exact(t.before.credited_cents)} now, ${exact(t.after.credited_cents)} of ${exact(t.after.goal_cents)} after`,
+      }}
+      amounts={
+        <>
+          {exact(t.before.credited_cents)} → <span className="text-foreground">{exact(t.after.credited_cents)}</span> / {exact(t.after.goal_cents)}
+        </>
+      }
+      note={unfunds ? { tone: 'info', text: `${shortName(t)} won’t be funded anymore.` } : undefined}
+    />
+  )
+}

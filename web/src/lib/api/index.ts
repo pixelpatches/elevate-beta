@@ -15,15 +15,18 @@ export {
 export {
   createIncomeSource,
   entryPreviewQuery,
+  entryQuery,
   homeQuery,
   incomeSourcesQuery,
   moneyKeys,
   pickListQuery,
+  restoreEntry,
   saveEntry,
   suggestSplit,
   undoEntry,
   type Allocation,
   type Entry,
+  type EntryDetails,
   type EntryKind,
   type EntryPreview,
   type IncomeSource,
@@ -32,3 +35,4 @@ export {
   type PreviewTarget,
   type Suggestion,
 } from './entries'
+export { targetQuery, type HistoryEntry, type Slice, type TargetDetails, type TargetProgress, type TargetView } from './targets'

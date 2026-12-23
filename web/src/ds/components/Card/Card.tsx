@@ -3,8 +3,8 @@ import { cx } from '../../utils/cx'
 
 export type CardProps = HTMLAttributes<HTMLDivElement> & {
   children: ReactNode
-  /** Sunken = the page color inside another card or sheet ("Where it lands"). */
-  tone?: 'raised' | 'sunken'
+  /** sunken = the page color inside another card or sheet ("Where it lands"); funded = good news about a funded target. */
+  tone?: 'raised' | 'sunken' | 'funded'
 }
 
 /**
@@ -17,7 +17,7 @@ export function Card({ children, tone = 'raised', className, ...rest }: CardProp
     <div
       className={cx(
         'flex flex-col gap-4 p-4',
-        tone === 'raised' ? 'rounded-lg bg-card' : 'rounded-md bg-background',
+        tone === 'sunken' ? 'rounded-md bg-background' : tone === 'funded' ? 'rounded-lg bg-funded-tint' : 'rounded-lg bg-card',
         className,
       )}
       {...rest}

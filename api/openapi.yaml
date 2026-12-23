@@ -174,8 +174,13 @@ paths:
         "422": { $ref: "#/components/responses/Error" }
   /api/targets/{id}:
     get:
-      summary: Target details with its whole plan and per-target pace
-      parameters: [{ $ref: "#/components/parameters/ID" }]
+      summary: Target details with its whole plan, progress, pace and history
+      parameters:
+        - { $ref: "#/components/parameters/ID" }
+        - name: view
+          in: query
+          description: bill = progress and history cover the whole split bill, not just this slice
+          schema: { type: string, enum: [target, bill] }
       responses:
         "200":
           description: Target
@@ -281,6 +286,25 @@ paths:
       responses:
         "201": { $ref: "#/components/responses/Entry" }
         "422": { $ref: "#/components/responses/Error" }
+  /api/entries/{id}:
+    get:
+      summary: One entry, and what removing it would change
+      parameters: [{ $ref: "#/components/parameters/ID" }]
+      responses:
+        "200":
+          description: Entry
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EntryDetails" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/entries/{id}/restore:
+    post:
+      summary: Put a removed entry back (Undo after "Remove this entry")
+      parameters: [{ $ref: "#/components/parameters/ID" }]
+      responses:
+        "204": { description: Restored }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
   /api/entries/{id}/undo:
     post:
       summary: Undo an add or deduct (kept in history as voided)
@@ -465,9 +489,71 @@ components:
         behind_cents: { type: integer }
         weeks_early: { type: integer }
         pace: { $ref: "#/components/schemas/Pace" }
+    Repeats:
+      type: object
+      required: [unit, every]
+      properties:
+        unit: { type: string, enum: [week, month, year] }
+        every: { type: integer, minimum: 1, maximum: 52 }
+    Progress:
+      type: object
+      description: a target's, slice's or whole bill's numbers on its details page
+      required: [goal_cents, credited_cents, remaining_cents, carried_in_cents, due_on, days_left, status, ideal_today_cents, standing, pace, dollars]
+      properties:
+        goal_cents: { type: integer }
+        credited_cents: { type: integer }
+        remaining_cents: { type: integer }
+        carried_in_cents: { type: integer, description: rolled in from other slices; not in this slice's history }
+        due_on: { $ref: "#/components/schemas/Date" }
+        days_left: { type: integer, description: negative once late }
+        status: { type: string, enum: [funded, open, rolled_over, late] }
+        ideal_today_cents: { type: integer, description: today's mark }
+        standing: { type: string, enum: [on_pace, ahead, behind], description: against today's mark; within $5 is on_pace }
+        pace: { $ref: "#/components/schemas/Pace" }
+        dollars:
+          type: object
+          required: [to_todays_mark]
+          properties:
+            to_todays_mark: { type: integer, description: "distance to today's mark, never negative; standing says which side" }
+    HistoryRow:
+      type: object
+      required: [entry_id, kind, starting, "on", amount_cents, change_cents, slice_numbers, funded_it]
+      properties:
+        entry_id: { type: string, format: uuid }
+        kind: { type: string, enum: [add, deduct] }
+        starting: { type: boolean, description: the amount already set aside at setup }
+        source: { type: string }
+        note: { type: string }
+        "on": { $ref: "#/components/schemas/Date" }
+        amount_cents: { type: integer, description: the whole entry }
+        change_cents: { type: integer, description: its part on this target; negative for a deduct }
+        slice_numbers: { type: array, items: { type: integer } }
+        funded_it: { type: boolean, description: this entry got the target to its goal }
+    EntryDetails:
+      type: object
+      required: [id, kind, starting, "on", amount_cents, removable, removal]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [add, deduct] }
+        starting: { type: boolean }
+        source: { type: string }
+        note: { type: string }
+        "on": { $ref: "#/components/schemas/Date" }
+        amount_cents: { type: integer }
+        removable: { type: boolean, description: false when some of its money was already deducted }
+        removal: { $ref: "#/components/schemas/EntryPreview" }
     TargetDetails:
       type: object
+      required: [id, name, account_id, account_name, slice, plan, view, progress, history]
       properties:
+        account_name: { type: string }
+        repeats: { $ref: "#/components/schemas/Repeats" }
+        view: { type: string, enum: [target, bill] }
+        progress: { $ref: "#/components/schemas/Progress" }
+        history: { type: array, description: newest first, items: { $ref: "#/components/schemas/HistoryRow" } }
+        funded_on: { $ref: "#/components/schemas/Date" }
+        days_to_spare: { type: integer, description: from funded_on to the due date }
+        add_target_id: { type: string, format: uuid, description: what Add funds offers for this plan; absent once it's funded }
         id: { type: string, format: uuid }
         name: { type: string }
         account_id: { type: string, format: uuid }

@@ -23,18 +23,18 @@ import * as Stories from './TargetCard.stories'
 
 ## States
 
-Default · due soon · late (amber, “2 late”) · win (funded tint, badge, check pops in) · funded row. Not tappable yet: Target details arrives in Phase 5.
+Default · due soon · late (amber, “2 late”) · win (funded tint, badge, check pops in) · funded row. With `onOpen`: outline, chevron, press and focus ring. Without it, plain information.
 
 ## Accessibility
 
-An article whose heading also reads the days left (“T-Mobile, due in 4 days”). The day column is a visual repeat.
+An article whose heading also reads the days left (“T-Mobile, due in 4 days”). The day column is a visual repeat. With `onOpen` the name is the button, stretched over the whole card, so a screen reader hears one short name instead of every number.
 
 ## Code
 
 ```tsx
 import { BlockBar, TargetCard } from '@/ds'
 
-<TargetCard title="T-Mobile" saved="$150" goal="$264" daysLeft={4} footnote="$18 to the next block · $114 to go" bar={<BlockBar … />} />
+<TargetCard title="T-Mobile" saved="$150" goal="$264" daysLeft={4} footnote="$18 to the next block · $114 to go" bar={<BlockBar … />} onOpen={openDetails} />
 ```
 
 ## Related

@@ -424,8 +424,13 @@ func (s *Store) LoadPlans(ctx context.Context, hh string) ([]money.HomePlan, err
 		if !ok {
 			i = len(plans)
 			index[key] = i
+			var repeats *money.Recurrence
+			if r.RecurrenceUnit != nil {
+				repeats = &money.Recurrence{Unit: *r.RecurrenceUnit, Every: int(r.RecurrenceEvery)}
+			}
 			plans = append(plans, money.HomePlan{
 				BillID:  billID,
+				Repeats: repeats,
 				Plan:    money.PlanInput{Total: money.Cents(r.PlanTotalCents), StartsOn: r.PlanStartsOn},
 				Targets: map[string]money.TargetMeta{},
 			})
@@ -435,7 +440,7 @@ func (s *Store) LoadPlans(ctx context.Context, hh string) ([]money.HomePlan, err
 			ID: r.ID, Number: int(r.SliceNumber), DueOn: r.DueOn, Goal: r.GoalCents,
 			Funded: money.Cents(r.FundedCents),
 		})
-		p.Targets[r.ID] = money.TargetMeta{Name: r.Name, AccountID: r.AccountID, UserPriority: r.UserPriority, Logged: r.Logged}
+		p.Targets[r.ID] = money.TargetMeta{Name: r.Name, AccountID: r.AccountID, AccountName: r.AccountName, UserPriority: r.UserPriority, Logged: r.Logged}
 	}
 	return plans, nil
 }
@@ -566,6 +571,94 @@ func (s *Store) VoidEntry(ctx context.Context, hh, userID, id string) error {
 		}
 		return nil
 	})
+}
+
+// RestoreEntry puts a removed entry back (Undo after "Remove this entry").
+// It is refused when a target is gone or would end up below $0.
+func (s *Store) RestoreEntry(ctx context.Context, hh, id string) error {
+	return s.inTx(ctx, func(q *sqlcdb.Queries) error {
+		e, err := q.GetEntryForUpdate(ctx, sqlcdb.GetEntryForUpdateParams{HouseholdID: hh, ID: id})
+		if err != nil {
+			return notFound(err)
+		}
+		if !e.VoidedAt.Valid {
+			return &ConflictError{Msg: "that entry is already back"}
+		}
+		ids, err := q.EntryTargetIDs(ctx, id)
+		if err != nil {
+			return err
+		}
+		live, err := q.LockTargets(ctx, sqlcdb.LockTargetsParams{HouseholdID: hh, Ids: ids})
+		if err != nil {
+			return err
+		}
+		if len(live) != len(ids) {
+			return &ConflictError{Msg: "can't put it back: one of its targets is gone"}
+		}
+		if err := q.RestoreEntry(ctx, sqlcdb.RestoreEntryParams{HouseholdID: hh, ID: id}); err != nil {
+			return err
+		}
+		rows, err := q.TargetFunding(ctx, sqlcdb.TargetFundingParams{HouseholdID: hh, Ids: ids})
+		if err != nil {
+			return err
+		}
+		for _, r := range rows {
+			if r.FundedCents < 0 {
+				return &ConflictError{Msg: "can't put it back: that money was used since"}
+			}
+		}
+		return nil
+	})
+}
+
+// TargetEntries lists the live entries that touch these targets, oldest
+// first, with only the lines on these targets.
+func (s *Store) TargetEntries(ctx context.Context, hh Household, ids []string) ([]money.EntryRecord, error) {
+	rows, err := s.q().ListTargetEntries(ctx, sqlcdb.ListTargetEntriesParams{HouseholdID: hh.ID, Ids: ids})
+	if err != nil {
+		return nil, err
+	}
+	var out []money.EntryRecord
+	for _, r := range rows {
+		if len(out) == 0 || out[len(out)-1].ID != r.ID {
+			out = append(out, entryRecord(hh, r.ID, r.Kind, r.AmountCents, r.Note, r.SourceName, r.OccurredAt.Time))
+		}
+		e := &out[len(out)-1]
+		e.Lines = append(e.Lines, money.EntryLine{TargetID: r.TargetID, Change: r.ChangeCents})
+	}
+	return out, nil
+}
+
+// EntryByID is one live entry with all of its lines.
+func (s *Store) EntryByID(ctx context.Context, hh Household, id string) (money.EntryRecord, error) {
+	rows, err := s.q().GetEntryLines(ctx, sqlcdb.GetEntryLinesParams{HouseholdID: hh.ID, ID: id})
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) && pg.Code == "22P02" { // not a UUID
+		return money.EntryRecord{}, ErrNotFound
+	}
+	if err != nil {
+		return money.EntryRecord{}, err
+	}
+	if len(rows) == 0 {
+		return money.EntryRecord{}, ErrNotFound
+	}
+	r := rows[0]
+	e := entryRecord(hh, r.ID, r.Kind, r.AmountCents, r.Note, r.SourceName, r.OccurredAt.Time)
+	for _, r := range rows {
+		e.Lines = append(e.Lines, money.EntryLine{TargetID: r.TargetID, Change: r.ChangeCents})
+	}
+	return e, nil
+}
+
+func entryRecord(hh Household, id, kind string, amount money.Cents, note, source *string, at time.Time) money.EntryRecord {
+	e := money.EntryRecord{
+		ID: id, Kind: money.EntryKind(kind), Amount: amount, Note: note, Source: source,
+		On: money.DateFromTime(at.In(hh.Location)),
+	}
+	if e.Kind == money.KindAdd && note != nil && *note == StartingNote {
+		e.Starting, e.Note = true, nil
+	}
+	return e
 }
 
 func checkEntry(e NewEntry) error {

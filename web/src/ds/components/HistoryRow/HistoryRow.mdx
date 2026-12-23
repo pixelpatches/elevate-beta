@@ -1,0 +1,46 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './HistoryRow.stories'
+
+<Meta of={Stories} />
+
+# HistoryRow
+
+**Status: beta** · One entry in a target's history: what it was, when, and how much. Opens the entry.
+
+<Canvas of={Stories.List} />
+
+## Use when
+
+- Target details' History, newest first.
+
+## Don't use when
+
+- Something that doesn't open: ListRow.
+
+## Anatomy
+
+1 Round icon (plus, minus, target) · 2 Title · 3 Date and context · 4 Signed amount · 5 Chevron.
+
+## States
+
+Rest · pressed (squish) · hover · focus.
+
+## Accessibility
+
+A real button, 56px tall. The sign is in the amount's text, so it never depends on the icon alone.
+
+## Code
+
+```tsx
+import { HistoryRow } from '@/ds'
+
+<HistoryRow icon="plus" title="Paycheck" meta="Dec 12 · part of $420" amount="+$60.00" onClick={open} />
+```
+
+## Related
+
+ListRow, ActionRow, BottomSheet
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />

@@ -35,6 +35,8 @@ export type TargetRowProps = {
   status?: ReactNode
   /** A sentence under the row: amber for a cap ("Geico has $120 saved…"), grey info for a heads-up. */
   note?: { tone: 'attention' | 'info'; text: string }
+  /** Preview rows only. sunken = the page color, for rows inside a sheet. */
+  tone?: 'raised' | 'sunken'
   className?: string
 }
 
@@ -55,7 +57,7 @@ export function FundedMark({ label = 'Funded' }: { label?: string }) {
  * bar) or on the preview (name, change, bar). Every number arrives as words
  * or API cents; the row does no money math.
  */
-export function TargetRow({ name, pick, change, bar, amounts, status, note, className }: TargetRowProps) {
+export function TargetRow({ name, pick, change, bar, amounts, status, note, tone = 'raised', className }: TargetRowProps) {
   const field = useRef<HTMLInputElement>(null)
   const selected = pick?.selected ?? false
 
@@ -83,7 +85,7 @@ export function TargetRow({ name, pick, change, bar, amounts, status, note, clas
 
   if (!pick) {
     return (
-      <div className={cx('flex flex-col gap-3 rounded-lg bg-card p-4', className)}>
+      <div className={cx('flex flex-col gap-3 p-4', tone === 'raised' ? 'rounded-lg bg-card' : 'rounded-md bg-background', className)}>
         <div className="flex justify-between gap-2 text-body font-semibold">
           <span className="min-w-0">{name}</span>
           {change ? <span className="shrink-0">{change}</span> : null}

@@ -1,0 +1,46 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './SliceRow.stories'
+
+<Meta of={Stories} />
+
+# SliceRow
+
+**Status: beta** · One weekly slice of a split bill, with its bar and exact amounts. Opens that slice.
+
+<Canvas of={Stories.List} />
+
+## Use when
+
+- The Slices list on a split bill's details page.
+
+## Don't use when
+
+- The setup preview of slices that don't exist yet: SliceTimeline.
+
+## Anatomy
+
+1 Slice and date · 2 Date or status · 3 Bar · 4 Saved / goal · 5 “Details” and chevron.
+
+## States
+
+Up next (brighter outline, lighter fill) · later · funded · rolled over. Never “missed”.
+
+## Accessibility
+
+A real button that reads the slice, its status and amounts. “Up next”, “Funded” and “Rolled over” are always words, not only color.
+
+## Code
+
+```tsx
+import { SliceRow } from '@/ds'
+
+<SliceRow title="Slice 1 · Sun Dec 27" aside="Up next" current savedCents={45000} goalCents={78575} amounts="$450.00 / $785.75" onClick={open} />
+```
+
+## Related
+
+SliceTimeline, ProgressBar, ActionRow
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />

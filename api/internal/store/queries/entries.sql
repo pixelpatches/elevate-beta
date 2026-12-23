@@ -54,3 +54,35 @@ where household_id = $1 and kind = 'add' and voided_at is null
   and note is distinct from 'Starting amount'
 order by occurred_at desc, created_at desc
 limit 1;
+
+-- name: ListTargetEntries :many
+-- Live allocations of every entry that touches these targets, oldest entry
+-- first. One row per allocation.
+select
+  e.id, e.kind, e.amount_cents, e.note, e.occurred_at,
+  s.name as source_name,
+  a.target_id,
+  a.amount_cents as change_cents
+from allocations a
+join entries e on e.id = a.entry_id
+left join income_sources s on s.id = e.income_source_id
+where a.household_id = $1 and a.target_id = any(sqlc.arg('ids')::uuid[]) and e.voided_at is null
+order by e.occurred_at, e.created_at, e.id, a.target_id;
+
+-- name: GetEntryLines :many
+-- One live entry with its allocations, soonest due target first.
+select
+  e.id, e.kind, e.amount_cents, e.note, e.occurred_at,
+  s.name as source_name,
+  a.target_id,
+  a.amount_cents as change_cents
+from entries e
+join allocations a on a.entry_id = e.id
+join targets t on t.id = a.target_id
+left join income_sources s on s.id = e.income_source_id
+where e.household_id = $1 and e.id = $2 and e.voided_at is null
+order by t.due_on, t.name, t.id;
+
+-- name: RestoreEntry :exec
+update entries set voided_at = null, voided_by = null
+where household_id = $1 and id = $2;

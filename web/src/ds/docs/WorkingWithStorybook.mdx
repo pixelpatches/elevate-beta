@@ -232,3 +232,30 @@ import { TappableOrNot } from './TappableOrNot'
 everything in both columns. Only the right side should respond. Then change
 **Chip → Default** in the **Controls** tab: turn `add` on and watch it go
 dashed.
+
+
+## Lesson 7: a story that proves a tap works
+
+Target cards on Home now open their details page. The DS doesn't know about
+pages, so the card only says “I was tapped” through `onOpen`, and a story
+checks that it does:
+
+```tsx
+args: { onOpen: fn() }, // a stand-in that remembers being called
+
+play: async ({ args, canvasElement }) => {
+  const c = within(canvasElement)
+  await userEvent.click(c.getByRole('button', { name: 'T-Mobile, due in 4 days' }))
+  await expect(args.onOpen).toHaveBeenCalledOnce()
+}
+```
+
+- `fn()` is a fake function. It does nothing, but every call shows up in the
+  **Actions** tab.
+- `getByRole('button', { name })` finds the card the way a screen reader
+  does. If the name were missing, the story would fail.
+
+**Your turn (5 minutes):** open **Components → TargetCard → Not Tappable**
+and compare it with **Default**: no outline, no chevron. Then open
+**ShelfList → Default**, watch the **Actions** tab, tap a row (it logs
+`onOpen`), and swipe a row left (it doesn't).

@@ -11,11 +11,13 @@ export type ComingUpProps = {
   firstWinId: string | null
   /** Funded targets this phone hasn't celebrated yet. */
   newWins: ReadonlySet<string>
+  /** Opens a target's details. */
+  onOpen: (targetId: string) => void
   children?: React.ReactNode
 }
 
 /** Home's "Coming up": this week's targets, late ones and flagged ones. */
-export function ComingUp({ cards, fresh, firstWinId, newWins, children }: ComingUpProps) {
+export function ComingUp({ cards, fresh, firstWinId, newWins, onOpen, children }: ComingUpProps) {
   return (
     <section aria-labelledby="coming-up" className="flex flex-col gap-4">
       <h2 id="coming-up" className="m-0 font-display text-title-sm font-semibold">
@@ -42,6 +44,7 @@ export function ComingUp({ cards, fresh, firstWinId, newWins, children }: Coming
               <TargetCard
                 key={id}
                 tone="win"
+                onOpen={() => onOpen(id)}
                 badge={id === firstWinId ? 'Your first funded target' : undefined}
                 title={cardTitle(c)}
                 saved={goal}
@@ -51,10 +54,10 @@ export function ComingUp({ cards, fresh, firstWinId, newWins, children }: Coming
               />
             )
           }
-          return <FundedRow key={id} title={cardTitle(c)} detail={`${goal} funded`} />
+          return <FundedRow key={id} title={cardTitle(c)} detail={`${goal} funded`} onOpen={() => onOpen(id)} />
         }
         return (
-          <TargetCard key={id} title={cardTitle(c)} saved={saved} goal={goal} daysLeft={c.days_left ?? 0} bar={bar(false)} footnote={cardFootnote(c)}>
+          <TargetCard key={id} title={cardTitle(c)} saved={saved} goal={goal} daysLeft={c.days_left ?? 0} bar={bar(false)} onOpen={() => onOpen(id)} footnote={cardFootnote(c)}>
             {fresh && (c.credited_cents ?? 0) > 0 ? <span className="text-caption font-semibold text-soft-foreground">Started with {saved} you already had</span> : null}
             {c.bill ? (
               <div className="flex flex-col gap-2 border-t border-border pt-3">

@@ -8,6 +8,11 @@ export function namesList(names: string[]): string {
   return `${names[0]}, ${names[1]} and ${names.length - 2} more`
 }
 
+/** Like namesList, but three names are all spelled out: "Mortgage, Geico and Xfinity" (board P5RemoveDone). */
+export function fullNamesList(names: string[]): string {
+  return names.length === 3 ? `${names[0]}, ${names[1]} and ${names[2]}` : namesList(names)
+}
+
 type Named = { name: string; slice_number: number; slice_count: number }
 
 /** "Mortgage · slice 1 of 4" for a split bill's slice, else just the name. */

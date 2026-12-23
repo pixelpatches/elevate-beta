@@ -152,6 +152,66 @@ func (q *Queries) GetEntryForUpdate(ctx context.Context, arg GetEntryForUpdatePa
 	return i, err
 }
 
+const getEntryLines = `-- name: GetEntryLines :many
+select
+  e.id, e.kind, e.amount_cents, e.note, e.occurred_at,
+  s.name as source_name,
+  a.target_id,
+  a.amount_cents as change_cents
+from entries e
+join allocations a on a.entry_id = e.id
+join targets t on t.id = a.target_id
+left join income_sources s on s.id = e.income_source_id
+where e.household_id = $1 and e.id = $2 and e.voided_at is null
+order by t.due_on, t.name, t.id
+`
+
+type GetEntryLinesParams struct {
+	HouseholdID string
+	ID          string
+}
+
+type GetEntryLinesRow struct {
+	ID          string
+	Kind        string
+	AmountCents money.Cents
+	Note        *string
+	OccurredAt  pgtype.Timestamptz
+	SourceName  *string
+	TargetID    string
+	ChangeCents money.Cents
+}
+
+// One live entry with its allocations, soonest due target first.
+func (q *Queries) GetEntryLines(ctx context.Context, arg GetEntryLinesParams) ([]GetEntryLinesRow, error) {
+	rows, err := q.db.Query(ctx, getEntryLines, arg.HouseholdID, arg.ID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []GetEntryLinesRow{}
+	for rows.Next() {
+		var i GetEntryLinesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Kind,
+			&i.AmountCents,
+			&i.Note,
+			&i.OccurredAt,
+			&i.SourceName,
+			&i.TargetID,
+			&i.ChangeCents,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const incomeSourceExists = `-- name: IncomeSourceExists :one
 select exists (
   select 1 from income_sources where household_id = $1 and id = $2 and archived_at is null
@@ -218,6 +278,66 @@ func (q *Queries) ListIncomeSources(ctx context.Context, householdID string) ([]
 	return items, nil
 }
 
+const listTargetEntries = `-- name: ListTargetEntries :many
+select
+  e.id, e.kind, e.amount_cents, e.note, e.occurred_at,
+  s.name as source_name,
+  a.target_id,
+  a.amount_cents as change_cents
+from allocations a
+join entries e on e.id = a.entry_id
+left join income_sources s on s.id = e.income_source_id
+where a.household_id = $1 and a.target_id = any($2::uuid[]) and e.voided_at is null
+order by e.occurred_at, e.created_at, e.id, a.target_id
+`
+
+type ListTargetEntriesParams struct {
+	HouseholdID string
+	Ids         []string
+}
+
+type ListTargetEntriesRow struct {
+	ID          string
+	Kind        string
+	AmountCents money.Cents
+	Note        *string
+	OccurredAt  pgtype.Timestamptz
+	SourceName  *string
+	TargetID    string
+	ChangeCents money.Cents
+}
+
+// Live allocations of every entry that touches these targets, oldest entry
+// first. One row per allocation.
+func (q *Queries) ListTargetEntries(ctx context.Context, arg ListTargetEntriesParams) ([]ListTargetEntriesRow, error) {
+	rows, err := q.db.Query(ctx, listTargetEntries, arg.HouseholdID, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTargetEntriesRow{}
+	for rows.Next() {
+		var i ListTargetEntriesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Kind,
+			&i.AmountCents,
+			&i.Note,
+			&i.OccurredAt,
+			&i.SourceName,
+			&i.TargetID,
+			&i.ChangeCents,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockTargets = `-- name: LockTargets :many
 select id from targets
 where household_id = $1 and id = any($2::uuid[]) and archived_at is null
@@ -250,6 +370,21 @@ func (q *Queries) LockTargets(ctx context.Context, arg LockTargetsParams) ([]str
 		return nil, err
 	}
 	return items, nil
+}
+
+const restoreEntry = `-- name: RestoreEntry :exec
+update entries set voided_at = null, voided_by = null
+where household_id = $1 and id = $2
+`
+
+type RestoreEntryParams struct {
+	HouseholdID string
+	ID          string
+}
+
+func (q *Queries) RestoreEntry(ctx context.Context, arg RestoreEntryParams) error {
+	_, err := q.db.Exec(ctx, restoreEntry, arg.HouseholdID, arg.ID)
+	return err
 }
 
 const targetFunding = `-- name: TargetFunding :many

@@ -24,5 +24,10 @@ export function useCelebrated() {
     // Keep the list small: the newest 100 is plenty.
     writePref(KEY, JSON.stringify([...all].slice(-100)))
   }, [])
-  return { seen, remember }
+  const forget = useCallback((ids: string[]) => {
+    const before = read()
+    const kept = before.filter((id) => !ids.includes(id))
+    if (kept.length < before.length) writePref(KEY, JSON.stringify(kept))
+  }, [])
+  return { seen, remember, forget }
 }

@@ -41,6 +41,11 @@ export function monthDay(date: string): string {
   return monthDayFmt.format(new Date(`${date}T00:00:00Z`))
 }
 
+/** "Thu Dec 31" for "2026-12-31". */
+export function weekdayMonthDay(date: string): string {
+  return `${weekdayOf(date)} ${monthDay(date)}`
+}
+
 /** The calendar day n days after date: addDays("2026-12-26", 21) = "2027-01-16". */
 export function addDays(date: string, n: number): string {
   const d = new Date(`${date}T00:00:00Z`)

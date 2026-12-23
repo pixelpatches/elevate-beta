@@ -84,6 +84,7 @@ const paths = {
   ),
   sparkle: <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6" />,
   pencil: <path d="M4 20h4L19 9l-4-4L4 16v4z" />,
+  trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
   wand: (
     <>
       <path d="M4 20L15 9" />

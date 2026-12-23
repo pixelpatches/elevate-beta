@@ -1,10 +1,11 @@
-import { onlineManager, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState } from 'react'
 import { ActionRow, BottomBar, Celebration, haptic, EmptyState, Gauge, InlineMessage, NoteCard, PaceCard, RunwayCard, ShelfList, Toast, useDelayedFlag } from '@/ds'
 import { homeQuery, householdQuery, markFirstWinSeen, type HomeCard } from '@/lib/api'
 import { addDays } from '@/lib/dates'
 import { formatDollars } from '@/lib/money'
+import { useOnline } from '@/lib/online'
 import { readPref, writePref } from '@/lib/storage'
 import { ComingUp } from '../components/ComingUp'
 import { HomeFailed } from '../components/HomeFailed'
@@ -15,12 +16,6 @@ import { useCelebrated } from '../hooks/useCelebrated'
 
 const TIP_KEY = 'home.tip.dismissed'
 const timeFmt = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' })
-
-const useOnline = () =>
-  useSyncExternalStore(
-    (cb) => onlineManager.subscribe(cb),
-    () => onlineManager.isOnline(),
-  )
 
 const dueIn = (c: HomeCard) => `${c.days_left ?? 0} ${c.days_left === 1 ? 'day' : 'days'}`
 
@@ -54,7 +49,7 @@ export function HomeScreen() {
   const household = useQuery(householdQuery)
   const online = useOnline()
   const showBones = useDelayedFlag(home.isPending)
-  const { seen, remember } = useCelebrated()
+  const { seen, remember, forget } = useCelebrated()
   const [menuOpen, setMenuOpen] = useState(false)
   const [tipDismissed, setTipDismissed] = useState(() => readPref(TIP_KEY) === '1')
   const [offlineToast, setOfflineToast] = useState<string | null>(null)
@@ -81,10 +76,19 @@ export function HomeScreen() {
     }
   }, [waiting, winsKey, remember])
 
+  // Unfunded again (a mistaken entry was removed): its win goes too (D79), so
+  // funding it for real gets its moment.
+  const openKey = [...comingUp, ...(data?.shelf ?? [])].filter((c) => c.status !== 'funded').map((c) => c.target_id).join(',')
+  useEffect(() => {
+    if (openKey) forget(openKey.split(','))
+  }, [openKey, forget])
+
   const seenFirstWin = useMutation({
     mutationFn: markFirstWinSeen,
     onSettled: () => qc.invalidateQueries({ queryKey: householdQuery.queryKey }),
   })
+
+  const open = (id: string) => void navigate({ to: '/targets/$id', params: { id } })
 
   const go = (to: '/add-funds' | '/deduct', what: string) => {
     if (!online) {
@@ -168,7 +172,7 @@ export function HomeScreen() {
         ) : null}
 
         {mode === 'week' || flaggedOnly.length > 0 ? (
-          <ComingUp cards={mode === 'week' ? comingUp : flaggedOnly} fresh={fresh} firstWinId={firstWinId} newWins={newWins}>
+          <ComingUp cards={mode === 'week' ? comingUp : flaggedOnly} fresh={fresh} firstWinId={firstWinId} newWins={newWins} onOpen={open}>
             {data.all_funded && (data.next_week ?? []).length > 0 ? (
               <ActionRow title="Want a head start?" meta={headStartLine(data.next_week ?? [])} onClick={() => go('/add-funds', 'Adding funds')} />
             ) : null}
@@ -178,6 +182,7 @@ export function HomeScreen() {
         {later.length > 0 || fundedLater.length > 0 ? (
           <ShelfList
             title={mode === 'quiet' ? 'Later' : 'On the shelf'}
+            onOpen={open}
             items={later.map(shelfItem)}
             funded={{ label: fundedLaterLabel(fundedLater.length), items: fundedLater.map(fundedItem) }}
           />

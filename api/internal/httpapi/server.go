@@ -78,7 +78,9 @@ func NewServer(cfg Config) http.Handler {
 	mux.Handle("POST /api/entries/preview", s.household(s.previewEntry))
 	mux.Handle("POST /api/entries/add", s.household(s.addFunds))
 	mux.Handle("POST /api/entries/deduct", s.household(s.deduct))
+	mux.Handle("GET /api/entries/{id}", s.household(s.getEntry))
 	mux.Handle("POST /api/entries/{id}/undo", s.household(s.undo))
+	mux.Handle("POST /api/entries/{id}/restore", s.household(s.restore))
 	return mux
 }
 
@@ -221,14 +223,29 @@ type HomeResponse struct {
 }
 
 // TargetDetails is one target with its whole plan (all slices of its bill).
+// Progress, History and FundedOn cover the slice, or the whole bill with
+// ?view=bill.
 type TargetDetails struct {
-	ID           string          `json:"id"`
-	Name         string          `json:"name"`
-	AccountID    string          `json:"account_id"`
-	BillID       string          `json:"bill_id,omitempty"`
-	UserPriority bool            `json:"user_priority"`
-	Slice        money.SliceView `json:"slice"`
-	Plan         money.PlanView  `json:"plan"`
+	ID           string            `json:"id"`
+	Name         string            `json:"name"`
+	AccountID    string            `json:"account_id"`
+	AccountName  string            `json:"account_name"`
+	BillID       string            `json:"bill_id,omitempty"`
+	Repeats      *money.Recurrence `json:"repeats,omitempty"`
+	UserPriority bool              `json:"user_priority"`
+	Slice        money.SliceView   `json:"slice"`
+	Plan         money.PlanView    `json:"plan"`
+
+	View     string             `json:"view"` // "target" or "bill"
+	Progress money.Progress     `json:"progress"`
+	History  []money.HistoryRow `json:"history"` // newest first
+	// FundedOn is the day it reached its goal; DaysToSpare counts from then
+	// to the due date (negative when it was late).
+	FundedOn    *money.Date `json:"funded_on,omitempty"`
+	DaysToSpare *int        `json:"days_to_spare,omitempty"`
+	// AddTargetID is the target Add funds offers for this plan: its first
+	// slice that still needs money. Empty once the plan is funded.
+	AddTargetID string `json:"add_target_id,omitempty"`
 }
 
 func (s *server) getTarget(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
@@ -244,16 +261,41 @@ func (s *server) getTarget(w http.ResponseWriter, r *http.Request, _ string, hh 
 		if !ok {
 			continue
 		}
+		ids := make([]string, 0, len(p.Targets))
+		for t := range p.Targets {
+			ids = append(ids, t)
+		}
+		entries, err := s.db.TargetEntries(r.Context(), hh, ids)
+		if err != nil {
+			s.fail(w, err)
+			return
+		}
 		v := money.Resolve(p.Plan, today)
-		for _, sv := range v.Slices {
+		d := TargetDetails{
+			ID: id, Name: meta.Name, AccountID: meta.AccountID, AccountName: meta.AccountName,
+			BillID: p.BillID, Repeats: p.Repeats, UserPriority: meta.UserPriority, Plan: v, View: "target",
+		}
+		for i, sv := range v.Slices {
 			if sv.ID == id {
-				writeJSON(w, http.StatusOK, TargetDetails{
-					ID: id, Name: meta.Name, AccountID: meta.AccountID, BillID: p.BillID,
-					UserPriority: meta.UserPriority, Slice: sv, Plan: v,
-				})
-				return
+				d.Slice = sv
+				d.Progress = money.SliceProgress(v, i, today)
 			}
 		}
+		scope := id
+		if len(v.Slices) > 1 && r.URL.Query().Get("view") == "bill" {
+			d.View, scope = "bill", ""
+			d.Progress = money.PlanProgress(v, today)
+		}
+		d.History, d.FundedOn = money.History(p, scope, entries, today)
+		if d.FundedOn != nil {
+			spare := d.FundedOn.DaysUntil(d.Progress.DueOn)
+			d.DaysToSpare = &spare
+		}
+		if rows := money.PickList([]money.HomePlan{p}, money.KindAdd, today, hh.WeekStartsOn); len(rows) > 0 {
+			d.AddTargetID = rows[0].TargetID
+		}
+		writeJSON(w, http.StatusOK, d)
+		return
 	}
 	s.fail(w, store.ErrNotFound)
 }
@@ -534,6 +576,46 @@ func (s *server) deduct(w http.ResponseWriter, r *http.Request, userID string, h
 
 func (s *server) undo(w http.ResponseWriter, r *http.Request, userID string, hh store.Household) {
 	if err := s.db.VoidEntry(r.Context(), hh.ID, userID, r.PathValue("id")); err != nil {
+		s.fail(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// EntryDetails is one entry and what removing it would change.
+type EntryDetails struct {
+	ID       string          `json:"id"`
+	Kind     money.EntryKind `json:"kind"`
+	Starting bool            `json:"starting"`
+	Source   *string         `json:"source,omitempty"`
+	Note     *string         `json:"note,omitempty"`
+	On       money.Date      `json:"on"`
+	Amount   money.Cents     `json:"amount_cents"`
+	// Removable is false when some of its money was already deducted.
+	Removable bool               `json:"removable"`
+	Removal   money.EntryPreview `json:"removal"`
+}
+
+func (s *server) getEntry(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
+	e, err := s.db.EntryByID(r.Context(), hh, r.PathValue("id"))
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	plans, err := s.db.LoadPlans(r.Context(), hh.ID)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	removal, ok := money.Removal(plans, e, hh.Today(s.cfg.Now()), hh.WeekStartsOn)
+	writeJSON(w, http.StatusOK, EntryDetails{
+		ID: e.ID, Kind: e.Kind, Starting: e.Starting, Source: e.Source, Note: e.Note,
+		On: e.On, Amount: e.Amount, Removable: ok, Removal: removal,
+	})
+}
+
+func (s *server) restore(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
+	if err := s.db.RestoreEntry(r.Context(), hh.ID, r.PathValue("id")); err != nil {
 		s.fail(w, err)
 		return
 	}

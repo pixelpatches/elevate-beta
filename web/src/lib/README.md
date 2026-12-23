@@ -14,3 +14,6 @@ Imports nothing from `features/`, `ds/` or `app/`.
 
 `words/`: `namesList`, `targetName`, `shortName`, wording shared by Add
 funds and Deduct. `dates/`: `dueLabel`, `byLabel`, `weekdayOf`.
+
+`nav/`: `useGoBack`, back to the screen this one was opened from, or Home.
+`online/`: `useOnline`.

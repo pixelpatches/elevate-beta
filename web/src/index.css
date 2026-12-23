@@ -250,6 +250,14 @@
 }
 
 /*
+ * The stretch between saved and today's mark: orchid diagonal stripes on the
+ * track color, like the gauge's gap. Only MarkBar uses it.
+ */
+@utility bg-stripes-needed {
+  background: repeating-linear-gradient(-45deg, var(--needed) 0 3px, var(--secondary) 3px 6px);
+}
+
+/*
  * The small bar's 6px stroke (picker rows, setup's slice timeline), as the
  * signed-off boards draw it. A stroke thickness like a hairline, so it sits
  * off the 8pt grid on purpose; only ProgressBar uses it.

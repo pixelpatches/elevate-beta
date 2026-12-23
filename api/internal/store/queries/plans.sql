@@ -26,6 +26,8 @@ select
   coalesce(b.amount_cents, t.goal_cents)::bigint as plan_total_cents,
   coalesce(b.starts_on, (t.created_at at time zone h.time_zone)::date)::date as plan_starts_on,
   b.recurrence_unit,
+  coalesce(b.recurrence_every, 1)::int as recurrence_every,
+  ac.name as account_name,
   coalesce(tb.funded_cents, 0)::bigint as funded_cents,
   -- Money logged after Setup (not a starting amount): only then is a
   -- funded target a win worth celebrating.
@@ -37,6 +39,7 @@ select
   ) as logged
 from targets t
 join households h on h.id = t.household_id
+join accounts ac on ac.id = t.account_id
 left join bills b on b.id = t.bill_id
 left join target_balances tb on tb.target_id = t.id
 where t.household_id = $1 and t.archived_at is null
