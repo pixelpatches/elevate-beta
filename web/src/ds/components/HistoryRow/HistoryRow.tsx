@@ -32,10 +32,10 @@ export function HistoryRow({ icon, title, meta, amount, className, type = 'butto
         <Icon name={icon} size={16} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate text-body font-semibold text-foreground">{title}</span>
+        <span className="truncate text-body font-medium text-foreground">{title}</span>
         <span className="text-meta text-muted-foreground">{meta}</span>
       </span>
-      <span className={cx('text-body font-semibold whitespace-nowrap', icon === 'minus' ? 'text-soft-foreground' : 'text-foreground')}>{amount}</span>
+      <span className={cx('text-body font-semibold whitespace-nowrap tabular-nums', icon === 'minus' ? 'text-soft-foreground' : 'text-foreground')}>{amount}</span>
       <span aria-hidden="true" className="shrink-0 text-foreground">
         <Icon name="chevron" size={18} />
       </span>

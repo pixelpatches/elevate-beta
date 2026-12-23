@@ -40,10 +40,10 @@ export type TargetRowProps = {
   className?: string
 }
 
-/** The small indigo "Funded" mark for a row's status slot. */
-export function FundedMark({ label = 'Funded' }: { label?: string }) {
+/** The indigo "Funded" mark: sm for a row's status slot, md under the big bar on Target details. */
+export function FundedMark({ label = 'Funded', size = 'sm' }: { label?: string; size?: 'sm' | 'md' }) {
   return (
-    <span className="flex items-center gap-2 text-meta font-semibold text-funded-soft">
+    <span className={cx('flex items-center gap-2 font-semibold text-funded-soft', size === 'md' ? 'text-body' : 'text-meta')}>
       <span className="flex size-5 items-center justify-center rounded-full bg-funded text-funded-foreground">
         <Icon name="check" size={16} strokeWidth={3} />
       </span>

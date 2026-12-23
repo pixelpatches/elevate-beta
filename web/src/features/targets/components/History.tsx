@@ -11,7 +11,7 @@ export function History({ details, onOpen }: { details: TargetDetails; onOpen: (
   const { history, progress, view } = details
   const shown = all ? history : history.slice(0, FIRST)
   return (
-    <section aria-labelledby="history" className="mt-6">
+    <section aria-labelledby="history" className="mt-8">
       <div className="flex items-baseline justify-between gap-2">
         <h2 id="history" className="m-0 font-display text-title-sm font-semibold">
           {copy.history.title}

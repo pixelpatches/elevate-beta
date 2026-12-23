@@ -36,10 +36,10 @@ export function PaceCard({
 function PaceStat({ label, value, tone }: { label: string; value: string; tone: string }) {
   return (
     <p className="m-0 flex min-w-0 flex-1 flex-col gap-0.5">
-      <span className="text-caption text-muted-foreground">{label}</span>
-      <span className={cx('font-display text-title font-semibold', tone)}>
+      <span className="text-meta text-muted-foreground">{label}</span>
+      <span className={cx('font-display text-title-sm font-semibold', tone)}>
         {value}
-        <span className="text-small text-muted-foreground">/day</span>
+        <span className="font-sans text-meta font-normal text-muted-foreground">/day</span>
       </span>
     </p>
   )

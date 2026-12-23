@@ -44,13 +44,13 @@ export const copy = {
   },
 }
 
-/** "Repeats monthly · split into 4 weekly slices", "Slice 2 of 4 · repeats monthly", "Just once". */
+/** After the account name: "repeats monthly · 4 weekly slices", "Slice 2 of 4 · repeats monthly", "just once". */
 export function scheduleLine(t: TargetDetails): string {
-  const repeats = repeatsWords(t.repeats)
+  const repeats = repeatsWords(t.repeats).toLowerCase()
   const slices = t.plan.slices?.length ?? 1
   if (slices <= 1) return repeats
-  if (t.view === 'bill') return `${repeats} · split into ${slices} weekly slices`
-  return `Slice ${t.slice.slice_number} of ${slices} · ${repeats.toLowerCase()}`
+  if (t.view === 'bill') return `${repeats} · ${slices} weekly slices`
+  return `Slice ${t.slice.slice_number} of ${slices} · ${repeats}`
 }
 
 function repeatsWords(r: TargetDetails['repeats']): string {
@@ -59,11 +59,11 @@ function repeatsWords(r: TargetDetails['repeats']): string {
   return `Repeats every ${r.every} ${r.unit}s`
 }
 
-/** "Due Thu Dec 31 · 9 days" */
-export function dueLine(p: Pick<TargetProgress, 'due_on' | 'days_left' | 'status'>): string {
+/** "Due Thu Dec 31" and "9 days", in two parts so the days can stand out. */
+export function dueWords(p: Pick<TargetProgress, 'due_on' | 'days_left' | 'status'>): { due: string; days: string } {
   const d = p.days_left
-  const when = d < 0 ? (p.status === 'late' ? `${count(-d, 'day')} late` : '') : d === 0 ? 'today' : count(d, 'day')
-  return [`Due ${weekdayMonthDay(p.due_on)}`, when].filter(Boolean).join(' · ')
+  const days = d < 0 ? (p.status === 'late' ? `${count(-d, 'day')} late` : '') : d === 0 ? 'today' : count(d, 'day')
+  return { due: `Due ${weekdayMonthDay(p.due_on)}`, days }
 }
 
 /** The words next to the bar, in two parts so the amount can stand out. */

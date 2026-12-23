@@ -26,7 +26,7 @@ import { DetailsSkeleton } from '../components/DetailsSkeleton'
 import { EntrySheet } from '../components/EntrySheet'
 import { History } from '../components/History'
 import { Slices } from '../components/Slices'
-import { copy, doneLine, dueLine, exact, markWords, scheduleLine } from '../copy'
+import { copy, doneLine, dueWords, exact, markWords, scheduleLine } from '../copy'
 import { useTarget } from '../hooks/useTarget'
 
 /**
@@ -141,23 +141,29 @@ function Overview({ t, onOpenBill }: { t: TargetDetails; onOpenBill: () => void 
   const p = t.progress
   const funded = p.status === 'funded'
   const mark = markWords(p)
+  const when = dueWords(p)
   const saved = `${exact(p.credited_cents)} of ${exact(p.goal_cents)}`
   const isSlice = t.view === 'target' && (t.plan.slices?.length ?? 0) > 1
   return (
     <>
-      <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-meta">
-        <span className="flex items-center gap-2 text-soft-foreground">
-          <Icon name="wallet" size={16} strokeWidth={2} />
-          {t.account_name}
-        </span>
-        <span className={p.status === 'late' ? 'text-attention' : 'text-muted-foreground'}>{dueLine(p)}</span>
+      <h1 className="m-0 font-display text-page font-semibold tracking-tight">{t.name}</h1>
+      <p className="m-0 mt-2 text-body text-soft-foreground">
+        {when.due}
+        {when.days ? (
+          <>
+            {' · '}
+            <span className={cx(p.status === 'late' ? 'font-semibold text-attention' : !funded && 'font-semibold text-foreground')}>{when.days}</span>
+          </>
+        ) : null}
       </p>
-      <h1 className="m-0 mt-3 font-display text-step font-bold tracking-tight">{t.name}</h1>
-      <p className="m-0 mt-2 text-small text-muted-foreground">{scheduleLine(t)}</p>
+      <p className="m-0 mt-1 flex items-center gap-2 text-meta text-muted-foreground">
+        <Icon name="wallet" size={16} strokeWidth={2} />
+        {t.account_name} · {scheduleLine(t)}
+      </p>
 
-      <p className="m-0 mt-5 flex flex-wrap items-baseline gap-x-2">
+      <p className="m-0 mt-8 flex flex-wrap items-baseline gap-x-2">
         <span className={cx('font-display text-display font-bold tracking-tight', funded && 'text-funded-soft')}>{exact(p.credited_cents)}</span>
-        <span className="text-body text-muted-foreground">of {exact(p.goal_cents)}</span>
+        <span className="font-display text-title-sm font-medium text-soft-foreground">of {exact(p.goal_cents)}</span>
       </p>
       <MarkBar
         className="mt-3"
@@ -168,15 +174,15 @@ function Overview({ t, onOpenBill }: { t: TargetDetails; onOpenBill: () => void 
         label={t.name}
         valueText={funded ? `${saved} saved, funded` : `${saved} saved${mark ? `, ${mark.strong}${mark.rest}` : ''}`}
       />
-      <div className="mt-2 flex flex-wrap justify-between gap-x-2 text-small">
+      <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-2 text-meta">
         {funded ? (
-          <FundedMark label={t.funded_on ? `Funded ${monthDay(t.funded_on)}` : undefined} />
+          <FundedMark size="md" label={t.funded_on ? `Funded ${monthDay(t.funded_on)}` : undefined} />
         ) : (
-          <span className="text-soft-foreground">{exact(p.remaining_cents)} to go</span>
+          <span className="text-body font-semibold text-foreground">{exact(p.remaining_cents)} to go</span>
         )}
         {mark ? (
           <span className="text-muted-foreground">
-            <span className="text-foreground">{mark.strong}</span>
+            {mark.strong}
             {mark.rest}
           </span>
         ) : null}
@@ -184,15 +190,15 @@ function Overview({ t, onOpenBill }: { t: TargetDetails; onOpenBill: () => void 
 
       {funded ? (
         t.days_to_spare !== undefined ? (
-          <Card tone="funded" className="mt-5 text-body font-semibold">
+          <Card tone="funded" className="mt-6 text-body font-semibold">
             {doneLine(t.days_to_spare)}
           </Card>
         ) : null
       ) : p.status === 'rolled_over' ? (
-        <Card className="mt-5 text-small text-soft-foreground">{copy.rolledOver}</Card>
+        <Card className="mt-6 text-body text-soft-foreground">{copy.rolledOver}</Card>
       ) : (
         <PaceCard
-          className="mt-5"
+          className="mt-6"
           actual={formatDollars(p.pace.dollars?.actual_per_day ?? 0)}
           needed={formatDollars(p.pace.dollars?.needed_per_day ?? 0)}
           actualLabel={t.view === 'bill' ? copy.pace.bill : copy.pace.target}

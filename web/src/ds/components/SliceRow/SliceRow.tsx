@@ -33,7 +33,7 @@ export function SliceRow({ title, aside, current = false, savedCents, goalCents,
       {...rest}
     >
       <span className="flex w-full items-center justify-between gap-2">
-        <span className="text-small font-semibold text-foreground">{title}</span>
+        <span className="text-body font-semibold text-foreground">{title}</span>
         <span className={cx('text-meta whitespace-nowrap', current ? 'font-semibold text-foreground' : 'text-muted-foreground')}>{aside}</span>
       </span>
       {/* The amounts below say the same in words, so the button's name isn't read twice. */}
