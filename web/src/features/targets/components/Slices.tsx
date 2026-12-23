@@ -6,7 +6,7 @@ import { copy, exact, sliceDate } from '../copy'
 export function Slices({ details, onOpen }: { details: TargetDetails; onOpen: (sliceId: string) => void }) {
   const { slices = [], current_index } = details.plan
   return (
-    <section aria-labelledby="slices" className="mt-6">
+    <section aria-labelledby="slices" className="mt-8">
       <div className="flex items-baseline justify-between gap-2">
         <h2 id="slices" className="m-0 font-display text-title-sm font-semibold">
           {copy.slices.title}

@@ -1,6 +1,6 @@
 # Elevate: current tech stack
 
-_Last updated: 2026-12-20. Update this file whenever [CHANGELOG.md](CHANGELOG.md) gets an entry that changes the stack._
+_Last updated: 2026-12-23. Update this file whenever [CHANGELOG.md](CHANGELOG.md) gets an entry that changes the stack._
 
 | Layer | Choice | Status | ADR |
 |---|---|---|---|
@@ -17,6 +17,7 @@ _Last updated: 2026-12-20. Update this file whenever [CHANGELOG.md](CHANGELOG.md
 | Design system | `web/src/ds/`, Storybook 11 as the DS site (Vercel project `elevate-ds`), DTCG `tokens.json`, 8pt grid, WCAG 2.2 AA | Accepted | [0009](0009-frontend-architecture-and-design-system.md) |
 | Lint | oxlint + `eslint-plugin-boundaries` + `eslint-plugin-better-tailwindcss` (JS plugins) | Accepted | [0009](0009-frontend-architecture-and-design-system.md) |
 | Styling | Tailwind CSS, dark mode first | Accepted | [0004](0004-frontend.md) |
+| Fonts | Inter + Space Grotesk, self-hosted via `@fontsource-variable/*` | Accepted | [0009](0009-frontend-architecture-and-design-system.md) |
 | Motion | Motion (formerly Framer Motion) | Accepted | [0004](0004-frontend.md) |
 | App shell | PWA via `vite-plugin-pwa` (Workbox) | Accepted | [0004](0004-frontend.md), [0009](0009-frontend-architecture-and-design-system.md) |
 | Hosting: frontend | Vercel Hobby (static) | Accepted | [0005](0005-hosting-zero-budget.md) |

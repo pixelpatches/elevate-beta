@@ -2,6 +2,10 @@
 
 Newest first. One entry per change: **date, what changed, why, link to ADR.** Small changes (e.g. swapping a library) can be logged here without a full ADR.
 
+## 2026-12-23
+
+- **Fonts bundled with the app.** Dependencies `@fontsource-variable/inter` 5.3 and `@fontsource-variable/space-grotesk` 5.3 (both OFL-1.1, free), imported in `web/src/index.css`. Why: only Storybook loaded the fonts, from Google Fonts, so phones showed their own font. Self-hosting needs no outside request and will work offline. Storybook now uses the same files. Approved by Valmé (2026-12-23). ([0009](0009-frontend-architecture-and-design-system.md))
+
 ## 2026-12-20
 
 - **Supabase Auth settings in Terraform.** `supabase_settings` per environment: public sign-ups off (one shared login, made by hand), reset links last one hour, and links may only return to that environment's app (staging also allows PR previews and `localhost:5173`). Needs the Supabase token's Auth config read/write scope. ([0008](0008-terraform.md))

@@ -259,3 +259,24 @@ play: async ({ args, canvasElement }) => {
 and compare it with **Default**: no outline, no chevron. Then open
 **ShelfList → Default**, watch the **Actions** tab, tap a row (it logs
 `onOpen`), and swipe a row left (it doesn't).
+
+
+## Lesson 8: seeing a type change everywhere at once
+
+**Foundations → Type** draws every text size from the real tokens, in the
+same fonts the app ships. When a shared piece changes size, its story is the
+quickest place to see it:
+
+```tsx
+export const Default: Story = {
+  args: { actual: '$131', needed: '$124' }, // PaceCard, used on Home and Target details
+}
+```
+
+One story stands in for every screen that uses the piece, so you can judge
+the change before opening the app.
+
+**Your turn (5 minutes):** open **Foundations → Type** and read the rules at
+the bottom. Then open **Components → PaceCard**, switch the viewport to
+**Small phone**, and check that the numbers still stand out by color while
+the labels stay readable.

@@ -4,10 +4,10 @@ import { Skeleton, SkeletonGroup } from '@/ds'
 export function DetailsSkeleton() {
   return (
     <SkeletonGroup label="Loading this target" className="flex flex-col gap-4">
-      <Skeleton className="h-4 w-52" />
       <Skeleton className="h-8 w-44" />
-      <Skeleton className="h-4 w-36" />
-      <Skeleton className="h-10 w-60" />
+      <Skeleton className="h-4 w-40" />
+      <Skeleton className="h-4 w-60" />
+      <Skeleton className="mt-3 h-11 w-60" />
       <Skeleton shape="block" className="h-3 w-full" />
       <div className="flex justify-between">
         <Skeleton className="h-4 w-24" />
@@ -21,7 +21,7 @@ export function DetailsSkeleton() {
           </div>
         ))}
       </div>
-      <h2 className="m-0 mt-2 font-display text-title-sm font-semibold">History</h2>
+      <h2 className="m-0 mt-4 font-display text-title-sm font-semibold">History</h2>
       {[0, 1, 2].map((i) => (
         <div key={i} className="flex items-center gap-3">
           <Skeleton shape="circle" className="size-9" />
