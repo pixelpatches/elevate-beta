@@ -8,7 +8,7 @@ export function CardBones() {
         <Skeleton className="h-6 w-6" />
         <Skeleton className="h-2 w-6" />
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-3 rounded-lg border border-border bg-card p-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-3 rounded-lg border border-input bg-card p-4">
         <div className="flex justify-between">
           <Skeleton className="h-4 w-30" />
           <Skeleton className="h-4 w-20" />
@@ -47,7 +47,7 @@ export function HomeSkeleton() {
       <CardBones />
       <h2 className="m-0 font-display text-title-sm font-semibold">On the shelf</h2>
       {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="flex flex-col gap-2">
+        <div key={i} className="flex min-h-12 flex-col justify-center gap-2">
           <div className="flex justify-between">
             <Skeleton className="h-4 w-24" />
             <Skeleton className="h-4 w-18" />

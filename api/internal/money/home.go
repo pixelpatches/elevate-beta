@@ -17,6 +17,7 @@ func WeekBounds(today Date, startsOn time.Weekday) (Date, Date) {
 type TargetMeta struct {
 	Name         string
 	AccountID    string
+	AccountName  string
 	UserPriority bool
 	// Logged: money was logged to it after Setup (not only a starting amount).
 	Logged bool
@@ -25,7 +26,8 @@ type TargetMeta struct {
 // HomePlan is one active plan (a bill occurrence or a standalone goal) with
 // the names of its targets.
 type HomePlan struct {
-	BillID  string // empty for a standalone goal
+	BillID  string      // empty for a standalone goal
+	Repeats *Recurrence // nil for a one-time bill
 	Plan    PlanInput
 	Targets map[string]TargetMeta // by target ID
 }

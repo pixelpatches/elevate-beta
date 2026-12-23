@@ -17,3 +17,8 @@ export const Ahead: Story = {}
 
 /** Behind: same layout, the numbers tell the story. No red, ever. */
 export const Behind: Story = { args: { actual: '$48', needed: '$124' } }
+
+/** Board P5TargetDetails: one target's own paces, with their own labels. */
+export const OneTarget: Story = {
+  args: { actual: '$8', needed: '$9', actualLabel: 'Your pace on this', neededLabel: 'Pace to finish on time' },
+}

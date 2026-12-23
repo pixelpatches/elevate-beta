@@ -137,3 +137,26 @@ export const TapRowToPick: Story = {
     await expect(c.getByLabelText('Amount for Property Tax')).toHaveFocus()
   },
 }
+
+/** Board P5RemoveSheet: inside a sheet, on the page color. */
+export const PreviewInSheet: Story = {
+  args: {
+    name: 'Geico',
+    tone: 'sunken',
+    change: '−$60.00',
+    bar: {
+      totalCents: 19346,
+      segments: [
+        { kind: 'progress', cents: 6000 },
+        { kind: 'removed', cents: 6000 },
+      ],
+      valueText: '$60.00 of $193.46 after removing $60.00',
+    },
+    amounts: (
+      <>
+        $120.00 → <span className="text-foreground">$60.00</span> / $193.46
+      </>
+    ),
+  },
+  decorators: [(Story) => <div className="rounded-lg bg-card p-5">{Story()}</div>],
+}

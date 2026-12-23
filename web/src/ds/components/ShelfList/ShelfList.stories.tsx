@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { ShelfList } from './ShelfList'
 
 const funded = {
@@ -18,6 +18,7 @@ const meta = {
   tags: ['beta'],
   args: {
     title: 'On the shelf',
+    onOpen: fn(),
     items: [
       { id: 'geico', title: 'Geico', saved: '$120', goal: '$194', savedCents: 12000, goalCents: 19400, dueIn: '13 days' },
       { id: 'water', title: 'Water', saved: '$0', goal: '$62', savedCents: 0, goalCents: 6200, dueIn: '18 days' },
@@ -32,6 +33,14 @@ type Story = StoryObj<typeof meta>
 
 /** Board P3HomeNormal. Swipe a row left to peek at its days left (board RunwayShelfPeekRow). */
 export const Default: Story = {}
+
+/** A tap anywhere on a row opens Target details. */
+export const OpensDetails: Story = {
+  play: async ({ args, canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Geico, due in 13 days' }))
+    await expect(args.onOpen).toHaveBeenCalledWith('geico')
+  },
+}
 
 /** Quiet week (board P3QuietRunway): the same list under "Later". */
 export const Later: Story = { args: { title: 'Later' } }

@@ -8,6 +8,8 @@ import { useSyncExternalStore } from 'react'
 export type EntryToast = {
   /** The saved entry, so Undo can reverse all of it. */
   entryId: string
+  /** The entry was removed, so Undo puts it back. Leave out after an add or a deduct. */
+  removed?: boolean
   /** "Added $420 to Mortgage and Property Tax." */
   message: string
   /** "Mortgage slice is funded." */

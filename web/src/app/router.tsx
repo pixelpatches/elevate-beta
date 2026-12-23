@@ -7,8 +7,9 @@
 //   /new-password   from a reset link (Supabase signs the link in first)
 //   /setup          signed in, setup not finished yet (D114); ?step= keeps your place
 //   /               Home: signed in, setup finished
-//   /add-funds      Add funds flow (same rule as Home)
+//   /add-funds      Add funds flow (same rule as Home); ?target= starts with that target picked
 //   /deduct         Deduct flow (same rule as Home)
+//   /targets/$id    Target details (same rule as Home); ?view=bill = the whole split bill
 
 import type { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext, createRoute, createRouter, Outlet, redirect } from '@tanstack/react-router'
@@ -17,6 +18,7 @@ import { DeductScreen } from '@/features/deduct'
 import { NewPasswordScreen, ResetExpiredScreen, ResetSentScreen, SignInScreen } from '@/features/auth'
 import { HomeScreen } from '@/features/home'
 import { SetupScreen } from '@/features/setup'
+import { TargetDetailsScreen } from '@/features/targets'
 import { accountsQuery, householdQuery } from '@/lib/api'
 import { getSession, startedFromExpiredLink } from '@/lib/auth'
 import { EntryToastHost } from './EntryToastHost'
@@ -113,6 +115,7 @@ const homeRoute = createRoute({
 const addFundsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/add-funds',
+  validateSearch: (search: Record<string, unknown>): { target?: string } => (typeof search.target === 'string' ? { target: search.target } : {}),
   beforeLoad: async ({ context }) => {
     await requireSession()
     if (!(await setupDone(context.queryClient))) throw redirect({ to: '/setup', replace: true })
@@ -130,6 +133,17 @@ const deductRoute = createRoute({
   component: DeductScreen,
 })
 
+const targetRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/targets/$id',
+  validateSearch: (search: Record<string, unknown>): { view?: 'bill' } => (search.view === 'bill' ? { view: 'bill' } : {}),
+  beforeLoad: async ({ context }) => {
+    await requireSession()
+    if (!(await setupDone(context.queryClient))) throw redirect({ to: '/setup', replace: true })
+  },
+  component: TargetDetailsScreen,
+})
+
 const routeTree = rootRoute.addChildren([
   signInRoute,
   resetSentRoute,
@@ -139,12 +153,15 @@ const routeTree = rootRoute.addChildren([
   homeRoute,
   addFundsRoute,
   deductRoute,
+  targetRoute,
 ])
 
 export const router = createRouter({
   routeTree,
   context: { queryClient },
   defaultPreload: 'intent',
+  // Back from Target details lands where you were on Home.
+  scrollRestoration: true,
   // Data loading is TanStack Query's job; the router only guards.
   defaultPreloadStaleTime: 0,
 })

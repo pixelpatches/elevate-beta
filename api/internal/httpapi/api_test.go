@@ -306,6 +306,39 @@ func TestMoneyFlow(t *testing.T) {
 		t.Fatalf("details = %+v", details)
 	}
 
+	// Its progress is the slice's own; ?view=bill covers all three slices.
+	// The $400 starting amount filled slice 1 and rolled forward.
+	if details.View != "target" || details.Progress.Credited != 6667 || details.Progress.CarriedIn != 6667 ||
+		len(details.History) != 0 || details.FundedOn != nil || details.AddTargetID != slice2 {
+		t.Fatalf("slice details = %+v", details)
+	}
+	a.do("GET", "/api/targets/"+slice2+"?view=bill", nil, http.StatusOK, &details)
+	if details.View != "bill" || details.Progress.Credited != 40000 || details.Progress.Remaining != 60000 ||
+		len(details.History) != 1 || !details.History[0].Starting || details.History[0].Change != 40000 {
+		t.Fatalf("bill details = %+v", details)
+	}
+
+	// Remove an entry from its target's history, then put it back.
+	a.do("POST", "/api/entries/add", map[string]any{
+		"amount_cents": 3000, "allocations": []map[string]any{{"target_id": slice2, "amount_cents": 3000}},
+	}, http.StatusCreated, &added)
+	var entry EntryDetails
+	a.do("GET", "/api/entries/"+added.ID, nil, http.StatusOK, &entry)
+	if !entry.Removable || entry.Amount != 3000 || len(entry.Removal.Targets) != 1 ||
+		entry.Removal.Targets[0].Before.Credited != 9667 || entry.Removal.Targets[0].After.Credited != 6667 {
+		t.Fatalf("entry = %+v", entry)
+	}
+	a.do("POST", "/api/entries/"+added.ID+"/restore", nil, http.StatusConflict, nil)
+	a.do("POST", "/api/entries/"+added.ID+"/undo", nil, http.StatusNoContent, nil)
+	a.do("GET", "/api/entries/"+added.ID, nil, http.StatusNotFound, nil)
+	a.do("POST", "/api/entries/"+added.ID+"/restore", nil, http.StatusNoContent, nil)
+	a.do("GET", "/api/targets/"+slice2, nil, http.StatusOK, &details)
+	if details.Progress.Credited != 9667 || len(details.History) != 1 {
+		t.Fatalf("restored details = %+v", details)
+	}
+	a.do("POST", "/api/entries/"+added.ID+"/undo", nil, http.StatusNoContent, nil)
+	a.do("GET", "/api/entries/nope", nil, http.StatusNotFound, nil)
+
 	a.do("PATCH", "/api/targets/"+slice2, map[string]bool{"user_priority": true}, http.StatusNoContent, nil)
 	a.do("GET", "/api/home", nil, http.StatusOK, &home)
 	if len(home.ComingUp) != 3 || home.ComingUp[2].Priority != money.PriorityFlagged || len(home.Shelf) != 0 {
@@ -327,6 +360,8 @@ func TestMoneyFlow(t *testing.T) {
 	b.do("GET", "/api/home", nil, http.StatusNotFound, nil)
 	b.do("POST", "/api/household", map[string]string{"name": "Other", "time_zone": "UTC"}, http.StatusCreated, nil)
 	b.do("GET", "/api/targets/"+slice2, nil, http.StatusNotFound, nil)
+	b.do("GET", "/api/entries/"+bill.StartingEntryID, nil, http.StatusNotFound, nil)
+	b.do("POST", "/api/entries/"+added.ID+"/restore", nil, http.StatusNotFound, nil)
 	b.do("POST", "/api/entries/add", map[string]any{
 		"amount_cents": 100, "allocations": []map[string]any{{"target_id": tmo, "amount_cents": 100}},
 	}, http.StatusUnprocessableEntity, nil)

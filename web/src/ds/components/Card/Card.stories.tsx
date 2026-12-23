@@ -19,3 +19,6 @@ export const Raised: Story = {}
 
 /** Inside a sheet or another card ("Where it lands", board P3SetAsideSheet). */
 export const Sunken: Story = { args: { tone: 'sunken' } }
+
+/** Good news about a funded target (board P5TargetFunded). */
+export const Funded: Story = { args: { tone: 'funded', children: <p className="m-0 text-body font-semibold">Done with a week to spare.</p> } }

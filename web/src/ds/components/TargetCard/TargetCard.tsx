@@ -21,6 +21,8 @@ export type TargetCardProps = {
   tone?: 'default' | 'win'
   /** On a win: the small badge, e.g. "Your first funded target". */
   badge?: string
+  /** Opens the target's details. The whole card becomes tappable, with an outline and a chevron. */
+  onOpen?: () => void
   className?: string
 }
 
@@ -29,11 +31,17 @@ const URGENT_DAYS = 2
 /**
  * A target in Home's "Coming up": days left on the left (amber at 2 days or
  * fewer, a filled check once funded), then the card with name, saved / goal,
- * the block bar and a quiet footnote. Not a button yet: Target details comes
- * in Phase 5.
+ * the block bar and a quiet footnote. With onOpen the whole card is one tap
+ * target; the real button is the name, so a screen reader hears just that.
  */
-export function TargetCard({ title, saved, goal, daysLeft, bar, footnote, children, tone = 'default', badge, className }: TargetCardProps) {
+export function TargetCard({ title, saved, goal, daysLeft, bar, footnote, children, tone = 'default', badge, onOpen, className }: TargetCardProps) {
   const win = tone === 'win'
+  const name = (
+    <>
+      {title}
+      {daysLeft !== undefined && !win ? <span className="sr-only">, {daysPhrase(daysLeft)}</span> : null}
+    </>
+  )
   return (
     <article className={cx('flex gap-3', className)}>
       <div className="flex w-12 shrink-0 flex-col items-center pt-1">
@@ -55,8 +63,10 @@ export function TargetCard({ title, saved, goal, daysLeft, bar, footnote, childr
       </div>
       <div
         className={cx(
-          'flex min-w-0 flex-1 flex-col gap-3 rounded-lg border p-4',
-          win ? 'animate-rise border-funded bg-funded-tint motion-reduce:animate-fade-in' : 'border-border bg-card',
+          'relative flex min-w-0 flex-1 flex-col gap-3 rounded-lg p-4',
+          win ? 'animate-rise border border-funded bg-funded-tint motion-reduce:animate-fade-in' : 'bg-card',
+          onOpen && 'press-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
+          onOpen && !win && 'border border-input hover:bg-muted',
         )}
       >
         {badge ? (
@@ -65,10 +75,16 @@ export function TargetCard({ title, saved, goal, daysLeft, bar, footnote, childr
             {badge}
           </span>
         ) : null}
-        <div className="flex justify-between gap-2">
-          <h3 className="m-0 text-body font-semibold">
-            {title}
-            {daysLeft !== undefined && !win ? <span className="sr-only">, {daysPhrase(daysLeft)}</span> : null}
+        <div className="flex items-center gap-2">
+          <h3 className="m-0 min-w-0 flex-1 text-body font-semibold">
+            {onOpen ? (
+              // Stretched over the card, so a tap anywhere opens it.
+              <button type="button" onClick={onOpen} className="text-left after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none">
+                {name}
+              </button>
+            ) : (
+              name
+            )}
           </h3>
           <span className={cx('text-small whitespace-nowrap', win ? 'font-semibold text-funded-soft' : 'text-soft-foreground')}>
             {win ? (
@@ -79,6 +95,7 @@ export function TargetCard({ title, saved, goal, daysLeft, bar, footnote, childr
               </>
             )}
           </span>
+          {onOpen ? <Chevron /> : null}
         </div>
         {bar}
         {footnote ? <span className={cx(win ? 'text-meta font-semibold text-funded-soft' : 'text-caption text-muted-foreground')}>{footnote}</span> : null}
@@ -93,19 +110,46 @@ export type FundedRowProps = {
   title: string
   /** "$205 funded" */
   detail: string
+  /** Opens the target's details. The row becomes a button, with an outline and a chevron. */
+  onOpen?: () => void
   className?: string
 }
 
 /** A funded target after its celebration: one slim row with a funded check. */
-export function FundedRow({ title, detail, className }: FundedRowProps) {
-  return (
-    <div className={cx('flex items-center gap-3 rounded-md border border-border bg-card px-4 py-3', className)}>
+export function FundedRow({ title, detail, onOpen, className }: FundedRowProps) {
+  const content = (
+    <>
       <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-funded-tint text-funded">
         <Icon name="check" size={16} strokeWidth={3} />
       </span>
       <span className="min-w-0 flex-1 text-small font-semibold text-soft-foreground">{title}</span>
       <span className="text-meta whitespace-nowrap text-muted-foreground">{detail}</span>
-    </div>
+      {onOpen ? <Chevron /> : null}
+    </>
+  )
+  const row = 'flex min-h-12 w-full items-center gap-3 rounded-md bg-card px-4 py-3'
+  return onOpen ? (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={cx(
+        row,
+        'press-sm border border-input text-left hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+        className,
+      )}
+    >
+      {content}
+    </button>
+  ) : (
+    <div className={cx(row, className)}>{content}</div>
+  )
+}
+
+function Chevron() {
+  return (
+    <span aria-hidden="true" className="shrink-0 text-foreground">
+      <Icon name="chevron" size={18} />
+    </span>
   )
 }
 

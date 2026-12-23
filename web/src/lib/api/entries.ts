@@ -88,3 +88,19 @@ export function saveEntry(kind: EntryKind, e: NewEntry) {
 export function undoEntry(id: string) {
   return unwrap(api.POST('/api/entries/{id}/undo', { params: { path: { id } } }))
 }
+
+export type EntryDetails = Schemas['EntryDetails']
+
+/** One entry, and what removing it would change. */
+export const entryQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['entries', 'one', id],
+    queryFn: () => unwrap(api.GET('/api/entries/{id}', { params: { path: { id } } })),
+    // The preview depends on every other entry too, so always ask again.
+    staleTime: 0,
+  })
+
+/** Puts a removed entry back exactly as it was (Undo after "Remove"). */
+export function restoreEntry(id: string) {
+  return unwrap(api.POST('/api/entries/{id}/restore', { params: { path: { id } } }))
+}

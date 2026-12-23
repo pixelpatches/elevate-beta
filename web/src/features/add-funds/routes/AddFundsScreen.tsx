@@ -1,8 +1,9 @@
-import { useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import { useRef, useState } from 'react'
 import { haptic } from '@/ds'
 import type { EntryPreview } from '@/lib/api'
-import { parseCents } from '@/lib/money'
+import { centsToInput, parseCents } from '@/lib/money'
+import { useGoBack } from '@/lib/nav'
 import { useSplit } from '@/lib/split'
 import { showEntryToast } from '@/lib/toast'
 import { AmountStep } from '../components/AmountStep'
@@ -28,8 +29,23 @@ export function AddFundsScreen() {
   const split = useSplit(amountCents, (rows.data ?? []).map((r) => r.target_id))
   const save = useSaveAdd()
   const [saved, setSaved] = useState(false)
+  // Opened from Target details: that target starts picked with the whole
+  // amount. Still editable, and once it's edited we leave it alone.
+  const { target } = useSearch({ from: '/add-funds' })
+  const prefilled = useRef<string | null>(null)
+  const prefill = () => {
+    if (!target || !(rows.data ?? []).some((r) => r.target_id === target)) return
+    const picked = Object.entries(split.lines).filter(([, l]) => l.selected)
+    const untouched =
+      prefilled.current === null ? picked.length === 0 : picked.length === 1 && picked[0][0] === target && picked[0][1].value === prefilled.current
+    if (!untouched) return
+    const value = centsToInput(amountCents)
+    prefilled.current = value
+    split.setValue(target, value)
+  }
 
-  const close = () => void navigate({ to: '/' })
+  // Back to where it was opened: Home, or a target's details.
+  const close = useGoBack()
   const top = () => window.scrollTo({ top: 0 })
   const go = (n: number) => {
     setStep(n)
@@ -64,7 +80,10 @@ export function AddFundsScreen() {
           onSourceChange={(id, name) => setSource(id ? { id, name } : null)}
           onNoteChange={setNote}
           onBack={() => go(1)}
-          onNext={() => go(3)}
+          onNext={() => {
+            prefill()
+            go(3)
+          }}
           onClose={close}
         />
       )

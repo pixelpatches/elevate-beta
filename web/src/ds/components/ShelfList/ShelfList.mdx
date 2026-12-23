@@ -29,13 +29,13 @@ Section heading · rows with name, saved / goal and a thin bar · the peek: days
 
 ## States
 
-Resting · peeking (while the finger is down). Rows aren't tappable yet (Target details is Phase 5).
+Resting · peeking (while the finger is down). With `onOpen`, a tap on a row opens Target details; a swipe never does.
 
 Funded line: closed (every time the screen opens) · open · none, when nothing is funded for later. With no other rows, the heading stays with just the line.
 
 ## Accessibility
 
-The swipe is a shortcut, never the only way: every row's text always includes the days left for screen readers (“Geico, $120 of $194, due in 13 days”), and Target details will show it too (WCAG 2.5.7, decided 2026-12-19).
+The swipe is a shortcut, never the only way: every row's text always includes the days left for screen readers (“Geico, $120 of $194, due in 13 days”), and Target details shows it too (WCAG 2.5.7, decided 2026-12-19).
 
 The funded line is a real button, 48px tall, with `aria-expanded` and `aria-controls`, so Enter and Space work and screen readers say whether it's open. The rows say “funded” in words, not only in color. The rows fade in, with no movement.
 
@@ -44,7 +44,7 @@ The funded line is a real button, 48px tall, with `aria-expanded` and `aria-cont
 ```tsx
 import { ShelfList } from '@/ds'
 
-<ShelfList title="On the shelf" items={items} />
+<ShelfList title="On the shelf" items={items} onOpen={openDetails} />
 <ShelfList title="On the shelf" items={items} funded={{ label: '4 more funded for later', items: fundedItems }} />
 ```
 

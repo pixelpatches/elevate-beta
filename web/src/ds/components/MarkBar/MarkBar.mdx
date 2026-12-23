@@ -1,0 +1,47 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './MarkBar.stories'
+
+<Meta of={Stories} />
+
+# MarkBar
+
+**Status: beta** · Target details' big bar: what's saved, and a tick where an even pace would be today.
+
+<Canvas of={Stories.Behind} />
+
+## Use when
+
+- The one big bar on a target's or bill's details page.
+
+## Don't use when
+
+- Lists and cards: ProgressBar or BlockBar.
+- Home's week: Gauge.
+
+## Anatomy
+
+1 Track · 2 Saved (spearmint) · 3 Gap to today's mark (orchid stripes) · 4 Today's mark (orchid tick).
+
+## States
+
+Behind the mark · past the mark · empty · no mark (late, rolled over) · funded (indigo, no mark).
+
+## Accessibility
+
+A `progressbar` with `aria-valuetext`, so the numbers and the mark are read out in words. The gap is striped, not only a different color. Say “funded” in text next to it.
+
+## Code
+
+```tsx
+import { MarkBar } from '@/ds'
+
+<MarkBar goalCents={19346} savedCents={12000} markCents={12652} label="Geico" valueText="$120.00 of $193.46 saved, $7 to today’s mark" />
+```
+
+## Related
+
+Gauge, ProgressBar
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />

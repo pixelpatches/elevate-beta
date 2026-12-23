@@ -465,10 +465,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Target details with its whole plan and per-target pace */
+        /** Target details with its whole plan, progress, pace and history */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description bill = progress and history cover the whole split bill, not just this slice */
+                    view?: "target" | "bill";
+                };
                 header?: never;
                 path: {
                     id: components["parameters"]["ID"];
@@ -721,6 +724,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/entries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One entry, and what removing it would change */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["ID"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Entry */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EntryDetails"];
+                    };
+                };
+                404: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/entries/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put a removed entry back (Undo after "Remove this entry") */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["ID"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Restored */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/entries/{id}/undo": {
         parameters: {
             query?: never;
@@ -882,17 +962,94 @@ export interface components {
             weeks_early?: number;
             pace?: components["schemas"]["Pace"];
         };
+        Repeats: {
+            /** @enum {string} */
+            unit: "week" | "month" | "year";
+            every: number;
+        };
+        /** @description a target's, slice's or whole bill's numbers on its details page */
+        Progress: {
+            goal_cents: number;
+            credited_cents: number;
+            remaining_cents: number;
+            /** @description rolled in from other slices; not in this slice's history */
+            carried_in_cents: number;
+            due_on: components["schemas"]["Date"];
+            /** @description negative once late */
+            days_left: number;
+            /** @enum {string} */
+            status: "funded" | "open" | "rolled_over" | "late";
+            /** @description today's mark */
+            ideal_today_cents: number;
+            /**
+             * @description against today's mark; within $5 is on_pace
+             * @enum {string}
+             */
+            standing: "on_pace" | "ahead" | "behind";
+            pace: components["schemas"]["Pace"];
+            dollars: {
+                /** @description distance to today's mark, never negative; standing says which side */
+                to_todays_mark: number;
+            };
+        };
+        HistoryRow: {
+            /** Format: uuid */
+            entry_id: string;
+            /** @enum {string} */
+            kind: "add" | "deduct";
+            /** @description the amount already set aside at setup */
+            starting: boolean;
+            source?: string;
+            note?: string;
+            on: components["schemas"]["Date"];
+            /** @description the whole entry */
+            amount_cents: number;
+            /** @description its part on this target; negative for a deduct */
+            change_cents: number;
+            slice_numbers: number[];
+            /** @description this entry got the target to its goal */
+            funded_it: boolean;
+        };
+        EntryDetails: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "add" | "deduct";
+            starting: boolean;
+            source?: string;
+            note?: string;
+            on: components["schemas"]["Date"];
+            amount_cents: number;
+            /** @description false when some of its money was already deducted */
+            removable: boolean;
+            removal: components["schemas"]["EntryPreview"];
+        };
         TargetDetails: {
+            account_name: string;
+            repeats?: components["schemas"]["Repeats"];
+            /** @enum {string} */
+            view: "target" | "bill";
+            progress: components["schemas"]["Progress"];
+            /** @description newest first */
+            history: components["schemas"]["HistoryRow"][];
+            funded_on?: components["schemas"]["Date"];
+            /** @description from funded_on to the due date */
+            days_to_spare?: number;
+            /**
+             * Format: uuid
+             * @description what Add funds offers for this plan; absent once it's funded
+             */
+            add_target_id?: string;
             /** Format: uuid */
-            id?: string;
-            name?: string;
+            id: string;
+            name: string;
             /** Format: uuid */
-            account_id?: string;
+            account_id: string;
             /** Format: uuid */
             bill_id?: string;
             user_priority?: boolean;
-            slice?: components["schemas"]["Slice"];
-            plan?: components["schemas"]["Plan"];
+            slice: components["schemas"]["Slice"];
+            plan: components["schemas"]["Plan"];
         };
         Card: {
             /** Format: uuid */

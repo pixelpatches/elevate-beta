@@ -10,7 +10,7 @@ const meta = {
   component: Button,
   tags: ['beta'],
   args: { children: 'Add $420', onClick: fn() },
-  argTypes: { icon: { control: 'select', options: [undefined, 'plus', 'minus', 'check', 'refresh'] } },
+  argTypes: { icon: { control: 'select', options: [undefined, 'plus', 'minus', 'check', 'refresh', 'trash'] } },
 } satisfies Meta<typeof Button>
 
 export default meta
@@ -21,6 +21,9 @@ export const Primary: Story = {}
 export const Secondary: Story = { args: { variant: 'secondary', children: 'Back' } }
 
 export const Text: Story = { args: { variant: 'text', children: 'Skip for now' } }
+
+/** Takes something away, and can be undone right after. Amber, never red. */
+export const Attention: Story = { args: { variant: 'attention', icon: 'trash', children: 'Remove $420 entry' } }
 
 export const WithIcon: Story = { args: { icon: 'plus', children: 'Add a target' } }
 

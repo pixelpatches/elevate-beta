@@ -11,6 +11,8 @@ export type ScreenProps = {
   children: ReactNode
   /** The CtaFooter. */
   footer?: ReactNode
+  /** Keeps the footer at the bottom while a long page scrolls behind it (Target details). */
+  stickyFooter?: boolean
   className?: string
 }
 
@@ -19,12 +21,14 @@ export type ScreenProps = {
  * Safe-area padding and min-h-dvh live here, so screens never add their own.
  * Flows with steps use PagedForm instead.
  */
-export function Screen({ topLeft, topRight, children, footer, className }: ScreenProps) {
+export function Screen({ topLeft, topRight, children, footer, stickyFooter = false, className }: ScreenProps) {
   useKeyboardInset()
   return (
     <div
       className={cx(
-        'flex min-h-dvh flex-col bg-background px-safe pt-safe pb-safe text-foreground',
+        'flex min-h-dvh flex-col bg-background px-safe pt-safe text-foreground',
+        // A sticky footer carries the safe area itself, so nothing shows below it.
+        !(stickyFooter && footer) && 'pb-safe',
         // Keyboard open: fit the visible area, footer pinned just above the keyboard.
         'keyboard-open:min-h-visible keyboard-open:pb-0',
         className,
@@ -36,7 +40,14 @@ export function Screen({ topLeft, topRight, children, footer, className }: Scree
       </div>
       <main className="flex flex-1 flex-col">{children}</main>
       {footer ? (
-        <div className="bg-background keyboard-open:sticky keyboard-open:bottom-keyboard keyboard-open:pb-3">{footer}</div>
+        stickyFooter ? (
+          <div className="pointer-events-none sticky bottom-0 z-20 -mx-1 px-1">
+            <div aria-hidden="true" className="h-8 bg-linear-to-b from-transparent to-background" />
+            <div className="pointer-events-auto bg-background pb-safe">{footer}</div>
+          </div>
+        ) : (
+          <div className="bg-background keyboard-open:sticky keyboard-open:bottom-keyboard keyboard-open:pb-3">{footer}</div>
+        )
       ) : null}
     </div>
   )

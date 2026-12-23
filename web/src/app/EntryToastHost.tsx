@@ -1,12 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { haptic, Icon, Toast } from '@/ds'
-import { moneyKeys, undoEntry } from '@/lib/api'
-import { clearEntryToast, useEntryToast } from '@/lib/toast'
+import { moneyKeys, restoreEntry, undoEntry } from '@/lib/api'
+import { clearEntryToast, useEntryToast, type EntryToast } from '@/lib/toast'
 
 /**
- * Shows the undo toast after Add funds or Deduct, above the bottom bar.
- * Undo reverses the whole entry; the toast then swaps to a check and
+ * Shows the undo toast after Add funds, Deduct or removing an entry, above the
+ * bottom bar. Undo reverses the whole entry (or puts a removed one back); the toast then swaps to a check and
  * "Undone…" for ~2s (signed off, Phase 4). If Undo fails, it says why and
  * keeps nothing half-done (the API refuses an undo that would leave a target
  * below $0).
@@ -14,20 +14,20 @@ import { clearEntryToast, useEntryToast } from '@/lib/toast'
 export function EntryToastHost() {
   const toast = useEntryToast()
   const qc = useQueryClient()
-  // Which entry the phase belongs to, so a new toast always starts fresh.
-  const [state, setState] = useState<{ id: string; phase: 'undone' | 'failed'; message?: string } | null>(null)
+  // Which toast the phase belongs to, so a new toast always starts fresh.
+  const [state, setState] = useState<{ toast: EntryToast; phase: 'undone' | 'failed'; message?: string } | null>(null)
 
   const undo = useMutation({
-    mutationFn: (id: string) => undoEntry(id),
-    onSuccess: async (_, id) => {
-      setState({ id, phase: 'undone' })
+    mutationFn: (t: EntryToast) => (t.removed ? restoreEntry(t.entryId) : undoEntry(t.entryId)),
+    onSuccess: async (_, t) => {
+      setState({ toast: t, phase: 'undone' })
       await Promise.all(moneyKeys.map((queryKey) => qc.invalidateQueries({ queryKey })))
     },
-    onError: (err, id) => setState({ id, phase: 'failed', message: err.message }),
+    onError: (err, t) => setState({ toast: t, phase: 'failed', message: err.message }),
   })
 
   if (!toast) return null
-  const phase = state?.id === toast.entryId ? state.phase : 'showing'
+  const phase = state?.toast === toast ? state.phase : 'showing'
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-safe pb-safe">
@@ -42,7 +42,7 @@ export function EntryToastHost() {
               onClick: () => {
                 if (undo.isPending) return
                 haptic('tick')
-                undo.mutate(toast.entryId)
+                undo.mutate(toast)
               },
             }}
             onTimeout={() => !undo.isPending && clearEntryToast()}

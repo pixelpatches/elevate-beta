@@ -83,6 +83,22 @@ first.
   target for the runway view. **All funded**: `all_funded` is true and
   `next_week` lists next week's open slices to offer first.
 
+## Target details
+
+- One target, or with `view=bill` a whole split bill. Exact cents.
+- **Today's mark** is an even walk from the day saving started to the due
+  date. A slice's own walk starts the day after the slice before it was due.
+  Within $5 of it is `on_pace`. Not shown once funded, late or rolled over.
+- **History** lists every entry that touched the target, newest first, with
+  its own part of the entry. Money that rolled in from another slice isn't an
+  entry here; it comes as `carried_in_cents`.
+- **Funded on** is the day of the entry that reached the goal and kept it
+  there. `days_to_spare` counts from it to the due date.
+- **Removing an entry** voids all of it, on every target it touched, and
+  shows each target before and after first. It's refused when it would leave
+  a target below $0 (some of the money was deducted since). Undo puts the
+  same entry back.
+
 ## Blocks (D110)
 
 Home's cards fill a row of even blocks: one block per $25 of the goal,

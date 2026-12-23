@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { haptic } from '@/ds'
 import type { EntryPreview } from '@/lib/api'
 import { parseCents } from '@/lib/money'
+import { useGoBack } from '@/lib/nav'
 import { useSplit } from '@/lib/split'
 import { showEntryToast } from '@/lib/toast'
 import { AmountStep } from '../components/AmountStep'
@@ -29,7 +30,8 @@ export function DeductScreen() {
   const save = useSaveDeduct()
   const [saved, setSaved] = useState(false)
 
-  const close = () => void navigate({ to: '/' })
+  // Back to where it was opened: Home, or a target's details.
+  const close = useGoBack()
   const go = (n: number) => {
     setStep(n)
     window.scrollTo({ top: 0 })

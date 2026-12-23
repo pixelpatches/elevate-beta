@@ -131,6 +131,8 @@ select
   coalesce(b.amount_cents, t.goal_cents)::bigint as plan_total_cents,
   coalesce(b.starts_on, (t.created_at at time zone h.time_zone)::date)::date as plan_starts_on,
   b.recurrence_unit,
+  coalesce(b.recurrence_every, 1)::int as recurrence_every,
+  ac.name as account_name,
   coalesce(tb.funded_cents, 0)::bigint as funded_cents,
   -- Money logged after Setup (not a starting amount): only then is a
   -- funded target a win worth celebrating.
@@ -142,6 +144,7 @@ select
   ) as logged
 from targets t
 join households h on h.id = t.household_id
+join accounts ac on ac.id = t.account_id
 left join bills b on b.id = t.bill_id
 left join target_balances tb on tb.target_id = t.id
 where t.household_id = $1 and t.archived_at is null
@@ -149,20 +152,22 @@ order by t.bill_id nulls last, t.bill_due_on, t.id, t.due_on, slice_number
 `
 
 type ListActiveTargetsRow struct {
-	ID             string
-	AccountID      string
-	BillID         *string
-	BillDueOn      *money.Date
-	SliceNumber    int32
-	Name           string
-	GoalCents      money.Cents
-	DueOn          money.Date
-	UserPriority   bool
-	PlanTotalCents int64
-	PlanStartsOn   money.Date
-	RecurrenceUnit *string
-	FundedCents    int64
-	Logged         bool
+	ID              string
+	AccountID       string
+	BillID          *string
+	BillDueOn       *money.Date
+	SliceNumber     int32
+	Name            string
+	GoalCents       money.Cents
+	DueOn           money.Date
+	UserPriority    bool
+	PlanTotalCents  int64
+	PlanStartsOn    money.Date
+	RecurrenceUnit  *string
+	RecurrenceEvery int32
+	AccountName     string
+	FundedCents     int64
+	Logged          bool
 }
 
 // Every active target with its live funding and its bill's plan details.
@@ -189,6 +194,8 @@ func (q *Queries) ListActiveTargets(ctx context.Context, householdID string) ([]
 			&i.PlanTotalCents,
 			&i.PlanStartsOn,
 			&i.RecurrenceUnit,
+			&i.RecurrenceEvery,
+			&i.AccountName,
 			&i.FundedCents,
 			&i.Logged,
 		); err != nil {

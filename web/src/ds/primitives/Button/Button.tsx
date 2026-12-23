@@ -6,8 +6,8 @@ import { Icon, type IconName } from '../Icon/Icon'
 import { Spinner } from '../Spinner/Spinner'
 
 export type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'disabled'> & {
-  /** primary = the one main action on a screen; secondary = everything else; text = a quiet link-like action. */
-  variant?: 'primary' | 'secondary' | 'text'
+  /** primary = the one main action on a screen; secondary = everything else; text = a quiet link-like action; attention = takes something away ("Remove $420 entry"), amber words on the secondary fill, never red. */
+  variant?: 'primary' | 'secondary' | 'text' | 'attention'
   /** md = 52px (CTA footers, forms); sm = 44px (inside rows, messages, sheets). */
   size?: 'md' | 'sm'
   /** What the button does, e.g. "Add $420". */
@@ -33,6 +33,7 @@ const base =
 const variants = {
   primary: 'bg-primary text-primary-foreground active:brightness-90',
   secondary: 'bg-secondary text-secondary-foreground active:brightness-125',
+  attention: 'bg-secondary text-attention active:brightness-125',
   text: 'bg-transparent text-foreground underline underline-offset-4 px-2',
 } as const
 
