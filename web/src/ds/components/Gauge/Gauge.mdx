@@ -27,14 +27,14 @@ Ahead · behind (striped gap) · empty · all funded. The arc animates in; under
 
 ## Accessibility
 
-One image with a full sentence label: “$805 of $1,255 this week; today’s mark is $540”. The value and caption are also real text.
+One image with a full sentence label: “$805 of $1,255 this week; today’s mark is $540”. The value, goal and caption are also real text.
 
 ## Code
 
 ```tsx
 import { Gauge } from '@/ds'
 
-<Gauge madeCents={80500} neededCents={125500} markCents={54000} value="$805" caption="of $1,255 due this week" label="…" />
+<Gauge madeCents={80500} neededCents={125500} markCents={54000} value="$805" goal="of $1,255" caption="due this week" label="…" />
 ```
 
 ## Related

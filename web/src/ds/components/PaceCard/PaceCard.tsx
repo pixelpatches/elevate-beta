@@ -25,9 +25,9 @@ export function PaceCard({
   className,
 }: PaceCardProps) {
   return (
-    <section aria-label="Pace" className={cx('flex items-center gap-4 rounded-lg bg-card p-4', className)}>
+    <section aria-label="Pace" className={cx('flex items-end gap-4 rounded-lg bg-card p-4', className)}>
       <PaceStat label={actualLabel} value={actual} tone="text-progress" />
-      <span aria-hidden="true" className="h-10 w-px bg-border" />
+      <span aria-hidden="true" className="h-10 w-px self-center bg-border" />
       <PaceStat label={neededLabel} value={needed} tone="text-needed" />
     </section>
   )

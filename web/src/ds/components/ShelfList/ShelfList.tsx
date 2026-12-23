@@ -118,7 +118,7 @@ export function ShelfList({ title, items, funded, onOpen, className }: ShelfList
             <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-funded-tint text-funded">
               <Icon name="check" size={16} strokeWidth={3} />
             </span>
-            <span className="min-w-0 flex-1 text-small font-semibold text-soft-foreground">{funded.label}</span>
+            <span className="min-w-0 flex-1 text-body font-medium text-soft-foreground">{funded.label}</span>
             <span className={cx('text-foreground transition-transform duration-200 ease-calm motion-reduce:transition-none', open ? '-rotate-90' : 'rotate-90')}>
               <Icon name="chevron" size={18} />
             </span>
@@ -163,14 +163,14 @@ function ShelfRow({ title, dueIn, amount, funded = false, peek, onOpen, children
       )}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className="flex justify-between gap-2 text-small">
+        <div className="flex justify-between gap-2 text-body">
           {onOpen ? (
             // Stretched over the row, so a tap anywhere opens it.
-            <button type="button" onClick={onOpen} className="text-left text-foreground after:absolute after:inset-0 focus-visible:outline-none">
+            <button type="button" onClick={onOpen} className="text-left font-medium text-foreground after:absolute after:inset-0 focus-visible:outline-none">
               {name}
             </button>
           ) : (
-            <span className="text-foreground">{name}</span>
+            <span className="font-medium text-foreground">{name}</span>
           )}
           <span className="flex gap-2 whitespace-nowrap">
             <span className={funded ? 'text-funded-soft' : 'text-muted-foreground'}>{amount}</span>

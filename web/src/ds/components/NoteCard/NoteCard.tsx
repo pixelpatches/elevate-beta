@@ -37,7 +37,7 @@ export function NoteCard({ title, children, variant = 'plain', icon = 'sparkle',
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-1 pt-0.5">
           <span className="text-body font-semibold text-foreground">{title}</span>
-          <span className="text-small text-soft-foreground">{children}</span>
+          <span className="text-body text-soft-foreground">{children}</span>
         </span>
         {onDismiss ? <IconButton icon="close" label={dismissLabel} variant="ghost" onClick={onDismiss} className="-mt-1" /> : null}
       </div>
@@ -45,7 +45,7 @@ export function NoteCard({ title, children, variant = 'plain', icon = 'sparkle',
   }
   return (
     <div
-      className={cx('flex flex-col gap-2 rounded-md bg-card px-4 py-3 text-small', className)}
+      className={cx('flex flex-col gap-2 rounded-md bg-card px-4 py-3 text-body', className)}
     >
       <span className="font-semibold text-foreground">{title}</span>
       <span className="text-soft-foreground">{children}</span>

@@ -40,11 +40,11 @@ function lastDueDay(home: Home): string | null {
   return weekdayNameOf(due.sort().at(-1) as string)
 }
 
-/** The line under the gauge (D112), plus the signed-off fresh and all-funded lines. */
-export function statusLine(home: Home): string {
+/** The line under the gauge (D112), plus the signed-off fresh and all-funded lines. What's left comes first, so it can stand out. */
+export function statusWords(home: Home): { toGo?: string; rest: string } {
   const w = home.week
   const d = w?.dollars
-  if (home.all_funded) return 'Nothing left due this week. Go touch some grass.'
+  if (home.all_funded) return { rest: 'Nothing left due this week. Go touch some grass.' }
   const toGo = formatDollars(d?.remaining ?? 0)
   if (isFresh(home)) {
     const by = lastDueDay(home)
@@ -52,9 +52,9 @@ export function statusLine(home: Home): string {
       w?.standing === 'behind'
         ? `${formatDollars(d?.to_todays_mark ?? 0)} to today’s mark, ${toGo} ${by ? `by ${by}` : 'this week'}.`
         : `${toGo} to go ${by ? `by ${by}` : 'this week'}.`
-    return `${lead} Nothing logged yet, and that’s fine.`
+    return { toGo: lead, rest: 'Nothing logged yet, and that’s fine.' }
   }
-  return `${toGo} to go this week. ${standingPhrase(home)}`
+  return { toGo: `${toGo} to go this week.`, rest: standingPhrase(home) }
 }
 
 function standingPhrase(home: Home): string {
@@ -84,10 +84,11 @@ export const shortTitle = (c: HomeCard) => ((c.slice_count ?? 1) > 1 ? `${c.name
 /** The line that folds away targets funded ahead of time (D130). */
 export const fundedLaterLabel = (count: number) => `${count} more funded for later`
 
-export function cardFootnote(c: HomeCard): string {
-  const d = c.dollars
-  return `${formatDollars(d?.to_next_block ?? 0)} to the next block · ${formatDollars(d?.remaining ?? 0)} to go`
-}
+/** The line under a card's blocks, in two parts so what's left can stand out. */
+export const cardFootnote = (c: HomeCard) => ({
+  footnote: `${formatDollars(c.dollars?.to_next_block ?? 0)} to the next block`,
+  toGo: `${formatDollars(c.dollars?.remaining ?? 0)} to go`,
+})
 
 /** "Next week's slices are first in line: Mortgage slice 2, $786 due Jan 1. Add funds will suggest it." */
 export function headStartLine(next: HomeCard[]): string {

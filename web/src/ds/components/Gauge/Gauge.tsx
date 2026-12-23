@@ -11,7 +11,9 @@ export type GaugeProps = {
   markCents?: number
   /** The big number in the middle, formatted: "$805". */
   value: string
-  /** The line under it: "+$265 past today's mark", "of $1,255 due this week". */
+  /** The total next to the caption, larger: "of $1,255". Leave out when the caption stands alone. */
+  goal?: string
+  /** The words under the number: "due this week" after a goal, or "all of this week, funded". */
   caption: string
   /** The whole gauge in words, for screen readers: "$805 of $1,255 this week; today's mark is $540". */
   label: string
@@ -41,7 +43,7 @@ const clamp = (n: number) => Math.min(1, Math.max(0, n))
  * stripes over the gap when made trails the mark. No text label on the tick
  * (signed off); the caption says how far ahead or behind.
  */
-export function Gauge({ madeCents, neededCents, markCents, value, caption, label, funded = false, className }: GaugeProps) {
+export function Gauge({ madeCents, neededCents, markCents, value, goal, caption, label, funded = false, className }: GaugeProps) {
   const hatch = useId()
   const made = neededCents > 0 ? clamp(madeCents / neededCents) : 0
   const mark = neededCents > 0 && markCents !== undefined ? clamp(markCents / neededCents) : null
@@ -88,14 +90,20 @@ export function Gauge({ madeCents, neededCents, markCents, value, caption, label
           </>
         ) : null}
       </svg>
-      <div className="absolute inset-x-0 bottom-2 flex flex-col items-center gap-0.5">
+      <div className="absolute inset-x-0 bottom-2 flex flex-col items-center gap-1">
         {funded ? (
           <span aria-hidden="true" className="mb-1 flex size-9 animate-pop-in items-center justify-center rounded-full bg-funded text-funded-foreground motion-reduce:animate-fade-in">
             <Icon name="check" size={20} strokeWidth={3} />
           </span>
         ) : null}
         <span className={cx('font-display text-display font-bold tracking-tight', funded && 'text-funded')}>{value}</span>
-        <span className="text-small text-muted-foreground">{caption}</span>
+        {goal ? (
+          <span className="text-meta text-muted-foreground">
+            <span className="font-display text-title-sm font-medium text-soft-foreground">{goal}</span> {caption}
+          </span>
+        ) : (
+          <span className="text-body font-medium text-soft-foreground">{caption}</span>
+        )}
       </div>
     </div>
   )
