@@ -9,8 +9,12 @@ export type PagedFormProps = {
   step?: number
   /** How many steps. */
   total?: number
-  /** Small line above the heading: the flow's name and what's known so far ("Add funds · $420"). */
+  /** Small line above the heading: the flow's name ("Add funds"). */
   eyebrow?: string
+  /** The amount being placed, formatted, stronger after the eyebrow: "Add funds · $420". */
+  amount?: string
+  /** One more known fact after the amount: "Add funds · $420 · Paycheck". */
+  detail?: string
   /** The step's question, as a heading: "How much came in?" */
   title: string
   /** One or two lines under the heading. */
@@ -38,6 +42,8 @@ export function PagedForm({
   step,
   total,
   eyebrow,
+  amount,
+  detail,
   title,
   description,
   onBack,
@@ -71,8 +77,19 @@ export function PagedForm({
         )}
       </div>
       <header className="mt-8 flex flex-col gap-2">
-        {eyebrow ? <span className="text-small text-muted-foreground">{eyebrow}</span> : null}
-        <h1 className="m-0 font-display text-step font-bold tracking-tight">{title}</h1>
+        {eyebrow ? (
+          <span className="text-meta text-muted-foreground">
+            {eyebrow}
+            {amount ? (
+              <>
+                {' · '}
+                <span className="font-semibold text-soft-foreground">{amount}</span>
+              </>
+            ) : null}
+            {detail ? ` · ${detail}` : null}
+          </span>
+        ) : null}
+        <h1 className="m-0 font-display text-page font-semibold tracking-tight">{title}</h1>
         {description ? <p className="m-0 text-body text-soft-foreground">{description}</p> : null}
       </header>
       <main className="mt-6 flex flex-1 flex-col">{children}</main>

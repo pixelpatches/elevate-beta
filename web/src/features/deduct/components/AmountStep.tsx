@@ -37,9 +37,9 @@ export function AmountStep({ value, onChange, note, onNoteChange, onNext, onClos
           if (ok) onNext()
         }}
       >
-        <MoneyInput label={copy.amount.label} value={value} onValueChange={onChange} enterKeyHint="next" />
+        <MoneyInput label={copy.amount.label} labelHidden value={value} onValueChange={onChange} enterKeyHint="next" />
         <p className="m-0 mt-3 text-meta text-muted-foreground">{copy.amount.hint}</p>
-        <TextField className="mt-6" label={copy.amount.noteLabel} value={note} maxLength={280} onChange={(e) => onNoteChange(e.target.value)} />
+        <TextField className="mt-8" label={copy.amount.noteLabel} optional value={note} maxLength={280} onChange={(e) => onNoteChange(e.target.value)} />
       </form>
     </PagedForm>
   )

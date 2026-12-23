@@ -32,8 +32,8 @@ export function AmountStep({ value, onChange, onNext, onClose }: Props) {
           if (ok) onNext()
         }}
       >
-        <MoneyInput label={copy.amount.label} value={value} onValueChange={onChange} enterKeyHint="next" />
-        <div className="mt-5 flex flex-wrap gap-2">
+        <MoneyInput label={copy.amount.label} labelHidden value={value} onValueChange={onChange} enterKeyHint="next" />
+        <div className="mt-6 flex flex-wrap gap-2">
           {copy.amount.quick.map((c) => (
             <Chip key={c} selected={cents === c} onClick={() => onChange(centsToInput(c))}>
               {formatCents(c)}

@@ -36,7 +36,7 @@ export function EntrySheet({ entry, open, onClose }: Props) {
 
   return (
     <BottomSheet open={open} onClose={close} eyebrow={entryEyebrow(entry)} title={exact(entry.amount_cents)}>
-      {entry.note && !entry.starting ? <p className="m-0 -mt-2 text-small text-soft-foreground">{entry.kind === 'deduct' ? `For: ${entry.note}` : `Note: “${entry.note}”`}</p> : null}
+      {entry.note && !entry.starting ? <p className="m-0 -mt-2 text-body text-soft-foreground">{entry.kind === 'deduct' ? `For: ${entry.note}` : `Note: “${entry.note}”`}</p> : null}
 
       {details.isError ? (
         <InlineMessage
@@ -56,7 +56,7 @@ export function EntrySheet({ entry, open, onClose }: Props) {
         )
       ) : (
         <>
-          <p className="m-0 text-small text-soft-foreground">{removeIntro(entry, targets.length)}</p>
+          <p className="m-0 text-body text-soft-foreground">{removeIntro(entry, targets.length)}</p>
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {targets.map((t) => (
               <li key={t.target_id}>
@@ -65,11 +65,11 @@ export function EntrySheet({ entry, open, onClose }: Props) {
             ))}
           </ul>
           {before !== undefined && after !== undefined && before !== after ? (
-            <p className="m-0 flex items-center justify-between gap-3 text-small">
-              <span className="text-soft-foreground">{copy.pace.needed}</span>
-              <span className="font-display font-semibold whitespace-nowrap">
+            <p className="m-0 flex items-center justify-between gap-3 text-body">
+              <span className="font-medium">{copy.pace.needed}</span>
+              <span className="font-display text-title-sm font-semibold whitespace-nowrap">
                 {formatDollars(before)} <span className="text-muted-foreground">→</span> <span className="text-needed">{formatDollars(after)}</span>
-                <span className="text-caption text-muted-foreground">/day</span>
+                <span className="font-sans text-meta font-normal text-muted-foreground">/day</span>
               </span>
             </p>
           ) : null}
@@ -131,7 +131,7 @@ function RemovalRow({ t }: { t: PreviewTarget }) {
       }}
       amounts={
         <>
-          {exact(t.before.credited_cents)} → <span className="text-foreground">{exact(t.after.credited_cents)}</span> / {exact(t.after.goal_cents)}
+          {exact(t.before.credited_cents)} → <span className="font-semibold text-foreground">{exact(t.after.credited_cents)}</span> / {exact(t.after.goal_cents)}
         </>
       }
       note={unfunds ? { tone: 'info', text: `${shortName(t)} won’t be funded anymore.` } : undefined}

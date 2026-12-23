@@ -20,9 +20,10 @@ export type AllocationStatusProps = {
  */
 export function AllocationStatus({ verb, placed, total, done, className }: AllocationStatusProps) {
   return (
-    <output aria-live="polite" className={cx('flex min-h-10 items-center justify-end gap-2 text-body', className)}>
-      <span className={cx('text-soft-foreground transition-transform duration-300 ease-calm motion-reduce:transition-none', done ? '-translate-x-1' : 'translate-x-0')}>
-        {verb} <span className="font-semibold text-foreground">{placed}</span> of {total}
+    <output aria-live="polite" className={cx('flex min-h-10 items-center justify-end gap-2', className)}>
+      <span className={cx('text-meta text-muted-foreground transition-transform duration-300 ease-calm motion-reduce:transition-none', done ? '-translate-x-1' : 'translate-x-0')}>
+        {verb} <span className="font-display text-title-sm font-semibold text-foreground">{placed}</span>{' '}
+        <span className="font-display text-title-sm font-medium text-soft-foreground">of {total}</span>
       </span>
       {done ? (
         <span className="flex size-6 animate-pop-in items-center justify-center rounded-full border-2 border-foreground text-foreground motion-reduce:animate-fade-in">

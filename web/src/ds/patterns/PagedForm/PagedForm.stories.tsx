@@ -40,10 +40,10 @@ export const Step1Amount: Story = {
           </CtaFooter>
         }
       >
-        <label htmlFor="amount" className="text-small text-soft-foreground">
+        <label htmlFor="amount" className="sr-only">
           Amount
         </label>
-        <div className="mt-3 flex items-baseline gap-1 border-b-2 border-primary pb-2">
+        <div className="flex items-baseline gap-1 border-b-2 border-primary pb-2">
           <span className="font-display text-amount-sign font-semibold text-muted-foreground">$</span>
           <input
             id="amount"
@@ -53,7 +53,7 @@ export const Step1Amount: Story = {
             className="min-w-0 flex-1 bg-transparent font-display text-amount font-bold tracking-tight text-foreground outline-none"
           />
         </div>
-        <div className="mt-5 flex flex-wrap gap-2">
+        <div className="mt-6 flex flex-wrap gap-2">
           {['$50', '$100', '$250'].map((v) => (
             <Chip key={v} onClick={() => setAmount(v.slice(1))}>
               {v}
@@ -73,7 +73,8 @@ export const Step1Amount: Story = {
 export const SavingLocked: Story = {
   args: {
     step: 4,
-    eyebrow: 'Add funds · $420',
+    eyebrow: 'Add funds',
+    amount: '$420',
     title: 'Here is what changes',
     onBack: fn(),
     locked: true,
@@ -85,6 +86,11 @@ export const SavingLocked: Story = {
       </CtaFooter>
     ),
   },
+}
+
+/** Step 3: the amount stays in view, stronger than the words around it. */
+export const AmountAndDetail: Story = {
+  args: { step: 3, eyebrow: 'Add funds', amount: '$420', detail: 'Paycheck', title: 'Where should it go?', onBack: fn() },
 }
 
 /** Setup can't be left, so there's no Close (board P3SetupAccount). */

@@ -5,6 +5,8 @@ import { cx } from '../../utils/cx'
 export type TextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'size' | 'children'> & {
   /** The visible label above the field. Always shown; never a placeholder instead. */
   label: string
+  /** Adds a quiet "(optional)" after the label. */
+  optional?: boolean
   /** A quiet line under the field: what to type, or a requirement. Hidden while `error` shows. */
   hint?: ReactNode
   /** What's wrong, in plain words, and how to fix it. Turns the border amber and adds an icon (never red). */
@@ -20,15 +22,16 @@ export type TextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'size' 
  * The label sits above, a hint or an error sits below and is tied to the
  * input with aria-describedby. Paste and password managers always work.
  */
-export function TextField({ label, hint, error, trailing, className, id, ...input }: TextFieldProps) {
+export function TextField({ label, optional = false, hint, error, trailing, className, id, ...input }: TextFieldProps) {
   const autoId = useId()
   const inputId = id ?? autoId
   const noteId = `${inputId}-note`
   const note = error ?? hint
   return (
     <div className={cx('flex flex-col gap-2', className)}>
-      <label htmlFor={inputId} className="text-small text-soft-foreground">
+      <label htmlFor={inputId} className="text-body font-medium text-foreground">
         {label}
+        {optional ? <span className="text-meta font-normal text-muted-foreground"> (optional)</span> : null}
       </label>
       <div className="relative">
         <input

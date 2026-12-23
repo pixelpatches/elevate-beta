@@ -17,6 +17,7 @@ export const Filled: Story = { args: { defaultValue: 'household@example.com' } }
 export const WithHint: Story = {
   args: { label: 'Name', type: 'text', placeholder: 'Like Rent or New mattress', hint: 'A bill, or anything else.' },
 }
+export const Optional: Story = { args: { label: 'What was it for?', optional: true, type: 'text', placeholder: undefined } }
 /** A field problem sits under the field: amber border, icon and words (never red). */
 export const WithError: Story = {
   args: { defaultValue: '', error: 'Type your email here, then tap Forgot password? again.' },

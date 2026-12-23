@@ -25,7 +25,7 @@ export function StepDots({ step, total, className }: StepDotsProps) {
           />
         ))}
       </div>
-      <span className="text-caption text-muted-foreground">
+      <span className="text-meta text-muted-foreground">
         Step {step} of {total}
       </span>
     </div>

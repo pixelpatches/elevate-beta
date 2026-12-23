@@ -49,7 +49,8 @@ export function PreviewStep({ amountCents, note, accounts, allocations, saving, 
     <PagedForm
       step={3}
       total={copy.steps}
-      eyebrow={`${copy.flow} · ${formatCents(amountCents)}`}
+      eyebrow={copy.flow}
+      amount={formatCents(amountCents)}
       title={copy.preview.title}
       onBack={onBack}
       onClose={onClose}
@@ -117,8 +118,8 @@ export function PreviewStep({ amountCents, note, accounts, allocations, saving, 
           />
           {p.targets.map((t) => (t.catch_up?.length ? <CatchUpCard key={t.target_id} t={t} /> : null))}
           {pace[0] !== undefined && pace[1] !== undefined ? (
-            <Card className="mt-3 flex-row items-center justify-between gap-3">
-              <span className="text-small text-soft-foreground">{copy.preview.pace}</span>
+            <Card className="mt-4 flex-row items-center justify-between gap-3">
+              <span className="text-body font-medium">{copy.preview.pace}</span>
               <span className="font-display text-title-sm font-semibold whitespace-nowrap">
                 {formatDollars(pace[0])} <span className="text-muted-foreground">→</span> <span className="text-needed">{formatDollars(pace[1])}</span>
                 <span className="font-sans text-meta font-normal text-muted-foreground">{copy.preview.perDay}</span>
@@ -149,12 +150,17 @@ function PreviewRow({ t }: { t: PreviewTarget }) {
       }}
       amounts={
         <>
-          {formatDollars(t.before.dollars.saved)} → <span className="text-foreground">{formatDollars(t.after.dollars.saved)}</span> /{' '}
+          {formatDollars(t.before.dollars.saved)} → <span className="font-semibold text-foreground">{formatDollars(t.after.dollars.saved)}</span> /{' '}
           {formatDollars(t.after.dollars.goal)}
         </>
       }
       status={
-        t.after.status === 'funded' ? <FundedMark /> : copy.preview.toGo(formatDollars(t.after.dollars.remaining), dueLabel(t.due_on, t.days_left, t.days_left < 7))
+        t.after.status === 'funded' ? <FundedMark /> : (
+          <>
+            <span className="font-semibold text-soft-foreground">{copy.preview.toGo(formatDollars(t.after.dollars.remaining))}</span> ·{' '}
+            {dueLabel(t.due_on, t.days_left, t.days_left < 7)}
+          </>
+        )
       }
       note={unfunds ? { tone: 'info', text: copy.pick.unfunds(t) } : undefined}
     />
@@ -164,17 +170,17 @@ function PreviewRow({ t }: { t: PreviewTarget }) {
 /** "If slice 1 isn't topped up by Sun": later slices' goals if the gap rolls over (Q5). */
 function CatchUpCard({ t }: { t: PreviewTarget }) {
   return (
-    <Card className="mt-3 gap-3">
+    <Card className="mt-4 gap-3">
       <div className="flex flex-col gap-2">
-        <h2 className="m-0 text-small font-semibold">{copy.preview.catchUpTitle(t.slice_number, byLabel(t.due_on, t.days_left))}</h2>
-        <p className="m-0 text-small text-soft-foreground">{copy.preview.catchUpBody(t.after.remaining_cents)}</p>
+        <h2 className="m-0 text-body font-semibold">{copy.preview.catchUpTitle(t.slice_number, byLabel(t.due_on, t.days_left))}</h2>
+        <p className="m-0 text-body text-soft-foreground">{copy.preview.catchUpBody(t.after.remaining_cents)}</p>
       </div>
-      <dl className="m-0 flex flex-col gap-2 text-small">
+      <dl className="m-0 flex flex-col gap-2 text-body">
         {(t.catch_up ?? []).map((s) => (
           <div key={s.target_id} className="flex justify-between gap-4">
             <dt className="text-muted-foreground">{copy.preview.slice(s.slice_number)}</dt>
-            <dd className="m-0">
-              {formatDollars(s.dollars.goal)} → <span className="font-semibold">{formatDollars(s.dollars.goal_if_missed)}</span>
+            <dd className="m-0 text-muted-foreground">
+              {formatDollars(s.dollars.goal)} → <span className="font-semibold text-foreground">{formatDollars(s.dollars.goal_if_missed)}</span>
             </dd>
           </div>
         ))}

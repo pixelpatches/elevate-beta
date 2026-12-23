@@ -24,7 +24,11 @@ const meta = {
   args: {
     name: 'Property Tax',
     bar: { totalCents: 110200, segments: [{ kind: 'progress', cents: 64000 }], valueText: '$640 of $1,102 saved' },
-    amounts: '$640 / $1,102',
+    amounts: (
+      <>
+        <span className="font-medium text-soft-foreground">$640</span> / $1,102
+      </>
+    ),
     status: 'due in 41 days',
   },
 } satisfies Meta<typeof TargetRow>
@@ -49,7 +53,7 @@ export const PickerFilled: Story = {
     },
     amounts: (
       <>
-        $600 → <span className="text-foreground">$786</span> / $786
+        $600 → <span className="font-semibold text-foreground">$786</span> / $786
       </>
     ),
     status: <FundedMark />,
@@ -64,7 +68,7 @@ export const DeductCapped: Story = {
     bar: { totalCents: 19400, segments: [{ kind: 'removed', cents: 12000 }], valueText: '$120 of $194 saved, deducting $120' },
     amounts: (
       <>
-        $120 → <span className="text-foreground">$0</span> / $194
+        $120 → <span className="font-semibold text-foreground">$0</span> / $194
       </>
     ),
     status: 'due in 12 days',
@@ -87,7 +91,7 @@ export const DeductFunded: Story = {
     },
     amounts: (
       <>
-        $205 → <span className="text-foreground">$165</span> / $205
+        $205 → <span className="font-semibold text-foreground">$165</span> / $205
       </>
     ),
     status: 'due in 3 days',
@@ -120,10 +124,14 @@ export const PreviewStillOpen: Story = {
     },
     amounts: (
       <>
-        $640 → <span className="text-foreground">$874</span> / $1,102
+        $640 → <span className="font-semibold text-foreground">$874</span> / $1,102
       </>
     ),
-    status: '$228 to go after this',
+    status: (
+      <>
+        <span className="font-semibold text-soft-foreground">$228 to go</span> after this
+      </>
+    ),
   },
 }
 
@@ -154,7 +162,7 @@ export const PreviewInSheet: Story = {
     },
     amounts: (
       <>
-        $120.00 → <span className="text-foreground">$60.00</span> / $193.46
+        $120.00 → <span className="font-semibold text-foreground">$60.00</span> / $193.46
       </>
     ),
   },
