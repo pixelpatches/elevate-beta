@@ -11,7 +11,7 @@ import { ComingUp } from '../components/ComingUp'
 import { HomeFailed } from '../components/HomeFailed'
 import { HomeSkeleton } from '../components/HomeSkeleton'
 import { MenuSheet } from '../components/MenuSheet'
-import { firstWinBody, fundedLaterLabel, gaugeLabel, headStartLine, headline, homeMode, isFresh, shortTitle, statusLine, weekLabel } from '../copy'
+import { firstWinBody, fundedLaterLabel, gaugeLabel, headStartLine, headline, homeMode, isFresh, shortTitle, statusWords, weekLabel } from '../copy'
 import { useCelebrated } from '../hooks/useCelebrated'
 
 const TIP_KEY = 'home.tip.dismissed'
@@ -105,6 +105,7 @@ export function HomeScreen() {
     const mode = homeMode(data)
     const fresh = isFresh(data)
     const w = data.week
+    const status = statusWords(data)
     const shelf = data.shelf ?? []
     const fundedLater = data.funded_later ?? []
     // Quiet week: the next three weeks go on the runway, the rest under "Later".
@@ -117,8 +118,8 @@ export function HomeScreen() {
     body = (
       <div className="flex flex-col gap-5">
         <header className="flex flex-col gap-1">
-          <p className="m-0 text-small text-muted-foreground">{weekLabel(data)}</p>
-          <h1 className="m-0 font-display text-page font-bold tracking-tight">{headline(data, firstWinId !== null)}</h1>
+          <p className="m-0 text-meta text-muted-foreground">{weekLabel(data)}</p>
+          <h1 className="m-0 font-display text-page font-semibold tracking-tight">{headline(data, firstWinId !== null)}</h1>
         </header>
         {!online ? (
           <InlineMessage tone="offline" layout="banner" title="You’re offline.">
@@ -140,10 +141,17 @@ export function HomeScreen() {
               markCents={data.all_funded ? undefined : (w?.ideal_today_cents ?? 0)}
               funded={data.all_funded}
               value={formatDollars(data.all_funded ? (w?.dollars?.needed ?? 0) : (w?.dollars?.made ?? 0))}
-              caption={data.all_funded ? 'all of this week, funded' : `of ${formatDollars(w?.dollars?.needed ?? 0)} due this week`}
+              goal={data.all_funded ? undefined : `of ${formatDollars(w?.dollars?.needed ?? 0)}`}
+              caption={data.all_funded ? 'all of this week, funded' : 'due this week'}
               label={gaugeLabel(data)}
             />
-            <p className="m-0 text-center text-small text-soft-foreground">{statusLine(data)}</p>
+            {status.toGo ? (
+              <p className="m-0 text-center text-meta text-muted-foreground">
+                <span className="text-body font-semibold text-foreground">{status.toGo}</span> {status.rest}
+              </p>
+            ) : (
+              <p className="m-0 text-center text-body text-soft-foreground">{status.rest}</p>
+            )}
           </section>
         ) : null}
 
@@ -155,7 +163,7 @@ export function HomeScreen() {
           />
         ) : null}
 
-        {mode !== 'empty' ? <PaceCard actual={formatDollars(data.pace?.dollars?.actual_per_day ?? 0)} needed={formatDollars(data.pace?.dollars?.needed_per_day ?? 0)} /> : null}
+        {mode !== 'empty' ? <PaceCard className="mt-1" actual={formatDollars(data.pace?.dollars?.actual_per_day ?? 0)} needed={formatDollars(data.pace?.dollars?.needed_per_day ?? 0)} /> : null}
 
         {mode === 'week' && fresh && !tipDismissed ? (
           <NoteCard
@@ -181,6 +189,7 @@ export function HomeScreen() {
 
         {later.length > 0 || fundedLater.length > 0 ? (
           <ShelfList
+            className="mt-3"
             title={mode === 'quiet' ? 'Later' : 'On the shelf'}
             onOpen={open}
             items={later.map(shelfItem)}

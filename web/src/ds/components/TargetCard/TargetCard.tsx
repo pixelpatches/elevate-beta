@@ -13,8 +13,10 @@ export type TargetCardProps = {
   daysLeft?: number
   /** The bar: a BlockBar (or a full bar once funded). */
   bar: ReactNode
-  /** One quiet line under the bar: "$18 to the next block · $114 to go". */
+  /** One quiet line under the bar: "$18 to the next block". */
   footnote?: string
+  /** What's left, after the footnote and stronger: "$114 to go". */
+  toGo?: string
   /** Extra content at the bottom, e.g. the Whole bill bar or "Started with $120 you already had". */
   children?: ReactNode
   /** win: a just-funded card celebrating in place (funded tint, badge, check). */
@@ -34,7 +36,7 @@ const URGENT_DAYS = 2
  * the block bar and a quiet footnote. With onOpen the whole card is one tap
  * target; the real button is the name, so a screen reader hears just that.
  */
-export function TargetCard({ title, saved, goal, daysLeft, bar, footnote, children, tone = 'default', badge, onOpen, className }: TargetCardProps) {
+export function TargetCard({ title, saved, goal, daysLeft, bar, footnote, toGo, children, tone = 'default', badge, onOpen, className }: TargetCardProps) {
   const win = tone === 'win'
   const name = (
     <>
@@ -50,14 +52,14 @@ export function TargetCard({ title, saved, goal, daysLeft, bar, footnote, childr
             <span className="flex size-8 animate-pop-in items-center justify-center rounded-full bg-funded text-funded-foreground motion-reduce:animate-fade-in">
               <Icon name="check" size={18} strokeWidth={3} />
             </span>
-            <span className="mt-1 text-caption text-funded-soft">funded</span>
+            <span className="mt-1 text-meta text-funded-soft">funded</span>
           </>
         ) : daysLeft !== undefined ? (
           <>
-            <span className={cx('font-display text-title font-bold', daysLeft <= URGENT_DAYS ? 'text-attention' : 'text-primary')}>
+            <span className={cx('font-display text-title-sm font-semibold', daysLeft <= URGENT_DAYS ? 'text-attention' : 'text-primary')}>
               {Math.abs(daysLeft)}
             </span>
-            <span className="text-caption text-muted-foreground">{daysLeft < 0 ? 'late' : daysLeft === 1 ? 'day' : 'days'}</span>
+            <span className="text-meta text-muted-foreground">{daysLeft < 0 ? 'late' : daysLeft === 1 ? 'day' : 'days'}</span>
           </>
         ) : null}
       </div>
@@ -70,7 +72,7 @@ export function TargetCard({ title, saved, goal, daysLeft, bar, footnote, childr
         )}
       >
         {badge ? (
-          <span className="inline-flex h-6 items-center gap-1 self-start rounded-full bg-funded px-3 text-caption font-bold text-funded-foreground">
+          <span className="inline-flex h-6 items-center gap-1 self-start rounded-full bg-funded px-3 text-meta font-bold text-funded-foreground">
             <Icon name="sparkle" size={16} strokeWidth={2.5} />
             {badge}
           </span>
@@ -86,19 +88,25 @@ export function TargetCard({ title, saved, goal, daysLeft, bar, footnote, childr
               name
             )}
           </h3>
-          <span className={cx('text-small whitespace-nowrap', win ? 'font-semibold text-funded-soft' : 'text-soft-foreground')}>
+          <span className={cx('text-body whitespace-nowrap tabular-nums', win ? 'font-semibold text-funded-soft' : 'font-medium text-foreground')}>
             {win ? (
               goal
             ) : (
               <>
-                {saved} <span className="text-muted-foreground">/ {goal}</span>
+                {saved} <span className="font-normal text-muted-foreground">/ {goal}</span>
               </>
             )}
           </span>
           {onOpen ? <Chevron /> : null}
         </div>
         {bar}
-        {footnote ? <span className={cx(win ? 'text-meta font-semibold text-funded-soft' : 'text-caption text-muted-foreground')}>{footnote}</span> : null}
+        {footnote || toGo ? (
+          <span className={cx('text-meta', win ? 'font-semibold text-funded-soft' : 'text-muted-foreground')}>
+            {footnote}
+            {footnote && toGo ? ' · ' : null}
+            {toGo ? <span className={cx('font-semibold', !win && 'text-soft-foreground')}>{toGo}</span> : null}
+          </span>
+        ) : null}
         {children}
       </div>
     </article>
@@ -122,7 +130,7 @@ export function FundedRow({ title, detail, onOpen, className }: FundedRowProps) 
       <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-funded-tint text-funded">
         <Icon name="check" size={16} strokeWidth={3} />
       </span>
-      <span className="min-w-0 flex-1 text-small font-semibold text-soft-foreground">{title}</span>
+      <span className="min-w-0 flex-1 text-body font-medium text-soft-foreground">{title}</span>
       <span className="text-meta whitespace-nowrap text-muted-foreground">{detail}</span>
       {onOpen ? <Chevron /> : null}
     </>

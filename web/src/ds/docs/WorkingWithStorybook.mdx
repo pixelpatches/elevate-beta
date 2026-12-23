@@ -280,3 +280,22 @@ the change before opening the app.
 the bottom. Then open **Components → PaceCard**, switch the viewport to
 **Small phone**, and check that the numbers still stand out by color while
 the labels stay readable.
+
+
+## Lesson 9: trying a prop in Controls
+
+Gauge and TargetCard each got a new optional prop. **Controls** lets you see
+what a prop does without touching code, because Storybook builds the panel
+from the component's own types and comments:
+
+```tsx
+/** What's left, after the footnote and stronger: "$114 to go". */
+toGo?: string
+```
+
+- The comment above the prop becomes its description in the panel.
+- The `?` means optional: clear the field and the piece still works.
+
+**Your turn (5 minutes):** open **Components → TargetCard → Default**, go to
+**Controls**, and change `toGo` to `$1,140 to go`. Then clear `footnote` and
+watch the dot between them disappear.

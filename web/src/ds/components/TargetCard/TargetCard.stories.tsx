@@ -14,7 +14,8 @@ const meta = {
     goal: '$264',
     daysLeft: 4,
     onOpen: fn(),
-    footnote: '$18 to the next block · $114 to go',
+    footnote: '$18 to the next block',
+    toGo: '$114 to go',
     bar: <BlockBar blocks={11} goalCents={26391} creditedCents={15000} label="T-Mobile" valueText="$150 of $264 saved" />,
   },
   decorators: [(Story) => <div className="w-88">{Story()}</div>],
@@ -51,11 +52,12 @@ export const SplitSlice: Story = {
     saved: '$450',
     goal: '$786',
     daysLeft: 5,
-    footnote: '$8 to the next block · $336 to go',
+    footnote: '$8 to the next block',
+    toGo: '$336 to go',
     bar: <BlockBar blocks={12} goalCents={78575} creditedCents={45000} label="Mortgage slice 1" valueText="$450 of $786 saved" />,
     children: (
       <div className="flex flex-col gap-1">
-        <div className="flex justify-between text-caption text-muted-foreground">
+        <div className="flex justify-between text-meta text-muted-foreground">
           <span>Whole bill</span>
           <span>$450 / $3,144</span>
         </div>
@@ -75,6 +77,7 @@ export const Win: Story = {
     goal: '$205',
     daysLeft: undefined,
     footnote: 'Funded. One down, plenty of runway.',
+    toGo: undefined,
     bar: <BlockBar blocks={9} goalCents={20500} creditedCents={20500} label="Harmony" valueText="$205 of $205 saved" />,
   },
 }

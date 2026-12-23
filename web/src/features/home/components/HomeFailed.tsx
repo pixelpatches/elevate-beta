@@ -5,7 +5,7 @@ import { CardBones } from './HomeSkeleton'
 export function HomeFailed({ onRetry, retrying }: { onRetry: () => void; retrying: boolean }) {
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="m-0 font-display text-page font-bold tracking-tight">Hmm, one sec</h1>
+      <h1 className="m-0 font-display text-page font-semibold tracking-tight">Hmm, one sec</h1>
       <InlineMessage
         tone="attention"
         title="We couldn’t load your week."

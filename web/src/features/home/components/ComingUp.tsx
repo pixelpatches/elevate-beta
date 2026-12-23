@@ -19,7 +19,7 @@ export type ComingUpProps = {
 /** Home's "Coming up": this week's targets, late ones and flagged ones. */
 export function ComingUp({ cards, fresh, firstWinId, newWins, onOpen, children }: ComingUpProps) {
   return (
-    <section aria-labelledby="coming-up" className="flex flex-col gap-4">
+    <section aria-labelledby="coming-up" className="mt-3 flex flex-col gap-4">
       <h2 id="coming-up" className="m-0 font-display text-title-sm font-semibold">
         Coming up
       </h2>
@@ -57,11 +57,11 @@ export function ComingUp({ cards, fresh, firstWinId, newWins, onOpen, children }
           return <FundedRow key={id} title={cardTitle(c)} detail={`${goal} funded`} onOpen={() => onOpen(id)} />
         }
         return (
-          <TargetCard key={id} title={cardTitle(c)} saved={saved} goal={goal} daysLeft={c.days_left ?? 0} bar={bar(false)} onOpen={() => onOpen(id)} footnote={cardFootnote(c)}>
-            {fresh && (c.credited_cents ?? 0) > 0 ? <span className="text-caption font-semibold text-soft-foreground">Started with {saved} you already had</span> : null}
+          <TargetCard key={id} title={cardTitle(c)} saved={saved} goal={goal} daysLeft={c.days_left ?? 0} bar={bar(false)} onOpen={() => onOpen(id)} {...cardFootnote(c)}>
+            {fresh && (c.credited_cents ?? 0) > 0 ? <span className="text-meta font-semibold text-soft-foreground">Started with {saved} you already had</span> : null}
             {c.bill ? (
               <div className="flex flex-col gap-2 border-t border-border pt-3">
-                <div className="flex justify-between text-caption">
+                <div className="flex justify-between text-meta">
                   <span className="text-muted-foreground">Whole bill</span>
                   <span className="text-soft-foreground">
                     {formatDollars(c.bill.dollars?.credited ?? 0)} <span className="text-muted-foreground">/ {formatDollars(c.bill.dollars?.total ?? 0)}</span>
