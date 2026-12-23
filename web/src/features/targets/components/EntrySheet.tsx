@@ -67,8 +67,8 @@ export function EntrySheet({ entry, open, onClose }: Props) {
           {before !== undefined && after !== undefined && before !== after ? (
             <p className="m-0 flex items-center justify-between gap-3 text-small">
               <span className="text-soft-foreground">{copy.pace.needed}</span>
-              <span className="font-display font-semibold whitespace-nowrap text-needed">
-                {formatDollars(before)} → {formatDollars(after)}
+              <span className="font-display font-semibold whitespace-nowrap">
+                {formatDollars(before)} <span className="text-muted-foreground">→</span> <span className="text-needed">{formatDollars(after)}</span>
                 <span className="text-caption text-muted-foreground">/day</span>
               </span>
             </p>

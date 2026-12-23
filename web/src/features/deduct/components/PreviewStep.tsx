@@ -119,8 +119,8 @@ export function PreviewStep({ amountCents, note, accounts, allocations, saving, 
           {pace[0] !== undefined && pace[1] !== undefined ? (
             <Card className="mt-3 flex-row items-center justify-between gap-3">
               <span className="text-small text-soft-foreground">{copy.preview.pace}</span>
-              <span className="font-display text-title-sm font-semibold whitespace-nowrap text-needed">
-                {formatDollars(pace[0])} → {formatDollars(pace[1])}
+              <span className="font-display text-title-sm font-semibold whitespace-nowrap">
+                {formatDollars(pace[0])} <span className="text-muted-foreground">→</span> <span className="text-needed">{formatDollars(pace[1])}</span>
                 <span className="font-sans text-meta font-normal text-muted-foreground">{copy.preview.perDay}</span>
               </span>
             </Card>
