@@ -791,7 +791,7 @@ components:
             moved: { type: integer }
     Month:
       type: object
-      required: [month, when, today, this_month, first_month, last_month, starts_on, ends_on, needed_cents, made_cents, remaining_cents, ideal_today_cents, to_todays_mark_cents, standing, dollars, all_funded, pace, items, funded_count, planned, peek]
+      required: [month, when, today, this_month, first_month, last_month, starts_on, ends_on, needed_cents, made_cents, remaining_cents, ideal_today_cents, to_todays_mark_cents, standing, dollars, all_funded, pace, items, funded_count, funded_dollars, planned, peek]
       properties:
         month: { type: string, example: 2027-01 }
         when: { type: string, enum: [past, current, future] }
@@ -822,6 +822,7 @@ components:
           description: "actual: saved in the month / its days so far (a future month shows this month's). needed: the lowest steady amount per day that meets every due date left; other months: total / days"
         items: { type: array, items: { $ref: "#/components/schemas/MonthItem" } }
         funded_count: { type: integer }
+        funded_dollars: { type: integer, description: the funded items' goals added up, whole dollars }
         planned: { type: array, description: "repeats due later this month that haven't started; not in the totals", items: { $ref: "#/components/schemas/MonthItem" } }
         peek: { type: array, description: "this month only: the first 7 days of the next one", items: { $ref: "#/components/schemas/MonthItem" } }
     Home:

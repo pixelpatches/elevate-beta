@@ -87,7 +87,7 @@ func TestThisMonth(t *testing.T) {
 		t.Fatalf("items %+v", m.Items)
 	}
 	// 5 of the Mortgage's 6 slices, Geico, T-Mobile and the late gym.
-	if m.Needed != 5*60000+19000+26000+3000 || m.Made != 140000+19000+1000 || m.FundedCount != 1 || m.AllFunded {
+	if m.Needed != 5*60000+19000+26000+3000 || m.Made != 140000+19000+1000 || m.FundedCount != 1 || m.FundedDollars != 190 || m.AllFunded {
 		t.Fatalf("needed %d made %d funded %d", m.Needed, m.Made, m.FundedCount)
 	}
 
@@ -137,6 +137,12 @@ func TestThisMonthRolledOver(t *testing.T) {
 	m := month(t, jan(13), jan(1), 20000, nil, p)
 	if m.Needed != 180000 || m.Made != 20000 || item(t, m.Items, "Mortgage").Moved != 0 {
 		t.Fatalf("got %+v", m)
+	}
+
+	// Slices left in January and February: January's still has it in hand.
+	p = bill("m", "Mortgage", 60000, jan(1), []Date{jan(22), jan(29), feb(5)}, 20000)
+	if it := item(t, month(t, jan(25), jan(1), 20000, nil, p).Items, "Mortgage"); it.Status != MonthItemOpen || it.Moved != 0 || it.MovedTo != "" {
+		t.Fatalf("got %+v", it)
 	}
 
 	// Every slice left is next month: nothing more to do in January.

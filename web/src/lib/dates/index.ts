@@ -52,3 +52,32 @@ export function addDays(date: string, n: number): string {
   d.setUTCDate(d.getUTCDate() + n)
   return d.toISOString().slice(0, 10)
 }
+
+// Whole months, as the API sends them: "2027-01".
+
+const monthLong = new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'UTC' })
+const monthYear = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+const monthShort = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' })
+const firstDay = (month: string) => new Date(`${month}-01T00:00:00Z`)
+
+/** The month a date falls in: "2027-01" for "2027-01-13". */
+export const monthOf = (date: string) => date.slice(0, 7)
+
+/** "January" for "2027-01". */
+export const monthName = (month: string) => monthLong.format(firstDay(month))
+
+/** "January 2027" for "2027-01". */
+export const monthTitle = (month: string) => monthYear.format(firstDay(month))
+
+/** "Jan" for "2027-01". */
+export const monthAbbr = (month: string) => monthShort.format(firstDay(month))
+
+/** The month n months after: addMonths("2026-12", 1) = "2027-01". */
+export function addMonths(month: string, n: number): string {
+  const d = firstDay(month)
+  d.setUTCMonth(d.getUTCMonth() + n)
+  return d.toISOString().slice(0, 7)
+}
+
+/** The day of the month without a leading zero: "5" for "2027-01-05". */
+export const dayOfMonth = (date: string) => String(Number(date.slice(8, 10)))

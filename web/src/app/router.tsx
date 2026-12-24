@@ -6,7 +6,7 @@
 //   /reset-expired  a reset link that was used or ran out
 //   /new-password   from a reset link (Supabase signs the link in first)
 //   /setup          signed in, setup not finished yet (D114); ?step= keeps your place
-//   /               Home: signed in, setup finished
+//   /               Home: signed in, setup finished; ?view=month (&month=2027-01) = the Month view
 //   /add-funds      Add funds flow (same rule as Home); ?target= starts with that target picked
 //   /deduct         Deduct flow (same rule as Home)
 //   /targets/$id    Target details (same rule as Home); ?view=bill = the whole split bill
@@ -105,6 +105,10 @@ const setupRoute = createRoute({
 const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
+  // The view lives in the URL, so coming back from a target lands on the same
+  // month. A plain / is always Week.
+  validateSearch: (search: Record<string, unknown>): { view?: 'month'; month?: string } =>
+    search.view !== 'month' ? {} : { view: 'month', ...(typeof search.month === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(search.month) ? { month: search.month } : {}) },
   beforeLoad: async ({ context }) => {
     await requireSession()
     if (!(await setupDone(context.queryClient))) throw redirect({ to: '/setup', replace: true })

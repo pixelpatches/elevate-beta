@@ -15,7 +15,7 @@ export type Entry = Schemas['Entry']
 export type IncomeSource = Schemas['IncomeSource']
 
 /** Everything that changes when money moves; invalidate after a save or undo. */
-export const moneyKeys = [['home'], ['entries', 'targets'], ['accounts'], ['target']] as const
+export const moneyKeys = [['home'], ['month'], ['entries', 'targets'], ['accounts'], ['target']] as const
 
 /** Targets the picker offers, soonest due first. */
 export const pickListQuery = (kind: EntryKind) =>

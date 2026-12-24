@@ -165,6 +165,8 @@ type Month struct {
 	// Items is everything due in the month, soonest first, one per name.
 	Items       []MonthItem `json:"items"`
 	FundedCount int         `json:"funded_count"`
+	// FundedDollars adds up the funded items' goals ("3 funded, $713").
+	FundedDollars int64 `json:"funded_dollars"`
 	// Planned lists repeats due later this month that haven't started. They
 	// aren't in the totals. A future month has them in Items instead.
 	Planned []MonthItem `json:"planned"`
@@ -332,6 +334,7 @@ func BuildMonth(in MonthInput) Month {
 	}
 
 	var movedTo []string
+	var funded Cents
 	for _, key := range order {
 		g := groups[key]
 		it := g.finish(m.When, today)
@@ -344,6 +347,7 @@ func BuildMonth(in MonthInput) Month {
 		m.Made += it.Credited
 		if it.Status == MonthItemFunded {
 			m.FundedCount++
+			funded += it.Goal
 		}
 		if it.Moved > 0 && !slices.Contains(movedTo, it.MovedTo) {
 			movedTo = append(movedTo, it.MovedTo)
@@ -358,6 +362,7 @@ func BuildMonth(in MonthInput) Month {
 		})
 	}
 
+	m.FundedDollars = RoundUpDollars(funded)
 	m.Remaining = m.Needed - m.Made
 	m.AllFunded = len(m.Items) > 0 && m.FundedCount == len(m.Items)
 	if m.When == MonthCurrent {
@@ -411,6 +416,10 @@ func (g *monthGroup) finish(when MonthWhen, today Date) MonthItem {
 	if g.firstOpen != nil {
 		it.TargetID = g.openID
 		it.next = g.firstOpen.Goal - g.firstOpen.Credited
+	}
+	if g.open {
+		// The slices still open this month took on the shortfall first.
+		it.Moved, it.MovedTo = 0, ""
 	}
 	switch {
 	case !g.started:

@@ -5,7 +5,7 @@
 import type { EntryDetails, HistoryEntry, Slice, TargetDetails, TargetProgress } from '@/lib/api'
 import { monthDay, weekdayMonthDay } from '@/lib/dates'
 import { formatCents, formatDollars } from '@/lib/money'
-import { fullNamesList } from '@/lib/words'
+import { fullNamesList, repeatsWords } from '@/lib/words'
 
 export const exact = (cents: number) => formatCents(cents, { cents: 'always' })
 
@@ -51,12 +51,6 @@ export function scheduleLine(t: TargetDetails): string {
   if (slices <= 1) return repeats
   if (t.view === 'bill') return `${repeats} · ${slices} weekly slices`
   return `Slice ${t.slice.slice_number} of ${slices} · ${repeats}`
-}
-
-function repeatsWords(r: TargetDetails['repeats']): string {
-  if (!r) return 'Just once'
-  if (r.every === 1) return `Repeats ${{ week: 'weekly', month: 'monthly', year: 'yearly' }[r.unit]}`
-  return `Repeats every ${r.every} ${r.unit}s`
 }
 
 /** "Due Thu Dec 31" and "9 days", in two parts so the days can stand out. */

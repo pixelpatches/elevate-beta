@@ -1340,6 +1340,8 @@ export interface components {
             pace: components["schemas"]["Pace"];
             items: components["schemas"]["MonthItem"][];
             funded_count: number;
+            /** @description the funded items' goals added up */
+            funded_dollars: number;
             /** @description repeats due later this month that haven't started; not in the totals */
             planned: components["schemas"]["MonthItem"][];
             /** @description this month only: the first 7 days of the next one */
