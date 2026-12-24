@@ -22,7 +22,6 @@ export const copy = {
     blocked: 'Pick a source to continue',
     newSource: 'New source',
     noteLabel: 'Note',
-    noteOptional: '(optional)',
     sheetTitle: 'New source', // NEW
     sheetLabel: 'Name', // NEW
     sheetSave: 'Save source', // NEW
@@ -50,7 +49,8 @@ export const copy = {
     from: 'From',
     weekAfter: 'This week after',
     allFunded: 'all funded',
-    toGo: (dollars: string) => `${dollars} to go after this`,
+    toGo: (dollars: string) => `${dollars} to go`,
+    afterThis: 'after this',
     back: 'Back',
     add: (c: number) => `Add ${formatCents(c)}`,
     adding_: (c: number) => `Adding ${formatCents(c)}…`,

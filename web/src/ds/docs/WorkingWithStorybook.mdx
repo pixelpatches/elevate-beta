@@ -299,3 +299,22 @@ toGo?: string
 **Your turn (5 minutes):** open **Components → TargetCard → Default**, go to
 **Controls**, and change `toGo` to `$1,140 to go`. Then clear `footnote` and
 watch the dot between them disappear.
+
+
+## Lesson 10: choosing between pieces that look alike
+
+SegmentedControl, Chip and RadioCardGroup all let you choose one thing. Their
+docs pages say which one fits, under **Use when** and **Don't use when**:
+
+- **SegmentedControl** changes what a list shows. Nothing is saved.
+- **Chip** picks a value that goes into the entry, like Paycheck.
+- **RadioCardGroup** answers a step's one question.
+
+```tsx
+<SegmentedControl label="Spent from" icon="filter" options={options} value={account} onValueChange={setAccount} />
+```
+
+**Your turn (5 minutes):** open **Components → SegmentedControl → Default**,
+click **All**, then press the right arrow key twice. Next, open **Many
+Options**, switch the viewport to **Small phone** and scroll the segments
+sideways. Can you still tell there's more to see?

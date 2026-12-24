@@ -124,7 +124,7 @@ export function MoneyInput({
   }[size]
   return (
     <div className={cx('flex flex-col gap-2', className)}>
-      <label htmlFor={inputId} className={cx('text-small text-soft-foreground', labelHidden && 'sr-only')}>
+      <label htmlFor={inputId} className={cx('text-body font-medium text-foreground', labelHidden && 'sr-only')}>
         {label}
       </label>
       <div

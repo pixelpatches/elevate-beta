@@ -25,11 +25,11 @@ export type TargetRowProps = {
   name: string
   /** Picker row: a check and an amount field. Leave it out for a preview row. */
   pick?: PickProps
-  /** Preview row: the change on the right ("+$186", "−$60"). */
+  /** Preview row: the change on the right, the row's biggest text ("+$186", "−$60"). */
   change?: string
   /** The bar under the name. Picker rows not picked use the small bar. */
   bar: Bar
-  /** Left line under the bar: "$600 → $786 / $786". */
+  /** Left line under the bar: "$600 → $786 / $786", with the new amount semibold. */
   amounts: ReactNode
   /** Right line under the bar: "due in 12 days", "$228 to go after this", or a FundedMark. */
   status?: ReactNode
@@ -69,8 +69,8 @@ export function TargetRow({ name, pick, change, bar, amounts, status, note, tone
           label={name}
           size={pick && !selected ? 'sm' : 'md'}
         />
-        <div className="flex items-center justify-between gap-2 text-meta text-muted-foreground">
-          <span className="whitespace-nowrap">{amounts}</span>
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-meta text-muted-foreground">
+          <span className={cx('whitespace-nowrap', !pick && 'text-body')}>{amounts}</span>
           {status ? <span className="whitespace-nowrap">{status}</span> : null}
         </div>
       </div>
@@ -86,9 +86,9 @@ export function TargetRow({ name, pick, change, bar, amounts, status, note, tone
   if (!pick) {
     return (
       <div className={cx('flex flex-col gap-3 p-4', tone === 'raised' ? 'rounded-lg bg-card' : 'rounded-md bg-background', className)}>
-        <div className="flex justify-between gap-2 text-body font-semibold">
-          <span className="min-w-0">{name}</span>
-          {change ? <span className="shrink-0">{change}</span> : null}
+        <div className="flex items-baseline justify-between gap-2 font-semibold">
+          <span className="min-w-0 text-body">{name}</span>
+          {change ? <span className="shrink-0 font-display text-title-sm">{change}</span> : null}
         </div>
         {body}
       </div>

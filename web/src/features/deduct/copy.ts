@@ -11,14 +11,14 @@ export const copy = {
     title: 'How much went out?',
     label: 'Amount',
     hint: 'Unexpected spend happens. We will rebalance the plan.',
-    noteLabel: 'What was it for? (optional)',
+    noteLabel: 'What was it for?',
     next: 'Next: which targets to deduct from',
     blocked: 'Type an amount first', // NEW (same as Add funds)
   },
   pick: {
     title: 'Deduct from where?',
-    accounts: 'Spent from', // NEW (group label for the account chips, read by screen readers)
-    allAccounts: 'All accounts',
+    accounts: 'Spent from',
+    allAccounts: 'All',
     suggest: 'Suggest',
     suggested: 'Suggested',
     suggestedNote: 'Suggest takes from what’s due last.',
@@ -39,7 +39,7 @@ export const copy = {
     title: 'Here is the new plan',
     saved: 'Still saved',
     deducted: 'Deducted',
-    toGo: (dollars: string, due: string) => `${dollars} to go · ${due}`,
+    toGo: (dollars: string) => `${dollars} to go`,
     catchUpTitle: (slice: number, by: string) => `If slice ${slice} isn’t topped up ${by}`,
     catchUpBody: (c: number) => `The ${formatCents(c)} spreads over the next slices, like any catch-up.`,
     slice: (n: number) => `Slice ${n}`,

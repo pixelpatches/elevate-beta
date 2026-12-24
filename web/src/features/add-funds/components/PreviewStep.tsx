@@ -40,7 +40,8 @@ export function PreviewStep({ amountCents, sourceName, allocations, saving, save
     <PagedForm
       step={4}
       total={copy.steps}
-      eyebrow={`${copy.flow} · ${formatCents(amountCents)}`}
+      eyebrow={copy.flow}
+      amount={formatCents(amountCents)}
       title={copy.preview.title}
       onBack={onBack}
       onClose={onClose}
@@ -100,11 +101,15 @@ export function PreviewStep({ amountCents, sourceName, allocations, saving, save
                   }}
                   amounts={
                     <>
-                      {formatDollars(t.before.dollars.saved)} → <span className="text-foreground">{formatDollars(t.after.dollars.saved)}</span> /{' '}
+                      {formatDollars(t.before.dollars.saved)} → <span className="font-semibold text-foreground">{formatDollars(t.after.dollars.saved)}</span> /{' '}
                       {formatDollars(t.after.dollars.goal)}
                     </>
                   }
-                  status={t.after.status === 'funded' ? <FundedMark /> : copy.preview.toGo(formatDollars(t.after.dollars.remaining))}
+                  status={t.after.status === 'funded' ? <FundedMark /> : (
+                      <>
+                        <span className="font-semibold text-soft-foreground">{copy.preview.toGo(formatDollars(t.after.dollars.remaining))}</span> {copy.preview.afterThis}
+                      </>
+                    )}
                 />
               </li>
             ))}

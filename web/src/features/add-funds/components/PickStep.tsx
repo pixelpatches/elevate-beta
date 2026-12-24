@@ -43,7 +43,9 @@ export function PickStep({ amountCents, sourceName, rows, split, onBack, onNext,
     <PagedForm
       step={3}
       total={copy.steps}
-      eyebrow={`${copy.flow} · ${formatCents(amountCents)} · ${sourceName}`}
+      eyebrow={copy.flow}
+      amount={formatCents(amountCents)}
+      detail={sourceName}
       title={copy.pick.title}
       onBack={onBack}
       onClose={onClose}
@@ -57,9 +59,9 @@ export function PickStep({ amountCents, sourceName, rows, split, onBack, onNext,
     >
       {split.suggested ? (
         <div className="flex min-h-11 items-center justify-between gap-2">
-          <span className="flex items-center gap-2 text-small text-soft-foreground">
+          <span className="flex items-center gap-2 text-meta text-soft-foreground">
             <Icon name="wand" size={18} className="shrink-0 text-foreground" />
-            {copy.pick.suggested}
+            <span className="text-balance">{copy.pick.suggested}</span>
           </span>
           <Button variant="text" size="sm" onClick={split.clear}>
             {copy.pick.clear}
@@ -133,11 +135,13 @@ export function PickStep({ amountCents, sourceName, rows, split, onBack, onNext,
                   amounts={
                     p ? (
                       <>
-                        {formatDollars(p.before.dollars.saved)} → <span className="text-foreground">{formatDollars(p.after.dollars.saved)}</span> /{' '}
+                        {formatDollars(p.before.dollars.saved)} → <span className="font-semibold text-foreground">{formatDollars(p.after.dollars.saved)}</span> /{' '}
                         {formatDollars(p.after.dollars.goal)}
                       </>
                     ) : (
-                      `${formatDollars(t.dollars.saved)} / ${formatDollars(t.dollars.goal)}`
+                      <>
+                        <span className="font-medium text-soft-foreground">{formatDollars(t.dollars.saved)}</span> / {formatDollars(t.dollars.goal)}
+                      </>
                     )
                   }
                   status={p?.after.status === 'funded' ? <FundedMark /> : dueLabel(t.due_on, t.days_left, t.this_week)}

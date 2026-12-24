@@ -1,12 +1,12 @@
 import {
   AllocationStatus,
   Button,
-  Chip,
   CtaFooter,
   EmptyState,
   Icon,
   InlineMessage,
   PagedForm,
+  SegmentedControl,
   Skeleton,
   SkeletonGroup,
   TargetRow,
@@ -19,6 +19,9 @@ import { useSettled, type Split } from '@/lib/split'
 import { shortName, targetName } from '@/lib/words'
 import { copy } from '../copy'
 import { useDraftPreview, useSuggest } from '../hooks/useDeduct'
+
+/** The filter's value for "All": no account id looks like this. */
+const ALL = 'all'
 
 type Props = {
   amountCents: number
@@ -55,7 +58,8 @@ export function PickStep({ amountCents, rows, accounts, accountId, onAccountChan
     <PagedForm
       step={2}
       total={copy.steps}
-      eyebrow={`${copy.flow} · ${formatCents(amountCents)}`}
+      eyebrow={copy.flow}
+      amount={formatCents(amountCents)}
       title={copy.pick.title}
       onBack={onBack}
       onClose={onClose}
@@ -80,23 +84,22 @@ export function PickStep({ amountCents, rows, accounts, accountId, onAccountChan
       }
     >
       {accounts.length > 1 ? (
-        <fieldset className="m-0 flex min-w-0 flex-wrap gap-2 border-0 p-0">
-          <legend className="sr-only">{copy.pick.accounts}</legend>
-          <Chip selected={!accountId} onClick={() => onAccountChange(null)}>
-            {copy.pick.allAccounts}
-          </Chip>
-          {accounts.map((a) => (
-            <Chip key={a.id} selected={accountId === a.id} onClick={() => onAccountChange(accountId === a.id ? null : (a.id ?? null))}>
-              {a.name}
-            </Chip>
-          ))}
-        </fieldset>
+        <SegmentedControl
+          label={copy.pick.accounts}
+          icon="filter"
+          value={accountId ?? ALL}
+          onValueChange={(v) => onAccountChange(v === ALL ? null : v)}
+          options={[
+            { value: ALL, label: copy.pick.allAccounts },
+            ...accounts.flatMap((a) => (a.id && a.name ? [{ value: a.id, label: a.name }] : [])),
+          ]}
+        />
       ) : null}
 
       <div className="mt-4">
         {split.suggested ? (
           <div className="flex min-h-11 items-center justify-between gap-2">
-            <span className="flex items-center gap-2 text-small text-soft-foreground">
+            <span className="flex items-center gap-2 text-meta text-soft-foreground">
               <Icon name="wand" size={18} className="shrink-0 text-foreground" />
               {copy.pick.suggested}
             </span>
@@ -178,11 +181,13 @@ export function PickStep({ amountCents, rows, accounts, accountId, onAccountChan
                   amounts={
                     p ? (
                       <>
-                        {formatDollars(p.before.dollars.saved)} → <span className="text-foreground">{formatDollars(p.after.dollars.saved)}</span> /{' '}
+                        {formatDollars(p.before.dollars.saved)} → <span className="font-semibold text-foreground">{formatDollars(p.after.dollars.saved)}</span> /{' '}
                         {formatDollars(p.after.dollars.goal)}
                       </>
                     ) : (
-                      `${formatDollars(t.dollars.saved)} / ${formatDollars(t.dollars.goal)}`
+                      <>
+                        <span className="font-medium text-soft-foreground">{formatDollars(t.dollars.saved)}</span> / {formatDollars(t.dollars.goal)}
+                      </>
                     )
                   }
                   status={dueLabel(t.due_on, t.days_left, t.this_week)}

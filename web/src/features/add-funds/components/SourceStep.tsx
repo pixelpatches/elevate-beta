@@ -49,7 +49,8 @@ export function SourceStep({ amountCents, sourceId, note, onSourceChange, onNote
     <PagedForm
       step={2}
       total={copy.steps}
-      eyebrow={`${copy.flow} · ${formatCents(amountCents)}`}
+      eyebrow={copy.flow}
+      amount={formatCents(amountCents)}
       title={copy.source.title}
       onBack={onBack}
       onClose={onClose}
@@ -92,8 +93,9 @@ export function SourceStep({ amountCents, sourceId, note, onSourceChange, onNote
       )}
 
       <TextField
-        className="mt-6"
-        label={`${copy.source.noteLabel} ${copy.source.noteOptional}`}
+        className="mt-8"
+        label={copy.source.noteLabel}
+        optional
         value={note}
         maxLength={280}
         onChange={(e) => onNoteChange(e.target.value)}

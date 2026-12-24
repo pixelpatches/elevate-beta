@@ -15,8 +15,8 @@ export type PageHeadingProps = {
 export function PageHeading({ eyebrow, title, description, className }: PageHeadingProps) {
   return (
     <header className={cx('flex flex-col gap-2', className)}>
-      {eyebrow ? <span className="text-small text-muted-foreground">{eyebrow}</span> : null}
-      <h1 className="m-0 font-display text-step font-bold tracking-tight">{title}</h1>
+      {eyebrow ? <span className="text-meta text-muted-foreground">{eyebrow}</span> : null}
+      <h1 className="m-0 font-display text-page font-semibold tracking-tight">{title}</h1>
       {description ? <p className="m-0 text-body text-soft-foreground">{description}</p> : null}
     </header>
   )

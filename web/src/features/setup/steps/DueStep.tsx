@@ -40,7 +40,7 @@ export function DueStep({
     >
       <DatePicker label="Due date" value={dueOn} onValueChange={setDueOn} today={today} min={today} />
       <fieldset className="mt-6 flex flex-col gap-3">
-        <legend className="mb-3 text-small text-soft-foreground">Repeats</legend>
+        <legend className="mb-3 text-body font-medium text-foreground">Repeats</legend>
         <div className="flex flex-wrap gap-2">
           {repeatsChoices.map((c) => (
             <Chip key={c.value} selected={repeats === c.value} onClick={() => setRepeats(c.value)}>
