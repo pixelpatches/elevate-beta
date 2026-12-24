@@ -8,7 +8,7 @@ import { Spinner } from '../Spinner/Spinner'
 export type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'disabled'> & {
   /** primary = the one main action on a screen; secondary = everything else; text = a quiet link-like action; attention = takes something away ("Remove $420 entry"), amber words on the secondary fill, never red. */
   variant?: 'primary' | 'secondary' | 'text' | 'attention'
-  /** md = 52px (CTA footers, forms); sm = 44px (inside rows, messages, sheets). */
+  /** md = 52px, 16px label (CTA footers, forms); sm = 44px, 15px label (inside rows, messages, sheets). A text button is always 44px and 15px. */
   size?: 'md' | 'sm'
   /** What the button does, e.g. "Add $420". */
   children: ReactNode
@@ -27,17 +27,17 @@ export type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'disable
 }
 
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-full font-semibold text-control select-none ' +
+  'inline-flex items-center justify-center gap-2 rounded-full select-none ' +
   'press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
 const variants = {
   primary: 'bg-primary text-primary-foreground active:brightness-90',
   secondary: 'bg-secondary text-secondary-foreground active:brightness-125',
   attention: 'bg-secondary text-attention active:brightness-125',
-  text: 'bg-transparent text-foreground underline underline-offset-4 px-2',
+  text: 'bg-transparent text-soft-foreground underline underline-offset-4 px-2',
 } as const
 
-const sizes = { md: 'h-13 px-6', sm: 'h-11 px-4 text-body' } as const
+const sizes = { md: 'h-13 px-6 text-control font-semibold', sm: 'h-11 px-4 text-body font-semibold' } as const
 
 /**
  * Buttons. One primary per screen; pills, 52px tall (44px small).
@@ -106,7 +106,7 @@ export function Button({
       className={cx(
         base,
         variant !== 'text' && sizes[size],
-        variant === 'text' && 'h-11 text-body',
+        variant === 'text' && 'h-11 text-body font-medium',
         blocked ? 'bg-muted text-muted-foreground' : variants[variant],
         blocked && 'cursor-not-allowed',
         fullWidth && 'w-full',

@@ -73,7 +73,7 @@ export function NewPasswordScreen() {
           description="At least 8 characters. Your partner will need the new one too."
         />
         <PasswordField
-          className="mt-7"
+          className="mt-8"
           label="New password"
           purpose="new"
           value={password}

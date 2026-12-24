@@ -84,9 +84,9 @@ export function SignInScreen() {
         }
       >
         <Logo />
-        <PageHeading className="mt-10" title="Hey, you made it." description="Sign in with your household login." />
+        <PageHeading className="mt-8" title="Hey, you made it." description="Sign in with your household login." />
         <TextField
-          className="mt-7"
+          className="mt-8"
           label="Email"
           type="email"
           inputMode="email"
@@ -102,7 +102,7 @@ export function SignInScreen() {
           }}
         />
         <PasswordField
-          className="mt-4"
+          className="mt-6"
           label="Password"
           purpose="current"
           value={password}

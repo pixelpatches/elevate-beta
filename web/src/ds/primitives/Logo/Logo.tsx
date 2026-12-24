@@ -8,13 +8,15 @@ export type LogoProps = {
 
 /** Elevate's mark: three grey bars rising to one spearmint bar (progress). */
 export function Logo({ variant = 'full', className }: LogoProps) {
+  // Beside the word it's small, so the page's heading stays the headline.
+  const size = variant === 'mark' ? 40 : 28
   const mark = (
     <svg
       role={variant === 'mark' ? 'img' : undefined}
       aria-label={variant === 'mark' ? 'Elevate' : undefined}
       aria-hidden={variant === 'full' ? true : undefined}
-      width="40"
-      height="40"
+      width={size}
+      height={size}
       viewBox="0 0 40 40"
       className="shrink-0"
     >
@@ -26,9 +28,9 @@ export function Logo({ variant = 'full', className }: LogoProps) {
   )
   if (variant === 'mark') return <span className={className}>{mark}</span>
   return (
-    <span className={cx('inline-flex items-center gap-3', className)}>
+    <span className={cx('inline-flex items-center gap-2', className)}>
       {mark}
-      <span className="font-display text-page font-bold tracking-tight">Elevate</span>
+      <span className="font-display text-title-sm font-semibold text-soft-foreground">Elevate</span>
     </span>
   )
 }
