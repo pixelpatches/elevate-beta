@@ -19,15 +19,15 @@ Both fonts ship with the app and Storybook (`@fontsource-variable/*`, imported i
   sizes={[
     { token: 'amount', px: 56, use: '420', display: true },
     { token: 'amount-sign', px: 48, use: '$', display: true },
+    { token: 'amount-sm', px: 44, use: '3200', display: true },
+    { token: 'amount-sign-sm', px: 36, use: '$', display: true },
     { token: 'display', px: 44, use: '$805', display: true },
     { token: 'page', px: 28, use: 'Runway looks clear-ish, How much came in?', display: true },
     { token: 'title', px: 22, use: 'No targets yet', display: true },
     { token: 'title-sm', px: 19, use: 'Coming up', display: true },
     { token: 'control', px: 16, use: 'Inputs and buttons (iPhone zooms below 16px)' },
-    { token: 'body', px: 15, use: 'Body copy, card titles, chips' },
-    { token: 'small', px: 14, use: 'Secondary text in messages and Setup' },
+    { token: 'body', px: 15, use: 'Body copy, messages, card titles, chips' },
     { token: 'meta', px: 13, use: 'Eyebrows, step labels, row details, hints' },
-    { token: 'caption', px: 12, use: 'Calendar weekdays, captions' },
   ]}
 />
 </Unstyled>
@@ -40,7 +40,10 @@ Both fonts ship with the app and Storybook (`@fontsource-variable/*`, imported i
   saved (44). The rest steps down: greeting or name 28, goal and section
   headings 19, key facts and rows 15, quiet details 13.
 - **In a flow** (Add funds, Deduct, Setup) the money leads: the amount you type
-  is 56, the question 28, the running total and each change 19, field labels 15.
+  is 56 (44 when other fields share the screen), the question 28, the running
+  total and each change 19, field labels 15.
+- **Sheet titles** are 19, like section headings.
+- 13 is the smallest size.
 - What's left to go is semibold, wherever it appears.
 - Money is formatted by `lib/money`, never by hand: dashboard numbers are
   whole dollars, and exact cents appear only on Target details.

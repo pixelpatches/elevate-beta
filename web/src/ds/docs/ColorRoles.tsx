@@ -17,11 +17,11 @@ function Swatch({ role }: { role: Role }) {
     <div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-3">
       <div className="h-14 rounded-md border border-border" style={{ background: `var(--${role.name})` }} />
       <div className="flex items-baseline justify-between gap-2">
-        <code className="text-small font-semibold text-foreground">{role.name}</code>
-        <code className="text-caption text-muted-foreground">{value}</code>
+        <code className="text-body font-semibold text-foreground">{role.name}</code>
+        <code className="text-meta text-muted-foreground">{value}</code>
       </div>
       <p className="m-0 text-meta text-soft-foreground">{role.job}</p>
-      {role.use ? <p className="m-0 text-caption text-muted-foreground">{role.use}</p> : null}
+      {role.use ? <p className="m-0 text-meta text-muted-foreground">{role.use}</p> : null}
     </div>
   )
 }

@@ -51,7 +51,7 @@ export function AccountStep({
           error={error?.field}
           onChange={(e) => setName(e.target.value)}
         />
-        <span className="mt-8 text-meta text-muted-foreground">Suggestions</span>
+        <span className="mt-8 text-body font-medium text-foreground">Suggestions</span>
         <div className="mt-3 flex flex-wrap gap-2">
           {suggestions.map((s) => (
             <Chip key={s} selected={trimmed === s} onClick={() => setName(s)}>

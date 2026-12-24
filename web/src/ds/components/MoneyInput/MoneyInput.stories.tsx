@@ -26,10 +26,7 @@ export const Large: Story = { args: { value: '420', hint: 'Cents are fine. You w
 
 export const LargeEmpty: Story = {}
 
-/** Setup's target amount step. */
-export const Medium: Story = { args: { size: 'md', value: '3143', hint: 'Over $400, so it splits into weekly slices.' } }
-
-/** Setup's "Already set aside?" sheet. */
+/** Next to other fields: Setup's name and amount step, and its "Already set aside?" sheet. */
 export const Small: Story = { args: { size: 'sm', value: '900' } }
 
 export const WithError: Story = {

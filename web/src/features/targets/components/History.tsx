@@ -18,7 +18,7 @@ export function History({ details, onOpen }: { details: TargetDetails; onOpen: (
         </h2>
         {history.length > 0 ? <span className="text-meta text-muted-foreground">{copy.history.entries(history.length)}</span> : null}
       </div>
-      {history.length === 0 && progress.carried_in_cents === 0 ? <p className="m-0 mt-2 text-small text-muted-foreground">{copy.history.empty}</p> : null}
+      {history.length === 0 && progress.carried_in_cents === 0 ? <p className="m-0 mt-2 text-body text-muted-foreground">{copy.history.empty}</p> : null}
       <ul className="-mx-2 mt-2 mb-0 flex list-none flex-col gap-0.5 p-0">
         {shown.map((e) => (
           <li key={e.entry_id}>

@@ -48,11 +48,11 @@ export function SliceTimeline({ label, items, className }: SliceTimelineProps) {
             <SliceMark mark={mark} />
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="flex items-baseline justify-between gap-3">
-                <span className="text-body font-semibold text-foreground">
+                <span className="text-body font-medium text-foreground">
                   {item.title}
                   <span className="sr-only">{markLabel[mark]}</span>
                 </span>
-                <span className="font-display text-control font-semibold text-foreground">{item.amount}</span>
+                <span className="text-body font-semibold text-foreground tabular-nums">{item.amount}</span>
               </span>
               <span className="text-meta text-muted-foreground">
                 {item.due}

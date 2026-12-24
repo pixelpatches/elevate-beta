@@ -5,12 +5,14 @@ const meta = {
   title: 'Components/MetaLine',
   component: MetaLine,
   tags: ['beta'],
-  args: { items: ['$3,143.02', 'Due Fri, Jan 15', 'Monthly', 'Checking A'] },
+  args: { items: ['Checking A', 'Monthly'], icon: 'wallet' },
   decorators: [(Story) => <div className="w-88">{Story()}</div>],
 } satisfies Meta<typeof MetaLine>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Board P3SetupSplit. */
+/** Board TypeSetupSplitAfter: under the amount and due date. */
 export const Default: Story = {}
+
+export const NoIcon: Story = { args: { items: ['Slice 2 of 4', 'Repeats monthly', 'Checking A'], icon: undefined } }

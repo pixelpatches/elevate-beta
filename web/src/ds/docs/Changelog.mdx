@@ -6,6 +6,21 @@ import { Meta } from '@storybook/addon-docs/blocks'
 
 Newest first. Dates are when the change merged into `staging`.
 
+## 2026-12-24 (Setup text hierarchy)
+
+- **Changed**: BottomSheet titles are 19px semibold (were 22 bold) and line up
+  with Close.
+- **Changed**: InlineMessage, Toast, IntroList and inline EmptyState text is
+  15px (was 14). DatePicker weekdays are 13px (were 12), and Celebration's
+  eyebrow is 13px (was 14).
+- **Changed**: SliceTimeline titles are medium and amounts 15px semibold, so
+  the amount leads.
+- **Changed**: MetaLine is now the quiet line (13px grey) and takes an `icon`.
+  The amount and due date sit above it.
+- **Removed**: MoneyInput `size="md"` (use `sm`), and the `text-small`,
+  `text-caption`, `text-amount-md` and `text-amount-sign-md` sizes. 13px is
+  now the smallest text.
+
 ## 2026-12-23 (flow text hierarchy)
 
 - **Changed**: PagedForm and PageHeading titles are 28px semibold (were 30

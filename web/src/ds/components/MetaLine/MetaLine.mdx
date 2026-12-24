@@ -5,21 +5,23 @@ import * as Stories from './MetaLine.stories'
 
 # MetaLine
 
-**Status: beta** · A dot-separated summary line under a heading. From the signed-off Setup preview boards.
+**Status: beta** · A quiet line of supporting facts under a heading. From the signed-off Setup preview boards.
 
 <Canvas of={Stories.Default} />
 
 ## Use when
 
-- A few short facts about the thing on screen: amount · due · repeats · account.
+- A few short facts that support the main ones: account · repeats.
 
 ## Don't use when
 
-- Sentences or anything over about five facts.
+- The facts people came for, like the amount or due date. Those lead, at 19px
+  and 15px, above this line.
+- Sentences or anything over about four facts.
 
 ## Anatomy
 
-Facts in soft text with muted dots between. Wraps between facts, never inside one.
+Optional icon, then 13px grey facts with dots between. Wraps between facts, never inside one.
 
 ## States
 
@@ -34,7 +36,7 @@ Dots are hidden from screen readers; a hidden comma is read between facts instea
 ```tsx
 import { MetaLine } from '@/ds'
 
-<MetaLine items={['$205.00', 'Due Wed, Dec 23', 'Monthly', 'Cash box']} />
+<MetaLine icon="wallet" items={['Cash box', 'Monthly']} />
 ```
 
 <ArgTypes of={Stories} />

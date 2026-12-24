@@ -20,7 +20,7 @@ export const AllIcons: Story = {
       {iconNames.map((n) => (
         <div key={n} className="flex flex-col items-center gap-2 rounded-md border border-border bg-card p-3">
           <Icon name={n} />
-          <code className="text-caption text-muted-foreground">{n}</code>
+          <code className="text-meta text-muted-foreground">{n}</code>
         </div>
       ))}
     </div>

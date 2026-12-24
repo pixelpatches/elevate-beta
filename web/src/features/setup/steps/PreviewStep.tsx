@@ -84,13 +84,18 @@ export function PreviewStep({
         </CtaFooter>
       }
     >
-      <MetaLine
-        items={[formatCents(bill.amount_cents ?? 0, { cents: 'always' }), dueOn(bill.due_on ?? ''), repeatsText, accountName]}
-      />
+      {/* Pulled up so the facts sit with the name, not with the card below. */}
+      <div className="-mt-3 flex flex-col gap-1">
+        <p className="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span className="font-display text-title-sm font-semibold text-foreground">{formatCents(bill.amount_cents ?? 0, { cents: 'always' })}</span>
+          <span className="text-body text-soft-foreground">{dueOn(bill.due_on ?? '')}</span>
+        </p>
+        <MetaLine icon="wallet" items={[accountName, repeatsText]} />
+      </div>
 
       {preview.isError && !p ? (
         <InlineMessage
-          className="mt-4"
+          className="mt-6"
           tone="attention"
           title="We couldn’t work out the slices."
           action={{ label: 'Try again', icon: 'refresh', onClick: () => void preview.refetch(), pending: preview.isFetching }}
@@ -100,15 +105,15 @@ export function PreviewStep({
       ) : null}
 
       {!p && slowLoad ? (
-        <SkeletonGroup label="Working out the slices" className="mt-4">
+        <SkeletonGroup label="Working out the slices" className="mt-6">
           <Skeleton shape="block" className="h-48" />
         </SkeletonGroup>
       ) : null}
 
       {p ? (
-        <Card className="mt-4">
+        <Card className="mt-6">
           {shortRunway(p) ? (
-            <p className="m-0 flex items-start gap-2 text-small text-attention">
+            <p className="m-0 flex items-start gap-2 text-body text-attention">
               <Icon name="alert" size={18} strokeWidth={2.2} className="mt-0.5 shrink-0" />
               <span>
                 {p.split
@@ -118,16 +123,16 @@ export function PreviewStep({
             </p>
           ) : null}
           {p.split && (slices[0]?.days_left ?? 0) < 0 ? (
-            <p className="m-0 text-small text-soft-foreground">Slice 1’s day already passed, so it’s due now and shows up first in Coming up.</p>
+            <p className="m-0 text-body text-pretty text-soft-foreground">Slice 1’s day already passed, so it’s due now and shows up first in Coming up.</p>
           ) : null}
           {p.split && !shortRunway(p) ? (
-            <p className="m-0 text-small text-soft-foreground">
+            <p className="m-0 text-body text-pretty text-soft-foreground">
               It’s over {threshold}, so it becomes {slices.length} even weekly slices, counting back from the due date. Each slice is a target
               of its own.
             </p>
           ) : null}
           {!p.split && !p.short_runway ? (
-            <p className="m-0 text-small text-soft-foreground">{threshold} or less stays one target. It shows up in Coming up the week it’s due.</p>
+            <p className="m-0 text-body text-pretty text-soft-foreground">{threshold} or less stays one target. It shows up in Coming up the week it’s due.</p>
           ) : null}
 
           {p.split ? (
@@ -145,7 +150,7 @@ export function PreviewStep({
                 ))}
               />
               {slices.length > 1 && slices.at(-1)?.goal_cents !== slices[0]?.goal_cents ? (
-                <span className="text-caption text-muted-foreground">Leftover cents ride on the last slice.</span>
+                <span className="text-meta text-muted-foreground">Leftover cents ride on the last slice.</span>
               ) : null}
             </>
           ) : (
@@ -196,7 +201,7 @@ function SingleTarget({ name, slice }: { name: string; slice: Slice | undefined 
   const remaining = slice?.remaining_cents ?? goal
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex justify-between text-small">
+      <div className="flex items-baseline justify-between gap-2 text-body">
         <span className="font-semibold">{name}</span>
         <span className="text-soft-foreground">
           {formatCents(credited)} <span className="text-muted-foreground">/ {formatCents(goal)}</span>
@@ -208,7 +213,7 @@ function SingleTarget({ name, slice }: { name: string; slice: Slice | undefined 
         label={name}
         valueText={`${formatCents(credited)} of ${formatCents(goal)}`}
       />
-      <span className="text-meta text-muted-foreground">{formatCents(remaining)} to go</span>
+      <span className="text-meta font-semibold text-soft-foreground">{formatCents(remaining)} to go</span>
     </div>
   )
 }

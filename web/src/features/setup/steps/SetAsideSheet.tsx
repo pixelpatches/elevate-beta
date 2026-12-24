@@ -45,7 +45,7 @@ export function SetAsideSheet({
   return (
     <BottomSheet open={open} onClose={onClose} title={`Already set aside for ${name}?`}>
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <p className="m-0 text-small text-soft-foreground">
+        <p className="m-0 text-body text-pretty text-soft-foreground">
           {p?.split ? 'Got a head start? Add it and it fills the slices in order.' : 'Got a head start? Add it and it counts toward this target.'}
         </p>
         <MoneyInput
@@ -66,7 +66,7 @@ export function SetAsideSheet({
         ) : null}
         {p?.split ? (
           <Card tone="sunken" className="gap-3">
-            <span className="text-meta text-muted-foreground">Where it lands: slice 1 first, then the next</span>
+            <span className="text-body font-medium text-pretty text-foreground">Where it lands: slice 1 first, then the next</span>
             <SliceTimeline
               label="Where it lands"
               items={timelineItems(slices, true, (s) => (

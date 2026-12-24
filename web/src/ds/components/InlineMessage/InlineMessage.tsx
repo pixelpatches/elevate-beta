@@ -49,7 +49,7 @@ export function InlineMessage({
       id={id}
       className={cx(
         'flex animate-rise items-start gap-3 bg-card motion-reduce:animate-fade-in',
-        banner ? 'rounded-md px-4 py-3 text-meta' : cx('rounded-md border-l-3 p-4 text-small', t.stripe),
+        banner ? 'rounded-md px-4 py-3 text-meta' : cx('rounded-md border-l-3 p-4 text-body', t.stripe),
         className,
       )}
     >

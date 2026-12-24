@@ -9,8 +9,6 @@ import * as Stories from './MoneyInput.stories'
 
 <Canvas of={Stories.Large} />
 
-<Canvas of={Stories.Medium} />
-
 <Canvas of={Stories.Small} />
 
 <Canvas of={Stories.InlineEmpty} />
@@ -22,8 +20,8 @@ import * as Stories from './MoneyInput.stories'
 ## Use when
 
 - **lg**: the amount step of Add funds and Deduct ("How much came in?").
-- **md**: setup's target amount step.
-- **sm**: an amount inside a sheet, like setup's "Already set aside?".
+- **sm**: an amount that shares the screen with other fields: setup's name and
+  amount step, and "Already set aside?".
 - **inline**: the amount for one target in the Add funds / Deduct picker.
 
 ## Don't use when
@@ -33,14 +31,14 @@ import * as Stories from './MoneyInput.stories'
 
 ## Anatomy
 
-1 Label (above; screen-reader only for inline) · 2 `$` sign (a `−` before it for deduct) · 3 Typed amount · 4 Underline (lg/md) or border (inline) · 5 Hint or error (not inline).
+1 Label (above; screen-reader only for inline) · 2 `$` sign (a `−` before it for deduct) · 3 Typed amount · 4 Underline (lg/sm) or border (inline) · 5 Hint or error (not inline).
 
 ## States
 
 - Empty: placeholder `0` in muted grey; inline is a dashed `$0` box.
-- Filled: light underline (lg, md, sm) or light border on the dark ground (inline).
+- Filled: light underline (lg, sm) or light border on the dark ground (inline).
 - Focus: the underline or border uses the focus ring color.
-- Sizes: lg $ 48 / 56px, md $ 40 / 48px, sm $ 36 / 44px, inline 16px in a 36px box.
+- Sizes: lg $ 48 / 56px, sm $ 36 / 44px, inline 16px in a 36px box.
 - Error: amber underline or border plus an alert icon and plain words, never red. Inline puts the words next to the row (the row owns them), not inside the field.
 
 ## Rules

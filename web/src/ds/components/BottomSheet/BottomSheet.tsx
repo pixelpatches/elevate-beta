@@ -152,9 +152,9 @@ export function BottomSheet({ open, onClose, title, eyebrow, children, className
         >
           <span aria-hidden="true" className="h-1 w-10 self-center rounded-full bg-input" />
           <div className="flex items-start justify-between gap-3">
-            <div className="flex flex-col gap-1">
+            <div className="flex min-h-11 flex-col justify-center gap-1">
               {eyebrow ? <span className="text-meta text-muted-foreground">{eyebrow}</span> : null}
-              <h2 id="sheet-title" className="m-0 font-display text-title font-bold">
+              <h2 id="sheet-title" className="m-0 font-display text-title-sm font-semibold">
                 {title}
               </h2>
             </div>

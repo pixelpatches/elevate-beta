@@ -106,19 +106,15 @@
   --font-display: 'Space Grotesk Variable', 'Space Grotesk', 'Inter Variable', Inter, system-ui, sans-serif;
 
   --text-*: initial;
-  --text-caption: 0.75rem; /* 12px: calendar weekdays, chart captions */
-  --text-caption--line-height: 1.4;
-  --text-meta: 0.8125rem; /* 13px: helper text, row details, hints */
+  --text-meta: 0.8125rem; /* 13px: helper text, row details, hints, calendar weekdays */
   --text-meta--line-height: 1.4;
-  --text-small: 0.875rem; /* 14px: secondary text in messages and Setup */
-  --text-small--line-height: 1.45;
-  --text-body: 0.9375rem; /* 15px: body copy, card titles, chips */
+  --text-body: 0.9375rem; /* 15px: body copy, messages, card titles, chips */
   --text-body--line-height: 1.5;
   --text-control: 1rem; /* 16px: inputs and buttons */
   --text-control--line-height: 1.4;
-  --text-title-sm: 1.1875rem; /* 19px: section headings (Coming up), goal, pace and change numbers */
+  --text-title-sm: 1.1875rem; /* 19px: section headings (Coming up), sheet titles, goal, pace and change numbers */
   --text-title-sm--line-height: 1.25;
-  --text-title: 1.375rem; /* 22px: empty-state and card titles */
+  --text-title: 1.375rem; /* 22px: full-page empty states */
   --text-title--line-height: 1.2;
   --text-page: 1.75rem; /* 28px: Home heading, target name, page and step headings */
   --text-page--line-height: 1.15;
@@ -128,13 +124,9 @@
   --text-amount-sign--line-height: 1;
   --text-amount: 3.5rem; /* 56px: the amount being typed in Add funds / Deduct */
   --text-amount--line-height: 1;
-  --text-amount-sign-md: 2.5rem; /* 40px: the $ on setup's target amount step */
-  --text-amount-sign-md--line-height: 1;
-  --text-amount-md: 3rem; /* 48px: the amount typed on setup's target amount step */
-  --text-amount-md--line-height: 1;
-  --text-amount-sign-sm: 2.25rem; /* 36px: the $ in a sheet's amount input (setup's set-aside) */
+  --text-amount-sign-sm: 2.25rem; /* 36px: the $ where an amount shares the screen with other fields */
   --text-amount-sign-sm--line-height: 1;
-  --text-amount-sm: 2.75rem; /* 44px: the amount typed in a sheet */
+  --text-amount-sm: 2.75rem; /* 44px: the amount typed there (setup, sheets) */
   --text-amount-sm--line-height: 1;
 
   /* Motion. Every animation also has a Reduce Motion version (fade or none). */
