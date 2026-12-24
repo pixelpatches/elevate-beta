@@ -36,11 +36,11 @@ export function ResetExpiredScreen() {
       footer={
         <CtaFooter note={message ? <InlineMessage tone="attention" live="assertive" title={message.title}>{message.body}</InlineMessage> : undefined}>
           <div className="flex w-full flex-col gap-3">
-            <Button variant="secondary" fullWidth pending={pending} pendingLabel="Sending a link…" onClick={() => void newLink()}>
-              Send a new link
-            </Button>
-            <Button fullWidth onClick={back}>
+            <Button variant="secondary" fullWidth onClick={back}>
               Back to sign in
+            </Button>
+            <Button fullWidth pending={pending} pendingLabel="Sending a link…" onClick={() => void newLink()}>
+              Send a new link
             </Button>
           </div>
         </CtaFooter>
