@@ -8,7 +8,7 @@
 ## Rules
 - Colors: role tokens only (bg-card, text-progress, border-input). No hex, no Tailwind palette, no arbitrary values.
 - Tappable or not: an outline (border-input) means tap or type; information is bg-card with no outline. Dashed = empty spot to fill; ring = pick one; chevron = opens; filled circle = icon button.
-- Type: text-meta, text-body, text-control, text-title-sm, text-title, text-page, text-display, text-amount-sign, text-amount, text-amount-sign-sm, text-amount-sm; 13px (text-meta) is the smallest; font-sans (Inter), font-display (Space Grotesk).
+- Type: text-meta, text-body, text-control, text-title-sm, text-title, text-page, text-display, text-amount-sign, text-amount, text-amount-sign-sm, text-amount-sm; 14px (text-meta) is the smallest; font-sans (Instrument Sans), font-display (Space Grotesk).
 - Radius: rounded-xs 8, sm 12, md 16 (inputs, rows), lg 20 (cards, toasts), xl 28 (sheets), full (pills).
 - Grid: 8pt (steps of 8px, 4px half steps; no fractional Tailwind steps except 0.5).
 - Principles: follow the Laws of UX page (Fitts, Hick, Doherty 400ms, goal-gradient, peak-end...).

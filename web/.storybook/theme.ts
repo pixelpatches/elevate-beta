@@ -9,7 +9,7 @@ export const elevateTheme = create({
     base: 'dark',
     brandTitle: 'Elevate design system',
     brandTarget: '_self',
-    fontBase: 'Inter, system-ui, sans-serif',
+    fontBase: '"Instrument Sans Variable", system-ui, sans-serif',
     fontCode: 'ui-monospace, SFMono-Regular, Menlo, monospace',
     colorPrimary: c('primary'),
     colorSecondary: c('funded-soft'),

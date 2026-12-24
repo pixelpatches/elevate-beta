@@ -129,7 +129,7 @@ export function PreviewStep({ amountCents, sourceName, allocations, saving, save
                 ? [
                     {
                       label: copy.preview.weekAfter,
-                      value: `${formatDollars(week.dollars.made)} of ${formatDollars(week.dollars.needed)}${week.all_funded ? ` · ${copy.preview.allFunded}` : ''}`,
+                      value: `${formatDollars(week.dollars.made)} of ${formatDollars(week.dollars.needed)}${week.all_funded ? `\u00a0· ${copy.preview.allFunded}` : ''}`,
                     },
                   ]
                 : []),

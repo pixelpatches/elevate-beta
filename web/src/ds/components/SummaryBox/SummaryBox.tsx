@@ -14,7 +14,7 @@ export function SummaryBox({ rows, className }: SummaryBoxProps) {
       {rows.map((r) => (
         <div key={r.label} className="flex justify-between gap-2">
           <dt className="shrink-0 text-muted-foreground">{r.label}</dt>
-          <dd className="m-0 text-right font-medium">{r.value}</dd>
+          <dd className="m-0 text-right font-medium text-balance">{r.value}</dd>
         </div>
       ))}
     </dl>
