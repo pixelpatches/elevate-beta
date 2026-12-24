@@ -64,6 +64,7 @@ func NewServer(cfg Config) http.Handler {
 	mux.Handle("POST /api/household/first-win-seen", s.household(s.firstWinSeen))
 	mux.Handle("POST /api/household/setup-done", s.household(s.setupDone))
 	mux.Handle("GET /api/home", s.household(s.home))
+	mux.Handle("GET /api/month", s.household(s.month))
 	mux.Handle("GET /api/accounts", s.household(s.listAccounts))
 	mux.Handle("POST /api/accounts", s.household(s.createAccount))
 	mux.Handle("PATCH /api/accounts/{id}", s.household(s.renameAccount))
@@ -212,6 +213,48 @@ func (s *server) home(w http.ResponseWriter, r *http.Request, _ string, hh store
 		Home:         money.BuildHome(plans, hh.Today(s.cfg.Now()), hh.WeekStartsOn),
 		LastAddCents: last,
 	})
+}
+
+// month is Home's Month view (?month=2027-01; this month when left out).
+func (s *server) month(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
+	today := hh.Today(s.cfg.Now())
+	month := today.MonthStart()
+	if q := r.URL.Query().Get("month"); q != "" {
+		m, err := money.ParseMonth(q)
+		if err != nil {
+			writeError(w, http.StatusUnprocessableEntity, "invalid", err.Error())
+			return
+		}
+		month = m
+	}
+	plans, err := s.db.LoadPlans(r.Context(), hh.ID)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	if first, last := money.MonthRange(plans, today); month < first || month > last {
+		writeError(w, http.StatusUnprocessableEntity, "invalid", "that month is too far away")
+		return
+	}
+	// A month still ahead has no pace yet, so it shows this month's.
+	paced := min(month, today.MonthStart())
+	saved, err := s.db.SavedBetween(r.Context(), hh.ID, paced, paced.MonthEnd())
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	in := money.MonthInput{
+		Plans: plans, Month: month, Today: today, WeekStartsOn: hh.WeekStartsOn,
+		SplitThreshold: hh.SplitThreshold, Saved: saved,
+	}
+	// Only a month that's over says when each target got funded.
+	if month < today.MonthStart() {
+		if in.Entries, err = s.db.TargetEntries(r.Context(), hh, money.TargetsDueIn(plans, month)); err != nil {
+			s.fail(w, err)
+			return
+		}
+	}
+	writeJSON(w, http.StatusOK, money.BuildMonth(in))
 }
 
 // HomeResponse is Home plus what the Add funds flow offers from it.

@@ -132,6 +132,8 @@ select
   coalesce(b.starts_on, (t.created_at at time zone h.time_zone)::date)::date as plan_starts_on,
   b.recurrence_unit,
   coalesce(b.recurrence_every, 1)::int as recurrence_every,
+  b.first_due_on as bill_first_due_on,
+  b.ends_on as bill_ends_on,
   ac.name as account_name,
   coalesce(tb.funded_cents, 0)::bigint as funded_cents,
   -- Money logged after Setup (not a starting amount): only then is a
@@ -165,6 +167,8 @@ type ListActiveTargetsRow struct {
 	PlanStartsOn    money.Date
 	RecurrenceUnit  *string
 	RecurrenceEvery int32
+	BillFirstDueOn  *money.Date
+	BillEndsOn      *money.Date
 	AccountName     string
 	FundedCents     int64
 	Logged          bool
@@ -195,6 +199,8 @@ func (q *Queries) ListActiveTargets(ctx context.Context, householdID string) ([]
 			&i.PlanStartsOn,
 			&i.RecurrenceUnit,
 			&i.RecurrenceEvery,
+			&i.BillFirstDueOn,
+			&i.BillEndsOn,
 			&i.AccountName,
 			&i.FundedCents,
 			&i.Logged,
