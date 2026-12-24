@@ -214,7 +214,7 @@ export function DatePicker({ label, value, onValueChange, today, min, className 
       </div>
       <div className="grid grid-cols-7">
         {weekdays.map(([short, long], i) => (
-          <abbr key={i} title={long} className="text-center text-caption text-muted-foreground no-underline">
+          <abbr key={i} title={long} className="text-center text-meta text-muted-foreground no-underline">
             {short}
           </abbr>
         ))}

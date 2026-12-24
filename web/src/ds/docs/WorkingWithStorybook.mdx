@@ -318,3 +318,23 @@ docs pages say which one fits, under **Use when** and **Don't use when**:
 click **All**, then press the right arrow key twice. Next, open **Many
 Options**, switch the viewport to **Small phone** and scroll the segments
 sideways. Can you still tell there's more to see?
+
+## Lesson 11: using the changelog as a to-do list
+
+When a piece loses an option, the **Changelog** page (under About) says what
+to use instead. This time MoneyInput lost its middle size:
+
+```tsx
+// before
+<MoneyInput size="md" label="Amount" value={amount} onValueChange={setAmount} />
+// after
+<MoneyInput size="sm" label="Amount" value={amount} onValueChange={setAmount} />
+```
+
+If a screen still asks for `md`, the type check fails and names the file, so
+nothing can be missed.
+
+**Your turn (5 minutes):** open **Components → MoneyInput → Small** and find
+`size` in the **Controls** panel. Which three choices are left? Then open
+**Components → MetaLine → Default**, clear the `icon` control and see how the
+line changes.

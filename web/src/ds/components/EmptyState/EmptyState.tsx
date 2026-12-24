@@ -35,7 +35,7 @@ export function EmptyState({ art = 'blocks', title, children, action, size = 'pa
       ) : null}
       <h2 className={cx('m-0 font-display font-bold', page ? 'text-title' : 'text-title-sm')}>{title}</h2>
       {children ? (
-        <p className={cx('m-0 max-w-75 text-soft-foreground', page ? 'text-body' : 'text-small')}>{children}</p>
+        <p className={"m-0 max-w-75 text-body text-soft-foreground"}>{children}</p>
       ) : null}
       {action ? <div className={page ? 'mt-2 w-full' : ''}>{action}</div> : null}
     </div>

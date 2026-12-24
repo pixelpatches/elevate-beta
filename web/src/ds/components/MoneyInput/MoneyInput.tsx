@@ -19,11 +19,10 @@ export type MoneyInputProps = Omit<
   labelHidden?: boolean
   /**
    * lg: the big amount on Add funds / Deduct step 1 ($ 48px, amount 56px).
-   * md: setup's target amount step ($ 40px, amount 48px).
-   * sm: amounts in a sheet, like setup's "Already set aside?" ($ 36px, amount 44px).
+   * sm: an amount that shares the screen with other fields, in Setup and in sheets ($ 36px, amount 44px).
    * inline: the small field in a target row, dashed "$0" while empty.
    */
-  size?: 'lg' | 'md' | 'sm' | 'inline'
+  size?: 'lg' | 'sm' | 'inline'
   /** Shows a minus before the $ (Deduct rows: "−$60"). The value itself stays positive. */
   negative?: boolean
   /** A quiet line under the field (not inline). Hidden while `error` shows. */
@@ -119,8 +118,7 @@ export function MoneyInput({
 
   const type = {
     lg: { sign: 'text-amount-sign', amount: 'text-amount', pad: 'pb-2' },
-    md: { sign: 'text-amount-sign-md', amount: 'text-amount-md', pad: 'pb-2' },
-    sm: { sign: 'text-amount-sign-sm', amount: 'text-amount-sm', pad: 'pb-1' },
+    sm: { sign: 'text-amount-sign-sm', amount: 'text-amount-sm', pad: 'pb-2' },
   }[size]
   return (
     <div className={cx('flex flex-col gap-2', className)}>

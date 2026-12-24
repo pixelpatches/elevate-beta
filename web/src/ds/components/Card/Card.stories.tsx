@@ -6,7 +6,7 @@ const meta = {
   component: Card,
   tags: ['beta'],
   args: {
-    children: <p className="m-0 text-small text-soft-foreground">$400 or less stays one target. It shows up in Coming up the week it’s due.</p>,
+    children: <p className="m-0 text-body text-soft-foreground">$400 or less stays one target. It shows up in Coming up the week it’s due.</p>,
   },
   decorators: [(Story) => <div className="w-88">{Story()}</div>],
 } satisfies Meta<typeof Card>

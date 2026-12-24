@@ -54,8 +54,8 @@ export function TargetNameStep({
           onChange={(e) => setName(e.target.value)}
         />
         <MoneyInput
-          className="mt-6"
-          size="md"
+          className="mt-8"
+          size="sm"
           label="Amount"
           value={amountText}
           onValueChange={setAmountText}

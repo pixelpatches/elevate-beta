@@ -49,7 +49,7 @@ export function Toast({ message, detail, action, duration = 6000, onTimeout, cla
       )}
     >
       <div className={cx('flex items-center gap-3 py-2 pl-4', action ? 'pr-2' : 'pr-4')}>
-        <p className="m-0 min-w-0 flex-1 py-2 text-small">
+        <p className="m-0 min-w-0 flex-1 py-2 text-body">
           {message}
           {detail ? <span className="block text-muted-foreground">{detail}</span> : null}
         </p>

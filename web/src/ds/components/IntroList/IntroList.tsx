@@ -36,8 +36,8 @@ export function IntroList({ items, className }: IntroListProps) {
             <Icon name={item.icon} size={20} strokeWidth={2} />
           </span>
           <span className="flex flex-col gap-1 pt-0.5">
-            <span className="text-control font-semibold text-foreground">{item.title}</span>
-            <span className="text-small text-soft-foreground">{item.body}</span>
+            <span className="text-body font-semibold text-foreground">{item.title}</span>
+            <span className="text-body text-soft-foreground">{item.body}</span>
           </span>
         </li>
       ))}

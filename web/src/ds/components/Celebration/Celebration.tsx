@@ -62,7 +62,7 @@ export function Celebration({ eyebrow, title, body, actionLabel, onAction, class
         <span className="flex size-24 animate-rise items-center justify-center rounded-full bg-funded text-funded-foreground motion-reduce:animate-none">
           <Icon name="check" size={32} strokeWidth={3} />
         </span>
-        <span className="mt-7 text-small font-semibold tracking-wide text-funded-soft uppercase">{eyebrow}</span>
+        <span className="mt-7 text-meta font-semibold tracking-wide text-funded-soft uppercase">{eyebrow}</span>
         <h1 id="celebration-title" className="m-0 mt-3 font-display text-page font-bold tracking-tight">
           {title}
         </h1>
