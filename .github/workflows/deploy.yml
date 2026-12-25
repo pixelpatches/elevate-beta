@@ -50,7 +50,7 @@ jobs:
         run: |
           terraform -chdir=infra/envs/staging init -input=false
           terraform -chdir=infra/envs/staging apply -input=false -auto-approve
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         with:
           version: latest
       - name: Migrate staging database
@@ -75,7 +75,7 @@ jobs:
             terraform -chdir=infra/envs/$ws apply -input=false -auto-approve
             echo "::endgroup::"
           done
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         with:
           version: latest
       - name: Migrate prod database
