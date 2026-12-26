@@ -387,6 +387,32 @@ func (q *Queries) RestoreEntry(ctx context.Context, arg RestoreEntryParams) erro
 	return err
 }
 
+const savedBetween = `-- name: SavedBetween :one
+select coalesce(sum(a.amount_cents), 0)::bigint as saved_cents
+from allocations a
+join entries e on e.id = a.entry_id
+join targets t on t.id = a.target_id
+join households h on h.id = a.household_id
+where a.household_id = $1 and e.voided_at is null and t.archived_at is null
+  and (e.occurred_at at time zone h.time_zone)::date
+      between $2::date and $3::date
+`
+
+type SavedBetweenParams struct {
+	HouseholdID string
+	FromDay     money.Date
+	ToDay       money.Date
+}
+
+// Net money saved on active targets from one calendar day through another, in
+// the household's time zone: adds and starting amounts minus deducts.
+func (q *Queries) SavedBetween(ctx context.Context, arg SavedBetweenParams) (int64, error) {
+	row := q.db.QueryRow(ctx, savedBetween, arg.HouseholdID, arg.FromDay, arg.ToDay)
+	var saved_cents int64
+	err := row.Scan(&saved_cents)
+	return saved_cents, err
+}
+
 const targetFunding = `-- name: TargetFunding :many
 select target_id, funded_cents from target_balances
 where household_id = $1 and target_id = any($2::uuid[])

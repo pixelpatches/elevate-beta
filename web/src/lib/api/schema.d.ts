@@ -218,6 +218,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/month": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Home's Month view: everything due in one calendar month */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description the month to show, from first_month to last_month; this month when left out */
+                    month?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Month */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Month"];
+                    };
+                };
+                422: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts": {
         parameters: {
             query?: never;
@@ -1205,6 +1245,107 @@ export interface components {
              * @description set when every target shares one account
              */
             account_id?: string;
+        };
+        /** @description one slice due in the month */
+        MonthSlice: {
+            slice_number: number;
+            slice_count: number;
+            due_on: components["schemas"]["Date"];
+            goal_cents: number;
+            credited_cents: number;
+            funded: boolean;
+            /** @description part of a repeat that hasn't started */
+            planned: boolean;
+        };
+        /** @description one name in the month: a target, or all of a bill's slices due in it */
+        MonthItem: {
+            /**
+             * Format: uuid
+             * @description opens its details; missing for a repeat that hasn't started
+             */
+            target_id?: string;
+            /** Format: uuid */
+            bill_id?: string;
+            name: string;
+            /** @description this month: the first day that still needs money, or the last day once none does; other months: the first day */
+            due_on: components["schemas"]["Date"];
+            days_left: number;
+            /**
+             * @description moved: came up short and a later month took over the rest
+             * @enum {string}
+             */
+            status: "funded" | "open" | "late" | "moved" | "planned";
+            repeats?: components["schemas"]["Repeats"];
+            slices: components["schemas"]["MonthSlice"][];
+            slices_funded: number;
+            /** @description slices that are a start on a bill due after this month */
+            later_bill?: {
+                slices: number;
+                due_on: components["schemas"]["Date"];
+            };
+            goal_cents: number;
+            credited_cents: number;
+            remaining_cents: number;
+            /** @description even blocks for a single target's bar (D110) */
+            blocks: number;
+            moved_cents: number;
+            /** @description the month that took it over, YYYY-MM */
+            moved_to?: string;
+            /** @description past months: days after its due day that the last money came */
+            days_late: number;
+            /** @description whole dollars (goal, remaining, next, moved round up; saved rounds down until funded) */
+            dollars: {
+                goal: number;
+                saved: number;
+                remaining: number;
+                /** @description what the slice due on due_on still needs */
+                next: number;
+                moved: number;
+            };
+        };
+        Month: {
+            /** @example 2027-01 */
+            month: string;
+            /** @enum {string} */
+            when: "past" | "current" | "future";
+            today: components["schemas"]["Date"];
+            this_month: string;
+            /** @description the month saving started */
+            first_month: string;
+            /** @description 12 months ahead */
+            last_month: string;
+            starts_on: components["schemas"]["Date"];
+            ends_on: components["schemas"]["Date"];
+            needed_cents: number;
+            made_cents: number;
+            remaining_cents: number;
+            /** @description this month only: everything due before this week, plus this week's mark */
+            ideal_today_cents: number;
+            to_todays_mark_cents: number;
+            /**
+             * @description against today's mark, like the week (this month only)
+             * @enum {string}
+             */
+            standing: "on_pace" | "ahead" | "behind";
+            dollars: {
+                needed: number;
+                made: number;
+                remaining: number;
+                to_todays_mark: number;
+            };
+            all_funded: boolean;
+            /** @description the month that took over what's left; missing when nothing moved or it went to several */
+            moved_to?: string;
+            /** @description actual: saved in the month / its days so far (a future month shows this month's). needed: the lowest steady amount per day that meets every due date left; other months: total / days */
+            pace: components["schemas"]["Pace"];
+            items: components["schemas"]["MonthItem"][];
+            funded_count: number;
+            /** @description the funded items' goals added up */
+            funded_dollars: number;
+            /** @description repeats due later this month that haven't started; not in the totals */
+            planned: components["schemas"]["MonthItem"][];
+            /** @description this month only: the first 7 days of the next one */
+            peek: components["schemas"]["MonthItem"][];
         };
         Home: {
             /** @description newest add's amount for the "Last added" chip (setup starting amounts don't count) */

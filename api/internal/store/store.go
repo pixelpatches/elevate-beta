@@ -428,12 +428,17 @@ func (s *Store) LoadPlans(ctx context.Context, hh string) ([]money.HomePlan, err
 			if r.RecurrenceUnit != nil {
 				repeats = &money.Recurrence{Unit: *r.RecurrenceUnit, Every: int(r.RecurrenceEvery)}
 			}
-			plans = append(plans, money.HomePlan{
+			plan := money.HomePlan{
 				BillID:  billID,
 				Repeats: repeats,
+				EndsOn:  r.BillEndsOn,
 				Plan:    money.PlanInput{Total: money.Cents(r.PlanTotalCents), StartsOn: r.PlanStartsOn},
 				Targets: map[string]money.TargetMeta{},
-			})
+			}
+			if r.BillFirstDueOn != nil {
+				plan.FirstDue = *r.BillFirstDueOn
+			}
+			plans = append(plans, plan)
 		}
 		p := &plans[i]
 		p.Plan.Slices = append(p.Plan.Slices, money.SliceInput{
@@ -456,6 +461,13 @@ func (s *Store) LastAddAmount(ctx context.Context, hh string) (*money.Cents, err
 		return nil, err
 	}
 	return &c, nil
+}
+
+// SavedBetween is the net money saved on active targets from one calendar day
+// through another (deducts lower it).
+func (s *Store) SavedBetween(ctx context.Context, hh string, from, to money.Date) (money.Cents, error) {
+	c, err := s.q().SavedBetween(ctx, sqlcdb.SavedBetweenParams{HouseholdID: hh, FromDay: from, ToDay: to})
+	return money.Cents(c), err
 }
 
 // SetTargetPriority flags or unflags a target as a priority.

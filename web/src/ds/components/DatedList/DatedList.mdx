@@ -1,0 +1,58 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './DatedList.stories'
+
+<Meta of={Stories} />
+
+# DatedList
+
+**Status: beta** · Targets in date order: the day, the name, one quiet line and the amount.
+
+<Canvas of={Stories.Default} />
+
+<Canvas of={Stories.Planned} />
+
+<Canvas of={Stories.Folded} />
+
+## Use when
+
+- Looking at a month that's over or still ahead, or at the first week of the next one.
+- Folding away the funded targets of this month (`fold`).
+
+## Don't use when
+
+- The target still needs money now: TargetCard.
+- Home's shelf: ShelfList.
+
+## Anatomy
+
+1 Day and weekday · 2 Name · 3 Optional quiet line · 4 Amount, the heavier one · 5 Check once funded · 6 Chevron when it opens. With `fold`: one line with a check, a count, the names and their total.
+
+## States
+
+Rows that open (chevron, press, focus) · rows that don't (planned repeats) · short (“$136 / $221”) · folded · opened.
+
+## Rules
+
+- Never say “missed”. A short slice says where the money moved.
+- Late is a quiet grey line, never amber: the month is over.
+
+## Accessibility
+
+A real list with a name. Each row's button reads the name and the full date (“Gym, Tue Jan 5”), and the check says “funded”. The folded line is a button with `aria-expanded`.
+
+## Code
+
+```tsx
+import { DatedList } from '@/ds'
+
+<DatedList label="What December held" items={items} />
+<DatedList label="Funded in January" fold={{ label: '3 funded', detail: 'Geico, Gym, Water', amount: '$713' }} items={items} />
+```
+
+## Related
+
+TargetCard, ShelfList, MonthSwitcher
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />

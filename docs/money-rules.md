@@ -83,6 +83,33 @@ first.
   target for the runway view. **All funded**: `all_funded` is true and
   `next_week` lists next week's open slices to offer first.
 
+## Month view
+
+`GET /api/month?month=2027-01`, one calendar month (this month when left out).
+It's the same money as Home's week, zoomed out.
+
+- **In the month**: every slice and target due in it, one item per name (all
+  of a bill's slices together). This month also holds late targets from
+  earlier months. Nothing goes on a shelf.
+- **Rolled-over slices**: when the shortfall is already in the goals of other
+  slices in the month, the slice counts only what it got. In a past month, a
+  shortfall that went to a later month stays in that month's total and shows
+  as `moved`, with the month that took it over. A late target counts as moved
+  to today's month. Nothing is ever "missed".
+- **Today's mark**: everything due before this week, plus this week's own
+  mark. So Week and Month agree.
+- **Actual pace**: net money saved this month ÷ days so far. The first month
+  counts from the day saving started. A month still ahead shows this month's.
+- **Needed pace**: the lowest steady amount per day that meets every due date
+  left this month: for each date, everything due by then ÷ days until it, and
+  the steepest wins. Past and future months: the month's total ÷ its days.
+- **Repeats that haven't started** are planned at the bill's current amount and
+  split as usual, counting back to the day after the occurrence before. A
+  future month counts them in its total. This month lists them apart
+  (`planned`), because they can't take money yet.
+- **Range**: back to the month saving started, forward 12 months.
+- Past months show today's knowledge: undoing an old entry changes them.
+
 ## Target details
 
 - One target, or with `view=bill` a whole split bill. Exact cents.

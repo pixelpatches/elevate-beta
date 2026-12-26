@@ -62,9 +62,10 @@ export function Gauge({ madeCents, neededCents, markCents, value, goal, caption,
   }
 
   return (
+    // The drawing is bigger than its box, so it never takes taps meant for what's above it.
     // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an SVG drawing named as one image
     <div role="img" aria-label={label} className={cx('relative mx-auto h-48 w-76', className)}>
-      <svg aria-hidden="true" className="absolute -top-12 -left-5 overflow-visible" width="340" height="214" viewBox="-20 -46 340 214">
+      <svg aria-hidden="true" className="pointer-events-none absolute -top-12 -left-5 overflow-visible" width="340" height="214" viewBox="-20 -46 340 214">
         <defs>
           <pattern id={hatch} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <rect width="6" height="6" className="fill-secondary" />
