@@ -3,7 +3,7 @@
 // a board; they're listed in the PR for Valmé. Exact cents everywhere here.
 
 import type { AccountDetails, AccountGap, AccountRow, AccountTarget } from '@/lib/api'
-import { monthDay, weekdayMonthDay } from '@/lib/dates'
+import { dueLabel, monthDay, weekdayMonthDay } from '@/lib/dates'
 import { formatCents } from '@/lib/money'
 import { namesList, sentence } from '@/lib/words'
 
@@ -124,7 +124,8 @@ export const adjustedToast = (a: AccountDetails) => ({
 
 export const undoneAdjustment = (name: string, before: number) => ({ message: `Undone. ${name} shows ${exact(before)} again.` }) // NEW
 
-export const dueWords = (t: AccountTarget) => (t.status === 'late' ? `was due ${monthDay(t.due_on)}` : `due ${monthDay(t.due_on)}`)
+/** "due Jan 9", or "3 days late". */
+export const dueWords = (t: AccountTarget) => (t.status === 'late' ? dueLabel(t.due_on, t.days_left, false) : `due ${monthDay(t.due_on)}`)
 
 /** What a history row says: "Paycheck", "Dec 22 · 2 targets". */
 export function rowWords(r: AccountRow) {
@@ -145,7 +146,7 @@ export function rowWords(r: AccountRow) {
   }
 }
 
-/** The sheet for a payment or an adjustment: "Adjusted Wed Dec 23 · Checking". */
+/** The sheet for a payment or an adjustment: "Adjusted Wed, Dec 23 · Checking". */
 export const rowEyebrow = (r: AccountRow, account: string) =>
   r.kind === 'paid' ? `Paid ${weekdayMonthDay(r.on)} · ${namesList(r.names)}` : `Adjusted ${weekdayMonthDay(r.on)} · ${account}`
 

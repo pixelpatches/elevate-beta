@@ -8,7 +8,7 @@ import { Spinner } from '../Spinner/Spinner'
 export type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'disabled'> & {
   /** primary = the one main action on a screen; secondary = everything else; text = a quiet link-like action; attention = takes something away ("Remove $420 entry"), amber words on the secondary fill, never red. */
   variant?: 'primary' | 'secondary' | 'text' | 'attention'
-  /** md = 52px, 17px label (CTA footers, forms); sm = 44px, 16px label (inside rows, messages, sheets). A text button is always 44px and 16px. */
+  /** md = 52px, 17px label (CTA footers, forms); sm = 44px, 16px label (inside rows, messages, sheets). A text button is 44px and 16px, and grows when a long label wraps. */
   size?: 'md' | 'sm'
   /** What the button does, e.g. "Add $420". */
   children: ReactNode
@@ -92,7 +92,7 @@ export function Button({
   } else {
     content = (
       <>
-        {icon ? <Icon name={icon} size={18} /> : null}
+        {icon ? <Icon name={icon} size={18} className="shrink-0" /> : null}
         <span>{children}</span>
       </>
     )
@@ -106,7 +106,7 @@ export function Button({
       className={cx(
         base,
         variant !== 'text' && sizes[size],
-        variant === 'text' && 'h-11 text-body font-medium',
+        variant === 'text' && 'min-h-11 py-2 text-body font-medium',
         blocked ? 'bg-muted text-muted-foreground' : variants[variant],
         blocked && 'cursor-not-allowed',
         fullWidth && 'w-full',

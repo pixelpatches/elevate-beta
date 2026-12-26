@@ -8,7 +8,7 @@ export type DatedListItem = {
   day: string
   /** "Thu" */
   weekday: string
-  /** The date in full, for screen readers: "Thu Jan 14". */
+  /** The date in full, for screen readers: "Thu, Jan 14". */
   date: string
   /** "Mortgage" */
   title: string

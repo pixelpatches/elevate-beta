@@ -15,7 +15,8 @@ import {
   type NewBill,
 } from '@/lib/api'
 import { formatCents, formatDollars, parseCents } from '@/lib/money'
-import { browserTimeZone, dueShortOn, repeatsFor, repeatsLabel, todayIn, type RepeatsChoice } from '../format'
+import { repeatsWords } from '@/lib/words'
+import { browserTimeZone, dueShortOn, repeatsFor, todayIn, type RepeatsChoice } from '../format'
 import { AccountsStep } from '../steps/AccountsStep'
 import { AccountStep } from '../steps/AccountStep'
 import { DueStep } from '../steps/DueStep'
@@ -286,7 +287,7 @@ export function SetupScreen() {
           targetNumber={targetNumber}
           total={totalSteps}
           bill={bill}
-          repeatsText={repeatsLabel(draft.repeats)}
+          repeatsText={repeatsWords(repeatsFor(draft.repeats))}
           accountName={accountFor(draft.accountId)?.name ?? ''}
           thresholdCents={household.data?.split_threshold_cents ?? 40000}
           onBack={() => backTo(pickAccount ? 'which' : 'due')}

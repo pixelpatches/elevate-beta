@@ -1293,6 +1293,8 @@ export interface components {
             target_id: string;
             name: string;
             due_on: components["schemas"]["Date"];
+            /** @description negative once the due date passed */
+            days_left: number;
             saved_cents: number;
             goal_cents: number;
             /** @enum {string} */
