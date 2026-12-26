@@ -3,7 +3,7 @@
 // listed in the PR for Valmé. Exact cents everywhere on this page.
 
 import type { EntryDetails, HistoryEntry, Slice, TargetDetails, TargetProgress } from '@/lib/api'
-import { monthDay, weekdayMonthDay, weekdayOf } from '@/lib/dates'
+import { monthDay, weekdayMonthDay } from '@/lib/dates'
 import { formatCents, formatDollars } from '@/lib/money'
 import { fullNamesList, repeatsWords, sentence } from '@/lib/words'
 
@@ -66,8 +66,7 @@ export function scheduleLine(t: TargetDetails): string {
  */
 export function dueWords(t: Pick<TargetDetails, 'progress' | 'repeats' | 'paid'>): { lead: string; days: string; date: string } {
   const { due_on, days_left: d, status } = t.progress
-  const year = t.repeats?.unit === 'year' ? `, ${due_on.slice(0, 4)}` : ''
-  const day = `${weekdayOf(due_on)}, ${monthDay(due_on)}${year}`
+  const day = weekdayMonthDay(due_on, t.repeats?.unit === 'year')
   const date = ` (${day})`
   if (status === 'rolled_over') return { lead: `Due ${day}`, days: '', date: '' }
   if (d > 1) return { lead: 'Due in ', days: count(d, 'day'), date }
@@ -123,7 +122,7 @@ export function historyWords(e: HistoryEntry, t: TargetDetails) {
 
 type EntryLike = Pick<EntryDetails, 'kind' | 'starting' | 'source' | 'note' | 'on' | 'amount_cents'>
 
-/** The entry sheet's small line: "Added Sat Dec 12 · Paycheck". */
+/** The entry sheet's small line: "Added Sat, Dec 12 · Paycheck". */
 export function entryEyebrow(e: Omit<EntryLike, 'amount_cents'>): string {
   const day = weekdayMonthDay(e.on)
   if (e.starting) return `Set aside ${day} · Starting amount` // NEW

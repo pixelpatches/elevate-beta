@@ -145,7 +145,7 @@ export function rowWords(r: AccountRow) {
   }
 }
 
-/** The sheet for a payment or an adjustment: "Adjusted Wed Dec 23 · Checking". */
+/** The sheet for a payment or an adjustment: "Adjusted Wed, Dec 23 · Checking". */
 export const rowEyebrow = (r: AccountRow, account: string) =>
   r.kind === 'paid' ? `Paid ${weekdayMonthDay(r.on)} · ${namesList(r.names)}` : `Adjusted ${weekdayMonthDay(r.on)} · ${account}`
 

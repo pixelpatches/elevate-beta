@@ -1,13 +1,13 @@
 import type { NewBill } from '@/lib/api'
+import { weekdayMonthDay } from '@/lib/dates'
 
 // Dates from the API are YYYY-MM-DD days. Format them as UTC midnights so a
 // time zone never shifts the day.
 const at = (iso: string) => new Date(`${iso}T00:00:00Z`)
-const dueLong = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })
 const dueShort = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 
-/** "Due Fri, Jan 15" */
-export const dueOn = (iso: string) => `Due ${dueLong.format(at(iso))}`
+/** "Due Fri, Jan 15", with the year for a yearly bill. */
+export const dueOn = (iso: string, withYear = false) => `Due ${weekdayMonthDay(iso, withYear)}`
 /** "due Jan 15" (inside a meta line) */
 export const dueShortOn = (iso: string) => `due ${dueShort.format(at(iso))}`
 
@@ -45,8 +45,6 @@ export function repeatsFor(choice: RepeatsChoice): NewBill['repeats'] {
       return undefined
   }
 }
-
-export const repeatsLabel = (choice: RepeatsChoice) => repeatsChoices.find((c) => c.value === choice)?.label ?? ''
 
 /** "1 day late", "2 days late" */
 export const daysLate = (daysLeft: number) => `${-daysLeft} ${daysLeft === -1 ? 'day' : 'days'} late`
