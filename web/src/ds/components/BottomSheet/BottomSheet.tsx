@@ -12,6 +12,11 @@ export type BottomSheetProps = {
   title: string
   /** Optional small line above the title, e.g. "Step 3 of 4" or "Geico". */
   eyebrow?: string
+  /**
+   * A line above the title that says what just happened, when a sheet moves on to a question.
+   * It takes Close's place, so give the sheet its own way out ("Not now").
+   */
+  lead?: ReactNode
   /** The sheet's content. Put its own CTA at the end. */
   children: ReactNode
   className?: string
@@ -36,7 +41,7 @@ type Drag = { id: number; y: number; t: number; dragging: boolean }
  * the sheet (handle and title row) down to close it (issue #43); Close stays
  * as the tap way (WCAG 2.5.7). Whole flows use PagedForm pages instead.
  */
-export function BottomSheet({ open, onClose, title, eyebrow, children, className }: BottomSheetProps) {
+export function BottomSheet({ open, onClose, title, eyebrow, lead, children, className }: BottomSheetProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const drag = useRef<Drag | null>(null)
@@ -151,14 +156,15 @@ export function BottomSheet({ open, onClose, title, eyebrow, children, className
           onClickCapture={onClickCapture}
         >
           <span aria-hidden="true" className="h-1 w-10 self-center rounded-full bg-input" />
+          {lead}
           <div className="flex items-start justify-between gap-3">
-            <div className="flex min-h-11 flex-col justify-center gap-1">
+            <div className={cx('flex flex-col justify-center gap-1', !lead && 'min-h-11')}>
               {eyebrow ? <span className="text-meta text-muted-foreground">{eyebrow}</span> : null}
               <h2 id="sheet-title" className="m-0 font-display text-title-sm font-semibold">
                 {title}
               </h2>
             </div>
-            <IconButton icon="close" label="Close" onClick={onClose} />
+            {lead ? null : <IconButton icon="close" label="Close" onClick={onClose} />}
           </div>
         </div>
         {children}

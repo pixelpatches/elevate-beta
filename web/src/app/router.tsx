@@ -9,20 +9,24 @@
 //   /               Home: signed in, setup finished; ?view=month (&month=2027-01) = the Month view
 //   /add-funds      Add funds flow (same rule as Home); ?target= starts with that target picked
 //   /deduct         Deduct flow (same rule as Home)
+//                   both: ?adjust=<account> starts from that account's adjustment (D151)
+//   /accounts/$id   One account: its balance, Adjust, targets and history
 //   /targets/$id    Target details (same rule as Home); ?view=bill = the whole split bill
 
 import type { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext, createRoute, createRouter, Outlet, redirect } from '@tanstack/react-router'
+import { AccountScreen } from '@/features/accounts'
 import { AddFundsScreen } from '@/features/add-funds'
 import { DeductScreen } from '@/features/deduct'
 import { NewPasswordScreen, ResetExpiredScreen, ResetSentScreen, SignInScreen } from '@/features/auth'
 import { HomeScreen } from '@/features/home'
 import { SetupScreen } from '@/features/setup'
 import { TargetDetailsScreen } from '@/features/targets'
-import { accountsQuery, householdQuery } from '@/lib/api'
+import { accountQuery, accountsQuery, householdQuery, type AccountDetails, type AccountGap } from '@/lib/api'
 import { getSession, startedFromExpiredLink } from '@/lib/auth'
 import { EntryToastHost } from './EntryToastHost'
 import { LoadFailed } from './LoadFailed'
+import { MoneySheets } from './MoneySheets'
 import { queryClient } from './queryClient'
 
 type RouterContext = { queryClient: QueryClient }
@@ -32,6 +36,7 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
   component: () => (
     <>
       <Outlet />
+      <MoneySheets />
       <EntryToastHost />
     </>
   ),
@@ -116,13 +121,29 @@ const homeRoute = createRoute({
   component: HomeScreen,
 })
 
+/**
+ * ?adjust=<account>: assign that account's adjustment to its targets. Loaded
+ * before the flow opens, so it can start with the amount filled in. Nothing
+ * left to assign (sorted out on the other phone): back to the account.
+ */
+async function adjustedAccount(queryClient: QueryClient, accountId: string | undefined, kind: AccountGap['kind']): Promise<{ linked?: AccountDetails }> {
+  if (!accountId) return {}
+  const account = await queryClient.fetchQuery({ ...accountQuery(accountId), staleTime: 0 })
+  if (account.gap?.kind !== kind || account.gap.assignable_cents === 0) throw redirect({ to: '/accounts/$id', params: { id: accountId }, replace: true })
+  return { linked: account }
+}
+
 const addFundsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/add-funds',
-  validateSearch: (search: Record<string, unknown>): { target?: string } => (typeof search.target === 'string' ? { target: search.target } : {}),
-  beforeLoad: async ({ context }) => {
+  validateSearch: (search: Record<string, unknown>): { target?: string; adjust?: string } => ({
+    ...(typeof search.target === 'string' ? { target: search.target } : {}),
+    ...(typeof search.adjust === 'string' ? { adjust: search.adjust } : {}),
+  }),
+  beforeLoad: async ({ context, search }) => {
     await requireSession()
     if (!(await setupDone(context.queryClient))) throw redirect({ to: '/setup', replace: true })
+    return adjustedAccount(context.queryClient, search.adjust, 'extra')
   },
   component: AddFundsScreen,
 })
@@ -130,11 +151,23 @@ const addFundsRoute = createRoute({
 const deductRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/deduct',
+  validateSearch: (search: Record<string, unknown>): { adjust?: string } => (typeof search.adjust === 'string' ? { adjust: search.adjust } : {}),
+  beforeLoad: async ({ context, search }) => {
+    await requireSession()
+    if (!(await setupDone(context.queryClient))) throw redirect({ to: '/setup', replace: true })
+    return adjustedAccount(context.queryClient, search.adjust, 'short')
+  },
+  component: DeductScreen,
+})
+
+const accountRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/accounts/$id',
   beforeLoad: async ({ context }) => {
     await requireSession()
     if (!(await setupDone(context.queryClient))) throw redirect({ to: '/setup', replace: true })
   },
-  component: DeductScreen,
+  component: AccountScreen,
 })
 
 const targetRoute = createRoute({
@@ -157,6 +190,7 @@ const routeTree = rootRoute.addChildren([
   homeRoute,
   addFundsRoute,
   deductRoute,
+  accountRoute,
   targetRoute,
 ])
 

@@ -242,6 +242,7 @@ func BuildMonth(in MonthInput) Month {
 	}
 
 	for _, p := range in.Plans {
+		p.Plan = p.settled(today)
 		v := Resolve(p.Plan, today)
 		for i, s := range v.Slices {
 			meta := p.Targets[s.ID]
@@ -556,7 +557,7 @@ func monthPace(m Month, in MonthInput, firstMonth Date) Pace {
 	left := map[Date]Cents{}
 	var days []Date
 	for _, pl := range in.Plans {
-		for _, s := range Resolve(pl.Plan, in.Today).Slices {
+		for _, s := range Resolve(pl.settled(in.Today), in.Today).Slices {
 			if s.Status != SliceLate && (s.Status != SliceOpen || s.DueOn > m.EndsOn) {
 				continue
 			}

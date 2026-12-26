@@ -51,12 +51,15 @@ type PickTarget struct {
 }
 
 // activePlans resolves plans and drops the ones Home no longer shows (fully
-// funded and finished before this week).
+// funded and finished before this week) and the ones already paid.
 func activePlans(plans []HomePlan, today Date, weekStartsOn time.Weekday) ([]HomePlan, []PlanView) {
 	start, _ := WeekBounds(today, weekStartsOn)
 	var ps []HomePlan
 	var vs []PlanView
 	for _, p := range plans {
+		if p.Paid != nil {
+			continue
+		}
 		v := Resolve(p.Plan, today)
 		if v.Remaining == 0 && v.FinalDue < start {
 			continue

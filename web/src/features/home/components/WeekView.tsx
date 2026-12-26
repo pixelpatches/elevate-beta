@@ -95,6 +95,8 @@ export function WeekView({ data, offline, onOpen, onAddFunds }: WeekViewProps) {
   const runway = mode === 'quiet' ? shelf.filter((c) => (c.due_on ?? '') <= runwayEnd) : []
   const runwayItems = runway.length > 0 ? runway : shelf.slice(0, 1)
   const later = mode === 'quiet' ? shelf.filter((c) => !runwayItems.includes(c)) : shelf
+  // One at a time, oldest first; the next one shows once this is answered.
+  const question = data.paid_questions?.[0]
   const flaggedOnly = comingUp.filter((c) => c.priority === 'flagged')
 
   return (
@@ -131,7 +133,7 @@ export function WeekView({ data, offline, onOpen, onAddFunds }: WeekViewProps) {
           </section>
         ) : null}
 
-        {mode === 'quiet' && (runwayItems.length > 0 || fundedLater.length === 0) ? (
+        {mode === 'quiet' && (runwayItems.length > 0 || (fundedLater.length === 0 && !question)) ? (
           <RunwayCard
             title="Nothing due this week"
             description="Here’s what’s coming. A head start now means a calmer week later."
@@ -155,8 +157,8 @@ export function WeekView({ data, offline, onOpen, onAddFunds }: WeekViewProps) {
           </NoteCard>
         ) : null}
 
-        {mode === 'week' || flaggedOnly.length > 0 ? (
-          <ComingUp cards={mode === 'week' ? comingUp : flaggedOnly} fresh={fresh} firstWinId={firstWinId} newWins={newWins} onOpen={onOpen}>
+        {mode === 'week' || flaggedOnly.length > 0 || question ? (
+          <ComingUp cards={mode === 'week' ? comingUp : flaggedOnly} question={question} fresh={fresh} firstWinId={firstWinId} newWins={newWins} onOpen={onOpen}>
             {data.all_funded && (data.next_week ?? []).length > 0 ? (
               <ActionRow title="Want a head start?" meta={headStartLine(data.next_week ?? [])} onClick={onAddFunds} />
             ) : null}

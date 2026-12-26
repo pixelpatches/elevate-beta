@@ -123,7 +123,9 @@ type EntryRecord struct {
 	Note     *string
 	On       Date
 	Amount   Cents // the whole entry, across every target it touched
-	Lines    []EntryLine
+	// FromAdjustment: it assigned an account adjustment's gap.
+	FromAdjustment bool
+	Lines          []EntryLine
 }
 
 // HistoryRow is one entry in a target's history.
@@ -141,6 +143,8 @@ type HistoryRow struct {
 	SliceNumbers []int `json:"slice_numbers"`
 	// FundedIt marks the entry that got the target to its goal.
 	FundedIt bool `json:"funded_it"`
+	// FromAdjustment: it assigned an account adjustment's gap.
+	FromAdjustment bool `json:"from_adjustment"`
 }
 
 // History lists the entries on a target newest first, and the day it got
@@ -186,6 +190,7 @@ func History(p HomePlan, sliceID string, entries []EntryRecord, today Date) ([]H
 		r := HistoryRow{
 			EntryID: e.ID, Kind: e.Kind, Starting: e.Starting, Source: e.Source, Note: e.Note,
 			On: e.On, Amount: e.Amount, SliceNumbers: []int{}, FundedIt: was && i == fundedBy,
+			FromAdjustment: e.FromAdjustment,
 		}
 		for j := range in.Slices {
 			for _, l := range e.Lines {

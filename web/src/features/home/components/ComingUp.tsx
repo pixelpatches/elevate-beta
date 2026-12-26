@@ -1,10 +1,13 @@
-import { BlockBar, FundedRow, ProgressBar, TargetCard } from '@/ds'
-import type { HomeCard } from '@/lib/api'
+import { BlockBar, FundedRow, haptic, ProgressBar, QuestionCard, TargetCard } from '@/ds'
+import type { HomeCard, PaidQuestion } from '@/lib/api'
 import { formatDollars } from '@/lib/money'
-import { cardFootnote, cardTitle } from '../copy'
+import { useMarkPaid } from '@/lib/paid'
+import { cardFootnote, cardTitle, paidQuestionWords } from '../copy'
 
 export type ComingUpProps = {
   cards: HomeCard[]
+  /** A past-due bill nobody marked paid: asked first, in place of its card. */
+  question?: PaidQuestion
   /** Nothing logged yet: cards with money show where it came from. */
   fresh: boolean
   /** The household's very first win, celebrating in its card with a badge. */
@@ -16,15 +19,17 @@ export type ComingUpProps = {
   children?: React.ReactNode
 }
 
-/** Home's "Coming up": this week's targets, late ones and flagged ones. */
-export function ComingUp({ cards, fresh, firstWinId, newWins, onOpen, children }: ComingUpProps) {
+/** Home's "Coming up": one "Did it get paid?", then this week's targets, late ones and flagged ones. */
+export function ComingUp({ cards, question, fresh, firstWinId, newWins, onOpen, children }: ComingUpProps) {
   return (
     <section aria-labelledby="coming-up" className="mt-3 flex flex-col gap-4">
       <h2 id="coming-up" className="m-0 font-display text-title-sm font-semibold">
         Coming up
       </h2>
+      {question ? <PaidQuestionCard key={question.target_id} q={question} /> : null}
       {cards.map((c) => {
         const id = c.target_id ?? ''
+        if (question && id === question.target_id) return null
         const d = c.dollars
         const saved = formatDollars(d?.saved ?? 0)
         const goal = formatDollars(d?.goal ?? 0)
@@ -38,6 +43,8 @@ export function ComingUp({ cards, fresh, firstWinId, newWins, onOpen, children }
             funded={funded}
           />
         )
+        // Paid is the last word on a bill, also when it was paid a little short.
+        if (c.paid_on) return <FundedRow key={id} title={cardTitle(c)} detail={`${saved} paid`} onOpen={() => onOpen(id)} />
         if (c.status === 'funded') {
           if (id === firstWinId || newWins.has(id)) {
             return (
@@ -81,5 +88,24 @@ export function ComingUp({ cards, fresh, firstWinId, newWins, onOpen, children }
       })}
       {children}
     </section>
+  )
+}
+
+function PaidQuestionCard({ q }: { q: PaidQuestion }) {
+  const { mark, marking, notYet, savingNotYet, error } = useMarkPaid()
+  return (
+    <QuestionCard
+      {...paidQuestionWords(q)}
+      funded={q.funded}
+      daysLate={q.days_late}
+      error={error ?? undefined}
+      primary={{
+        label: 'Mark paid',
+        pending: marking,
+        pendingLabel: 'Saving…',
+        onClick: () => mark({ targetId: q.target_id, name: q.name, accountName: q.account_name, adjustedOn: q.adjusted_on }, () => haptic('success')),
+      }}
+      secondary={{ label: 'Not yet', pending: savingNotYet, pendingLabel: 'Saving…', onClick: () => notYet(q.target_id) }}
+    />
   )
 }

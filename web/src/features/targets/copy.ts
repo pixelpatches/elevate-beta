@@ -5,7 +5,7 @@
 import type { EntryDetails, HistoryEntry, Slice, TargetDetails, TargetProgress } from '@/lib/api'
 import { monthDay, weekdayMonthDay } from '@/lib/dates'
 import { formatCents, formatDollars } from '@/lib/money'
-import { fullNamesList, repeatsWords } from '@/lib/words'
+import { fullNamesList, repeatsWords, sentence } from '@/lib/words'
 
 export const exact = (cents: number) => formatCents(cents, { cents: 'always' })
 
@@ -15,12 +15,16 @@ export const copy = {
   back: 'Back',
   deduct: 'Deduct',
   addFunds: 'Add funds',
+  markPaid: 'Mark paid',
+  markingPaid: 'Marking paid…', // NEW
+  markPaidFailed: 'That didn’t save. Nothing changed.', // NEW
   retry: 'Try again',
   loadFailed: 'We couldn’t load this target.', // NEW
   loadFailedBody: 'Your money is safe; this is just the connection.',
   notFound: { title: 'That target isn’t here', body: 'It may have been removed on the other phone.', action: 'Back to Home' }, // NEW
   offline: { title: 'You’re offline.', body: 'Showing what we last loaded. Adding and deducting need a connection.' },
   offlineEmpty: 'We haven’t loaded this one yet. It’ll show up when you’re back online.', // NEW
+  paidLeaves: (account: string) => `Its money leaves ${account}`,
   offlineToast: (what: string) => `${what} needs a connection. We’ll be ready when you’re back online.`,
   pace: { target: 'Your pace on this', bill: 'Your pace on this bill', needed: 'Pace to finish on time' },
   wholeBill: 'Whole bill', // NEW place: the way from one slice to its bill
@@ -34,6 +38,7 @@ export const copy = {
     carriedIn: (cents: number) => `Plus ${exact(cents)} extra from another slice.`, // NEW
   },
   sheet: {
+    loading: 'This entry', // NEW
     hint: 'For entries that were a mistake. Spent money? Use Deduct.',
     failed: 'Couldn’t remove it. Nothing changed.', // NEW
     loadFailed: 'Couldn’t load this entry.', // NEW
@@ -54,9 +59,11 @@ export function scheduleLine(t: TargetDetails): string {
 }
 
 /** "Due Thu Dec 31" and "9 days", in two parts so the days can stand out. */
-export function dueWords(p: Pick<TargetProgress, 'due_on' | 'days_left' | 'status'>): { due: string; days: string } {
+export function dueWords(p: Pick<TargetProgress, 'due_on' | 'days_left' | 'status'>, paid = false): { due: string; days: string } {
   const d = p.days_left
-  const days = d < 0 ? (p.status === 'late' ? `${count(-d, 'day')} late` : '') : d === 0 ? 'today' : count(d, 'day')
+  const late = p.status === 'late' && !paid
+  const past = d === -1 ? 'yesterday' : `${count(-d, 'day')} ago`
+  const days = d < 0 ? (late ? `${count(-d, 'day')} late` : p.status === 'rolled_over' ? '' : past) : d === 0 ? 'today' : count(d, 'day')
   return { due: `Due ${weekdayMonthDay(p.due_on)}`, days }
 }
 
@@ -67,6 +74,15 @@ export function markWords(p: TargetProgress): { strong: string; rest: string } |
   if (p.standing === 'ahead') return { strong: `+${formatDollars(p.dollars.to_todays_mark)}`, rest: ' past today’s mark' }
   return { strong: formatDollars(p.dollars.to_todays_mark), rest: ' to today’s mark' }
 }
+
+/** Next to the check once funded: "Funded Dec 22", "Funded Dec 22 · Paid Dec 24". */
+export function fundedLabel(t: TargetDetails): string {
+  const funded = t.funded_on ? `Funded ${monthDay(t.funded_on)}` : 'Funded'
+  return t.paid ? `${funded} · Paid ${monthDay(t.paid.on)}` : funded
+}
+
+/** Paid before it was fully funded: "Paid, $40 short". */
+export const paidShort = (shortCents: number) => `Paid, ${formatCents(shortCents)} short`
 
 /** "Done with a week to spare." */
 export function doneLine(days: number): string {
@@ -89,16 +105,17 @@ export function historyWords(e: HistoryEntry, t: TargetDetails) {
   const amount = formatCents(e.change_cents, { cents: 'always', signed: true })
   const funded = e.funded_it ? 'funded it' : ''
   const line = (...parts: string[]) => parts.filter(Boolean).join(' · ')
+  if (e.kind === 'paid') return { icon: 'banknote' as const, title: 'Paid', meta: `${date} · left ${t.account_name}`, amount }
   if (e.starting) return { icon: 'target' as const, title: 'Starting amount', meta: line(date, 'when you set it up', slices, funded), amount }
-  if (e.kind === 'deduct') return { icon: 'minus' as const, title: e.note || 'Deduct', meta: line(date, t.account_name, slices), amount }
+  if (e.kind === 'deduct') return { icon: 'minus' as const, title: e.note ? sentence(e.note) : 'Deduct', meta: line(date, t.account_name, slices), amount }
   const part = e.amount_cents !== e.change_cents ? `part of ${formatCents(e.amount_cents)}` : ''
-  return { icon: 'plus' as const, title: e.source || 'Added funds', meta: line(date, part, slices, funded), amount }
+  return { icon: 'plus' as const, title: e.source || (e.from_adjustment ? 'Adjustment' : 'Added funds'), meta: line(date, part, slices, funded), amount }
 }
 
 type EntryLike = Pick<EntryDetails, 'kind' | 'starting' | 'source' | 'note' | 'on' | 'amount_cents'>
 
 /** The entry sheet's small line: "Added Sat Dec 12 · Paycheck". */
-export function entryEyebrow(e: EntryLike): string {
+export function entryEyebrow(e: Omit<EntryLike, 'amount_cents'>): string {
   const day = weekdayMonthDay(e.on)
   if (e.starting) return `Set aside ${day} · Starting amount` // NEW
   if (e.kind === 'deduct') return `Deducted ${day}` // NEW

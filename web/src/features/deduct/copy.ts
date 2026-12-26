@@ -1,6 +1,6 @@
 // Words for Deduct, from the signed-off boards (P4Deduct*, P4UndoDeduct).
 // Lines marked NEW weren't on a board; they're listed in the PR for Valmé.
-import type { PreviewTarget } from '@/lib/api'
+import type { AccountDetails, PreviewTarget } from '@/lib/api'
 import { formatCents, formatDollars } from '@/lib/money'
 import { namesList, shortName } from '@/lib/words'
 
@@ -54,6 +54,11 @@ export const copy = {
     failed: "That didn't save. Nothing changed.", // NEW (same as Add funds)
     loadFailed: "Couldn't load the preview.", // NEW (same as Add funds)
   },
+  /** Taking an account adjustment off its targets (P5AlignPick). */
+  linked: {
+    amount: (c: number, account: string) => `${formatCents(c)} from ${account}`,
+    stays: (account: string, balance: number) => `${account} stays at ${formatCents(balance, { cents: 'always' })}.`,
+  },
   retry: 'Try again',
 }
 
@@ -72,6 +77,17 @@ export function toastWords(amountCents: number, p: { targets: PreviewTarget[]; p
         : `Undone. ${names} are back to where they were.`, // NEW (the boards show one target)
       detail: before !== undefined ? `Pace is back to ${formatDollars(before)}/day.` : undefined,
     },
+  }
+}
+
+/** Toast words when the deduct settled an account's adjustment (P5AlignDone). */
+export function linkedToastWords(amountCents: number, account: AccountDetails, p: { targets: PreviewTarget[] }) {
+  const exact = (c: number) => formatCents(c, { cents: 'always' })
+  const names = namesList(p.targets.map((t) => t.name))
+  return {
+    message: `Deducted ${exact(amountCents)} from ${names}.`,
+    detail: `${account.name} still shows ${exact(account.balance_cents)}.`,
+    undone: { message: `Undone. ${exact(amountCents)} is back on ${names}.`, detail: `${account.name} still shows ${exact(account.balance_cents)}.` },
   }
 }
 

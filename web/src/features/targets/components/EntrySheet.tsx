@@ -1,7 +1,8 @@
 import { BottomSheet, Button, haptic, InlineMessage, Skeleton, SkeletonGroup, TargetRow, useDelayedFlag } from '@/ds'
-import type { HistoryEntry, PreviewTarget } from '@/lib/api'
+import { restoreEntry, type PreviewTarget } from '@/lib/api'
 import { formatCents, formatDollars } from '@/lib/money'
 import { useOnline } from '@/lib/online'
+import type { EntrySeed } from '@/lib/sheets'
 import { showEntryToast } from '@/lib/toast'
 import { shortName } from '@/lib/words'
 import { copy, entryEyebrow, exact, removedToast, removeIntro, removeLabel } from '../copy'
@@ -9,7 +10,7 @@ import { useEntry, useRemoveEntry } from '../hooks/useTarget'
 
 type Props = {
   /** The tapped history row; its words show while the rest loads. */
-  entry: HistoryEntry
+  entry: EntrySeed
   open: boolean
   onClose: () => void
 }
@@ -18,12 +19,13 @@ type Props = {
  * One entry: what it was, what removing it would change, and the button that
  * removes all of it (board P5RemoveSheet). For mistakes; Undo follows.
  */
-export function EntrySheet({ entry, open, onClose }: Props) {
-  const details = useEntry(open ? entry.entry_id : null)
+export function EntrySheet({ entry: seed, open, onClose }: Props) {
+  const details = useEntry(open ? seed.entryId : null)
   const remove = useRemoveEntry()
   const online = useOnline()
   const showBones = useDelayedFlag(details.isPending)
   const d = details.data
+  const entry = d ?? seed
   const targets = d?.removal.targets ?? []
   const before = d?.removal.pace.before.dollars?.needed_per_day
   const after = d?.removal.pace.after.dollars?.needed_per_day
@@ -35,7 +37,7 @@ export function EntrySheet({ entry, open, onClose }: Props) {
   }
 
   return (
-    <BottomSheet open={open} onClose={close} eyebrow={entryEyebrow(entry)} title={exact(entry.amount_cents)}>
+    <BottomSheet open={open} onClose={close} eyebrow={entryEyebrow(entry)} title={entry.amount_cents === undefined ? copy.sheet.loading : exact(entry.amount_cents)}>
       {entry.note && !entry.starting ? <p className="m-0 -mt-2 text-body text-soft-foreground">{entry.kind === 'deduct' ? `For: ${entry.note}` : `Note: “${entry.note}”`}</p> : null}
 
       {details.isError ? (
@@ -56,7 +58,7 @@ export function EntrySheet({ entry, open, onClose }: Props) {
         )
       ) : (
         <>
-          <p className="m-0 text-body text-soft-foreground">{removeIntro(entry, targets.length)}</p>
+          <p className="m-0 text-body text-soft-foreground">{removeIntro(d, targets.length)}</p>
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {targets.map((t) => (
               <li key={t.target_id}>
@@ -89,16 +91,16 @@ export function EntrySheet({ entry, open, onClose }: Props) {
               pendingLabel={copy.sheet.removing}
               blockedReason={!d.removable ? copy.sheet.locked : !online ? copy.sheet.offline : undefined}
               onClick={() =>
-                remove.mutate(entry.entry_id, {
+                remove.mutate(seed.entryId, {
                   onSuccess: () => {
                     haptic('success')
-                    showEntryToast({ entryId: entry.entry_id, removed: true, ...removedToast(entry, targets.map((t) => t.name)) })
+                    showEntryToast({ id: seed.entryId, undo: () => restoreEntry(seed.entryId), ...removedToast(d, targets.map((t) => t.name)) })
                     onClose()
                   },
                 })
               }
             >
-              {removeLabel(entry)}
+              {removeLabel(d)}
             </Button>
           </div>
         </>

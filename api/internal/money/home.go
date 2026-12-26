@@ -34,6 +34,12 @@ type HomePlan struct {
 	EndsOn   *Date
 	Plan     PlanInput
 	Targets  map[string]TargetMeta // by target ID
+	// Paid is set once the bill was marked paid. NotYetOn is the last day
+	// someone said it wasn't. AdjustedOn is the day its account was last
+	// adjusted.
+	Paid       *Paid
+	NotYetOn   *Date
+	AdjustedOn *Date
 }
 
 // Priority says why a card is in "Coming up".
@@ -97,6 +103,8 @@ type Card struct {
 	// Logged is true once money was logged to this target after Setup. A
 	// target funded only by Setup's starting amount never celebrates.
 	Logged bool `json:"logged"`
+	// PaidOn is the day its bill was marked paid.
+	PaidOn *Date `json:"paid_on,omitempty"`
 }
 
 // BlockSize and MaxBlocks shape Home's block bars (D110): one block per
@@ -198,6 +206,9 @@ type Home struct {
 	// NextUp is the soonest shelf target when nothing is due this week (the
 	// quiet-week "runway" view).
 	NextUp *Card `json:"next_up"`
+	// PaidQuestions are past-due bills nobody marked paid, oldest first. Home
+	// asks one at a time, in place of that target's card.
+	PaidQuestions []PaidQuestion `json:"paid_questions"`
 	// AllFunded is true when this week has due targets and all are funded.
 	AllFunded bool `json:"all_funded"`
 }
@@ -212,12 +223,14 @@ func BuildHome(plans []HomePlan, today Date, weekStartsOn time.Weekday) Home {
 		Shelf:       []Card{},
 		FundedLater: []Card{},
 		NextWeek:    []Card{},
+
+		PaidQuestions: PaidQuestions(plans, today),
 	}
 	views := make([]PlanView, 0, len(plans))
 	var system, systemFunded int
 
 	for _, p := range plans {
-		v := Resolve(p.Plan, today)
+		v := Resolve(p.settled(today), today)
 		// A plan that was fully funded and finished before this week is
 		// done: it leaves Home and stops counting toward pace.
 		if v.Remaining == 0 && v.FinalDue < start {
@@ -249,7 +262,7 @@ func BuildHome(plans []HomePlan, today Date, weekStartsOn time.Weekday) Home {
 					continue
 				}
 			case s.DueOn > end && s.Status == SliceFunded:
-				if fundedLater == nil {
+				if fundedLater == nil && p.Paid == nil {
 					fundedLater = &c
 				}
 				continue
@@ -316,6 +329,11 @@ func newCard(p HomePlan, v PlanView, i int, meta TargetMeta) Card {
 			Saved:     SavedDollars(s.Credited, s.Goal),
 			Remaining: RoundUpDollars(s.Remaining),
 		},
+	}
+	if p.Paid != nil {
+		c.PaidOn = &p.Paid.On
+		// Paid while short was never a win.
+		c.Logged = c.Logged && p.Paid.Short == 0
 	}
 	c.Blocks, c.ToNextBlock = Blocks(s.Goal, s.Credited)
 	c.Dollars.ToNextBlock = RoundUpDollars(c.ToNextBlock)

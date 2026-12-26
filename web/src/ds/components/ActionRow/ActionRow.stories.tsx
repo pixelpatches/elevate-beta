@@ -26,3 +26,8 @@ export const Suggestion: Story = {
     value: undefined,
   },
 }
+
+/** Board P5AdjustDone: a reminder on the account's page after “Not now”. */
+export const Reminder: Story = {
+  args: { icon: 'alert', title: 'Targets count on $15.00 more', meta: 'Deduct it when you’re ready', value: undefined },
+}

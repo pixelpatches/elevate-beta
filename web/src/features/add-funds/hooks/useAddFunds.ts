@@ -22,7 +22,7 @@ export const useDraftPreview = (allocations: Allocation[]) =>
 export const useFinalPreview = (allocations: Allocation[], amountCents: number) =>
   useQuery(entryPreviewQuery('add', allocations, amountCents))
 
-export const useSuggest = () => useMutation({ mutationFn: (amountCents: number) => suggestSplit('add', amountCents) })
+export const useSuggest = () => useMutation({ mutationFn: ({ amountCents, accountId }: { amountCents: number; accountId?: string }) => suggestSplit('add', amountCents, accountId) })
 
 export function useSaveAdd() {
   const qc = useQueryClient()

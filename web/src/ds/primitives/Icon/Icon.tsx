@@ -93,6 +93,19 @@ const paths = {
       <path d="M18 3v2M21 6h-2M12 4v2M11 5h2" />
     </>
   ),
+  adjust: (
+    <>
+      <path d="M4 8h10M18 8h2M4 16h2M10 16h10" />
+      <circle cx="16" cy="8" r="2" />
+      <circle cx="8" cy="16" r="2" />
+    </>
+  ),
+  banknote: (
+    <>
+      <rect x="3" y="6" width="18" height="12" rx="2" />
+      <circle cx="12" cy="12" r="2.5" />
+    </>
+  ),
 } as const
 
 export type IconName = keyof typeof paths

@@ -12,7 +12,7 @@ import {
   TargetRow,
   useDelayedFlag,
 } from '@/ds'
-import type { Account, PickTarget } from '@/lib/api'
+import type { Account, AccountDetails, PickTarget } from '@/lib/api'
 import { dueLabel } from '@/lib/dates'
 import { formatCents, formatDollars, parseCents } from '@/lib/money'
 import { useSettled, type Split } from '@/lib/split'
@@ -29,6 +29,8 @@ type Props = {
   accounts: Account[]
   accountId: string | null
   onAccountChange: (id: string | null) => void
+  /** Settling this account's adjustment: only its targets, and no account filter. */
+  linked?: AccountDetails
   split: Split
   onBack: () => void
   onNext: () => void
@@ -40,7 +42,7 @@ type Props = {
  * filter, and Suggest (takes from what's due last, Q2). A field can't go
  * past what a target holds (Q4); a funded target gets a grey heads-up (Q3).
  */
-export function PickStep({ amountCents, rows, accounts, accountId, onAccountChange, split, onBack, onNext, onClose }: Props) {
+export function PickStep({ amountCents, rows, accounts, accountId, onAccountChange, linked, split, onBack, onNext, onClose }: Props) {
   const suggest = useSuggest()
   const settled = useSettled(split.allocations)
   const preview = useDraftPreview(settled)
@@ -52,14 +54,14 @@ export function PickStep({ amountCents, rows, accounts, accountId, onAccountChan
   const shown = (rows.data ?? []).filter((r) => !accountId || r.account_id === accountId || split.line(r.target_id).value !== '')
 
   const blocked = split.leftCents > 0 ? copy.pick.left(split.leftCents) : split.leftCents < 0 ? copy.pick.over(-split.leftCents) : undefined
-  const notes = [split.suggested ? copy.pick.suggestedNote : null, account ? copy.pick.filtered(account.name ?? '') : null].filter(Boolean)
+  const notes = [split.suggested ? copy.pick.suggestedNote : null, linked ? copy.linked.stays(linked.name, linked.balance_cents) : account ? copy.pick.filtered(account.name ?? '') : null].filter(Boolean)
 
   return (
     <PagedForm
       step={2}
       total={copy.steps}
       eyebrow={copy.flow}
-      amount={formatCents(amountCents)}
+      amount={linked ? copy.linked.amount(amountCents, linked.name) : formatCents(amountCents)}
       title={copy.pick.title}
       onBack={onBack}
       onClose={onClose}
@@ -83,7 +85,7 @@ export function PickStep({ amountCents, rows, accounts, accountId, onAccountChan
         </CtaFooter>
       }
     >
-      {accounts.length > 1 ? (
+      {accounts.length > 1 && !linked ? (
         <SegmentedControl
           label={copy.pick.accounts}
           icon="filter"

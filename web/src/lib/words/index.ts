@@ -31,3 +31,6 @@ export function repeatsWords(r: { unit?: 'week' | 'month' | 'year'; every?: numb
   if ((r.every ?? 1) === 1) return `Repeats ${{ week: 'weekly', month: 'monthly', year: 'yearly' }[r.unit]}`
   return `Repeats every ${r.every} ${r.unit}s`
 }
+
+/** A note as a title: "groceries I didn't log" reads "Groceries I didn't log". */
+export const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)

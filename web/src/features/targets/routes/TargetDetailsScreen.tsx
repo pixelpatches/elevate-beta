@@ -8,6 +8,7 @@ import {
   cx,
   EmptyState,
   FundedMark,
+  haptic,
   Icon,
   IconButton,
   InlineMessage,
@@ -18,15 +19,15 @@ import {
   useDelayedFlag,
 } from '@/ds'
 import { ApiError, type HistoryEntry, type TargetDetails } from '@/lib/api'
-import { monthDay } from '@/lib/dates'
 import { formatDollars } from '@/lib/money'
 import { useGoBack } from '@/lib/nav'
 import { useOnline } from '@/lib/online'
+import { useMarkPaid } from '@/lib/paid'
+import { openMoneySheet } from '@/lib/sheets'
 import { DetailsSkeleton } from '../components/DetailsSkeleton'
-import { EntrySheet } from '../components/EntrySheet'
 import { History } from '../components/History'
 import { Slices } from '../components/Slices'
-import { copy, doneLine, dueWords, exact, markWords, scheduleLine } from '../copy'
+import { copy, doneLine, dueWords, exact, fundedLabel, markWords, paidShort, scheduleLine } from '../copy'
 import { useTarget } from '../hooks/useTarget'
 
 /**
@@ -47,8 +48,7 @@ function Details({ id, view }: { id: string; view: 'target' | 'bill' }) {
   const online = useOnline()
   const target = useTarget(id, view)
   const showBones = useDelayedFlag(target.isPending)
-  const [entry, setEntry] = useState<HistoryEntry | null>(null)
-  const [sheetOpen, setSheetOpen] = useState(false)
+  const paying = useMarkPaid()
   const [offlineToast, setOfflineToast] = useState<string | null>(null)
   const t = target.data
   const missing = target.error instanceof ApiError && target.error.status === 404
@@ -62,12 +62,20 @@ function Details({ id, view }: { id: string; view: 'target' | 'bill' }) {
     </Button>
   )
 
+  const markPaid = whenOnline('Marking it paid', () => {
+    if (t && !paying.marking) paying.mark({ targetId: t.id, name: t.name, accountName: t.account_name, adjustedOn: t.adjusted_on }, () => haptic('success'))
+  })
+  const openRow = (e: HistoryEntry) => {
+    if (e.kind !== 'paid') openMoneySheet({ kind: 'entry', entry: { ...e, kind: e.kind, entryId: e.entry_id } })
+    else if (t) openMoneySheet({ kind: 'account-row', accountId: t.account_id, rowId: e.entry_id })
+  }
+
   return (
     <Screen
       stickyFooter
       topLeft={<IconButton icon="back" label={copy.back} onClick={goBack} />}
       footer={
-        t && !missing ? (
+        t && !missing && !t.paid ? (
           <div className="mx-auto w-full max-w-120">
             {t.add_target_id ? (
               <CtaFooter className="pt-2" secondary={deduct}>
@@ -78,6 +86,12 @@ function Details({ id, view }: { id: string; view: 'target' | 'bill' }) {
                   onClick={whenOnline('Adding funds', () => void navigate({ to: '/add-funds', search: { target: t.add_target_id } }))}
                 >
                   {copy.addFunds}
+                </Button>
+              </CtaFooter>
+            ) : t.can_mark_paid ? (
+              <CtaFooter className="pt-2" secondary={deduct}>
+                <Button icon="check" fullWidth className={cx(!online && 'opacity-60')} pending={paying.marking} pendingLabel={copy.markingPaid} onClick={markPaid}>
+                  {copy.markPaid}
                 </Button>
               </CtaFooter>
             ) : (
@@ -100,14 +114,17 @@ function Details({ id, view }: { id: string; view: 'target' | 'bill' }) {
               </InlineMessage>
             ) : null}
             <Overview t={t} onOpenBill={() => openTarget(id, true)} />
+            {/* Funded: Mark paid is the page's main button instead. */}
+            {t.can_mark_paid && t.add_target_id ? (
+              <ActionRow className={cx('mt-3', !online && 'opacity-60')} title={paying.marking ? copy.markingPaid : copy.markPaid} meta={copy.paidLeaves(t.account_name)} aria-busy={paying.marking} onClick={markPaid} />
+            ) : null}
+            {paying.error ? (
+              <InlineMessage className="mt-3" title={copy.markPaidFailed} live="assertive">
+                {paying.error}
+              </InlineMessage>
+            ) : null}
             {view === 'bill' && (t.plan.slices?.length ?? 0) > 1 ? <Slices details={t} onOpen={(sliceId) => openTarget(sliceId)} /> : null}
-            <History
-              details={t}
-              onOpen={(e) => {
-                setEntry(e)
-                setSheetOpen(true)
-              }}
-            />
+            <History details={t} onOpen={openRow} />
           </>
         ) : target.isError ? (
           <InlineMessage
@@ -124,7 +141,6 @@ function Details({ id, view }: { id: string; view: 'target' | 'bill' }) {
           <DetailsSkeleton />
         ) : null}
       </div>
-      {entry ? <EntrySheet key={entry.entry_id} entry={entry} open={sheetOpen} onClose={() => setSheetOpen(false)} /> : null}
       {offlineToast ? (
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-safe pb-safe">
           <div className="pointer-events-auto mx-auto mb-20 max-w-120">
@@ -140,8 +156,9 @@ function Details({ id, view }: { id: string; view: 'target' | 'bill' }) {
 function Overview({ t, onOpenBill }: { t: TargetDetails; onOpenBill: () => void }) {
   const p = t.progress
   const funded = p.status === 'funded'
-  const mark = markWords(p)
-  const when = dueWords(p)
+  const paid = t.paid
+  const mark = paid ? null : markWords(p)
+  const when = dueWords(p, Boolean(paid))
   const saved = `${exact(p.credited_cents)} of ${exact(p.goal_cents)}`
   const isSlice = t.view === 'target' && (t.plan.slices?.length ?? 0) > 1
   return (
@@ -152,7 +169,7 @@ function Overview({ t, onOpenBill }: { t: TargetDetails; onOpenBill: () => void 
         {when.days ? (
           <>
             {' · '}
-            <span className={cx(p.status === 'late' ? 'font-semibold text-attention' : !funded && 'font-semibold text-foreground')}>{when.days}</span>
+            <span className={cx(p.status === 'late' && !paid ? 'font-semibold text-attention' : !funded && !paid && 'font-semibold text-foreground')}>{when.days}</span>
           </>
         ) : null}
       </p>
@@ -176,7 +193,9 @@ function Overview({ t, onOpenBill }: { t: TargetDetails; onOpenBill: () => void 
       />
       <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-2 text-meta">
         {funded ? (
-          <FundedMark size="md" label={t.funded_on ? `Funded ${monthDay(t.funded_on)}` : undefined} />
+          <FundedMark size="md" label={fundedLabel(t)} />
+        ) : paid ? (
+          <span className="text-body font-semibold text-foreground">{paidShort(paid.short_cents)}</span>
         ) : (
           <span className="text-body font-semibold text-foreground">{exact(p.remaining_cents)} to go</span>
         )}
@@ -194,7 +213,7 @@ function Overview({ t, onOpenBill }: { t: TargetDetails; onOpenBill: () => void 
             {doneLine(t.days_to_spare)}
           </Card>
         ) : null
-      ) : p.status === 'rolled_over' ? (
+      ) : paid ? null : p.status === 'rolled_over' ? (
         <Card className="mt-6 text-body text-soft-foreground">{copy.rolledOver}</Card>
       ) : (
         <PaceCard

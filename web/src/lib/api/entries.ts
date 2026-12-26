@@ -71,6 +71,8 @@ export type NewEntry = {
   allocations: Allocation[]
   note?: string
   incomeSourceId?: string
+  /** The account adjustment this assigns to targets; that account's balance then stays. */
+  adjustmentId?: string
 }
 
 export function saveEntry(kind: EntryKind, e: NewEntry) {
@@ -78,6 +80,7 @@ export function saveEntry(kind: EntryKind, e: NewEntry) {
     amount_cents: e.amountCents,
     allocations: e.allocations,
     ...(e.note ? { note: e.note } : {}),
+    ...(e.adjustmentId ? { adjustment_id: e.adjustmentId } : {}),
     ...(kind === 'add' && e.incomeSourceId ? { income_source_id: e.incomeSourceId } : {}),
   }
   return kind === 'add'

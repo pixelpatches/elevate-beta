@@ -5,18 +5,21 @@ import * as Stories from './TargetCard.stories'
 
 # TargetCard
 
-**Status: beta** · A target in Home's “Coming up”: days left beside a card with name, saved / goal, the block bar and one quiet line. Also FundedRow, its slim after-win form.
+**Status: beta** · A target in Home's “Coming up”: days left beside a card with name, saved / goal, the block bar and one quiet line. Also FundedRow, its slim after-win form, and QuestionCard, which asks about one (“Did Phone get paid?”).
 
 <Canvas of={Stories.Default} />
 
 ## Use when
 
 - Targets due this week on Home.
+- Once funded or paid: FundedRow. Same width as TargetCard, with a bare check on the page where the others show days left.
+- A past-due bill nobody marked paid: QuestionCard, first in the list and in place of that target's own card.
 - Targets still open in Home's Month view: pass `date`, so the left side shows the day it's due.
 
 ## Don't use when
 
 - Targets due later: ShelfList.
+- More than one QuestionCard at a time: ask about the oldest, then the next.
 
 ## Anatomy
 
@@ -24,7 +27,7 @@ import * as Stories from './TargetCard.stories'
 
 ## States
 
-Default · due soon · late (amber, “2 late”) · win (funded tint, badge, check pops in) · funded row. With `onOpen`: outline, chevron, press and focus ring. Without it, plain information.
+Default · due soon · late (amber, “2 late”) · win (funded tint, badge, check pops in) · funded row · question (funded, short, failed). With `onOpen`: outline, chevron, press and focus ring. Without it, plain information.
 
 ## Accessibility
 
