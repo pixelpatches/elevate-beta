@@ -87,7 +87,7 @@ const daysWords = (days: number) => {
   if (days < 0) return `${count(-days, 'day')} late`
   if (days === 0) return 'Due today'
   if (days === 1) return 'Due tomorrow'
-  return `${days} days left`
+  return `Due in ${days} days`
 }
 
 const movedWords = (it: MonthItem) => `${formatDollars(it.dollars.moved)} moved to ${it.moved_to ? monthName(it.moved_to) : 'later'}`

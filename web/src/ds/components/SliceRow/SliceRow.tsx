@@ -4,7 +4,7 @@ import { cx } from '../../utils/cx'
 import { ProgressBar } from '../ProgressBar/ProgressBar'
 
 export type SliceRowProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'title'> & {
-  /** "Slice 2", "Phone" on an account's page, or "Slice 1 · Sun Dec 27" when `aside` says something else. */
+  /** "Slice 2", "Phone" on an account's page, or "Slice 1 · Sun, Dec 27" when `aside` says something else. */
   title: string
   /** On the right: the date, "Up next", a FundedMark or "Rolled over". */
   aside: ReactNode

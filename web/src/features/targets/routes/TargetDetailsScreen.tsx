@@ -9,7 +9,6 @@ import {
   EmptyState,
   FundedMark,
   haptic,
-  Icon,
   IconButton,
   InlineMessage,
   MarkBar,
@@ -113,7 +112,11 @@ function Details({ id, view }: { id: string; view: 'target' | 'bill' }) {
                 {copy.offline.body}
               </InlineMessage>
             ) : null}
-            <Overview t={t} onOpenBill={() => openTarget(id, true)} />
+            <Overview
+              t={t}
+              onOpenBill={() => openTarget(id, true)}
+              onOpenAccount={() => void navigate({ to: '/accounts/$id', params: { id: t.account_id } })}
+            />
             {/* Funded: Mark paid is the page's main button instead. */}
             {t.can_mark_paid && t.add_target_id ? (
               <ActionRow className={cx('mt-3', !online && 'opacity-60')} title={paying.marking ? copy.markingPaid : copy.markPaid} meta={copy.paidLeaves(t.account_name)} aria-busy={paying.marking} onClick={markPaid} />
@@ -153,32 +156,32 @@ function Details({ id, view }: { id: string; view: 'target' | 'bill' }) {
 }
 
 /** The top of the page: who, when, how much, the bar and the paces. */
-function Overview({ t, onOpenBill }: { t: TargetDetails; onOpenBill: () => void }) {
+function Overview({ t, onOpenBill, onOpenAccount }: { t: TargetDetails; onOpenBill: () => void; onOpenAccount: () => void }) {
   const p = t.progress
   const funded = p.status === 'funded'
   const paid = t.paid
   const mark = paid ? null : markWords(p)
-  const when = dueWords(p, Boolean(paid))
+  const when = dueWords(t)
   const saved = `${exact(p.credited_cents)} of ${exact(p.goal_cents)}`
+  const schedule = scheduleLine(t)
   const isSlice = t.view === 'target' && (t.plan.slices?.length ?? 0) > 1
   return (
     <>
       <h1 className="m-0 font-display text-page font-semibold tracking-tight">{t.name}</h1>
       <p className="m-0 mt-2 text-body text-soft-foreground">
-        {when.due}
-        {when.days ? (
-          <>
-            {' · '}
-            <span className={cx(p.status === 'late' && !paid ? 'font-semibold text-attention' : !funded && !paid && 'font-semibold text-foreground')}>{when.days}</span>
-          </>
-        ) : null}
+        {when.lead}
+        {when.days ? <span className={cx(p.status === 'late' && !paid ? 'font-semibold text-attention' : !funded && !paid && 'font-semibold text-foreground')}>{when.days}</span> : null}
+        {when.date}
       </p>
-      <p className="m-0 mt-1 flex items-center gap-2 text-meta text-muted-foreground">
-        <Icon name="wallet" size={16} strokeWidth={2} />
-        {t.account_name} · {scheduleLine(t)}
-      </p>
+      {/* The button's 44px touch area reaches into the space around the line. */}
+      <div className="-mt-2 -ml-2 flex flex-wrap items-center text-meta text-muted-foreground">
+        <Button variant="text" icon="wallet" className="text-left" aria-label={copy.openAccount(t.account_name)} onClick={onOpenAccount}>
+          {t.account_name}
+        </Button>
+        {schedule ? <span className="pl-2">{schedule}</span> : null}
+      </div>
 
-      <p className="m-0 mt-8 flex flex-wrap items-baseline gap-x-2">
+      <p className="m-0 mt-5 flex flex-wrap items-baseline gap-x-2">
         <span className={cx('font-display text-display font-bold tracking-tight', funded && 'text-funded-soft')}>{exact(p.credited_cents)}</span>
         <span className="font-display text-title-sm font-medium text-soft-foreground">of {exact(p.goal_cents)}</span>
       </p>

@@ -41,9 +41,9 @@ export function monthDay(date: string): string {
   return monthDayFmt.format(new Date(`${date}T00:00:00Z`))
 }
 
-/** "Thu Dec 31" for "2026-12-31". */
-export function weekdayMonthDay(date: string): string {
-  return `${weekdayOf(date)} ${monthDay(date)}`
+/** "Thu, Dec 31" for "2026-12-31", or "Thu, Dec 31, 2026" with the year (yearly bills). */
+export function weekdayMonthDay(date: string, withYear = false): string {
+  return `${weekdayOf(date)}, ${monthDay(date)}${withYear ? `, ${date.slice(0, 4)}` : ''}`
 }
 
 /** The calendar day n days after date: addDays("2026-12-26", 21) = "2027-01-16". */

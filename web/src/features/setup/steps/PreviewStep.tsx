@@ -88,7 +88,7 @@ export function PreviewStep({
       <div className="-mt-3 flex flex-col gap-1">
         <p className="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <span className="font-display text-title-sm font-semibold text-foreground">{formatCents(bill.amount_cents ?? 0, { cents: 'always' })}</span>
-          <span className="text-body text-soft-foreground">{dueOn(bill.due_on ?? '')}</span>
+          <span className="text-body text-soft-foreground">{dueOn(bill.due_on ?? '', bill.repeats?.unit === 'year')}</span>
         </p>
         <MetaLine icon="wallet" items={[accountName, repeatsText]} />
       </div>

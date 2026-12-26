@@ -551,11 +551,12 @@ components:
         paid_exact: { type: boolean, description: that bill is exactly what's missing }
     AccountTarget:
       type: object
-      required: [target_id, name, due_on, saved_cents, goal_cents, status, whole_bill]
+      required: [target_id, name, due_on, days_left, saved_cents, goal_cents, status, whole_bill]
       properties:
         target_id: { type: string, format: uuid }
         name: { type: string }
         due_on: { $ref: "#/components/schemas/Date" }
+        days_left: { type: integer, description: negative once the due date passed }
         saved_cents: { type: integer }
         goal_cents: { type: integer }
         status: { type: string, enum: [funded, open, late] }

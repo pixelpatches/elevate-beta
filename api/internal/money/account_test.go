@@ -200,7 +200,7 @@ func TestBuildAccount(t *testing.T) {
 	}
 
 	d := build()
-	if d.Gap != nil || d.Balance != 51000 || len(d.Targets) != 2 || d.Targets[0].Name != "Phone" || !d.Targets[1].WholeBill || d.History[0].ID != "e2" {
+	if d.Gap != nil || d.Balance != 51000 || len(d.Targets) != 2 || d.Targets[0].Name != "Phone" || d.Targets[0].DaysLeft != -1 || !d.Targets[1].WholeBill || d.History[0].ID != "e2" {
 		t.Errorf("untouched: %+v", d)
 	}
 	// Exactly the past-due phone bill is missing.

@@ -22,6 +22,12 @@ export const Secondary: Story = { args: { variant: 'secondary', children: 'Back'
 
 export const Text: Story = { args: { variant: 'text', children: 'Skip for now' } }
 
+/** A long name at phone width: the button grows, nothing overlaps. On Target details it opens the account. */
+export const TextLong: Story = {
+  args: { variant: 'text', icon: 'wallet', className: 'text-left', children: 'Joint household savings at the credit union' },
+  decorators: [(Story) => <div className="w-70">{Story()}</div>],
+}
+
 /** Takes something away, and can be undone right after. Amber, never red. */
 export const Attention: Story = { args: { variant: 'attention', icon: 'trash', children: 'Remove $420 entry' } }
 
