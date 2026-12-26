@@ -194,6 +194,7 @@ type AccountTarget struct {
 	TargetID string      `json:"target_id"`
 	Name     string      `json:"name"`
 	DueOn    Date        `json:"due_on"`
+	DaysLeft int         `json:"days_left"` // negative once the due date passed
 	Saved    Cents       `json:"saved_cents"`
 	Goal     Cents       `json:"goal_cents"`
 	Status   SliceStatus `json:"status"`
@@ -250,7 +251,7 @@ func BuildAccount(id, name string, plans []HomePlan, events []LedgerEvent, today
 		room += v.Remaining
 		last := v.Slices[len(v.Slices)-1]
 		t := AccountTarget{
-			TargetID: last.ID, Name: p.Targets[last.ID].Name, DueOn: v.FinalDue,
+			TargetID: last.ID, Name: p.Targets[last.ID].Name, DueOn: v.FinalDue, DaysLeft: today.DaysUntil(v.FinalDue),
 			Saved: v.Total - v.Remaining, Goal: v.Total, Status: SliceOpen, WholeBill: len(v.Slices) > 1,
 		}
 		switch {
