@@ -10,8 +10,8 @@ export type NoteCardProps = {
   children: ReactNode
   /**
    * plain: quiet help inside a page. tip: a first-time hint with an icon
-   * and a way to dismiss it ("Got paid? Start here."). For a suggestion
-   * people can act on, use ActionRow.
+   * and a way to dismiss it. For a suggestion people can act on
+   * ("Got paid? Start here."), use ActionRow.
    */
   variant?: 'plain' | 'tip'
   /** tip only: the icon on the left. */

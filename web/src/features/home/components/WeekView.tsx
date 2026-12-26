@@ -1,15 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
-import { ActionRow, Celebration, haptic, EmptyState, Gauge, NoteCard, PaceCard, RunwayCard, ShelfList } from '@/ds'
+import { ActionRow, Celebration, haptic, EmptyState, Gauge, PaceCard, RunwayCard, ShelfList } from '@/ds'
 import { householdQuery, markFirstWinSeen, type Home, type HomeCard } from '@/lib/api'
 import { addDays } from '@/lib/dates'
 import { formatDollars } from '@/lib/money'
-import { readPref, writePref } from '@/lib/storage'
 import { firstWinBody, fundedLaterLabel, gaugeLabel, headStartLine, headline, homeMode, isFresh, shortTitle, statusWords } from '../copy'
 import { useCelebrated } from '../hooks/useCelebrated'
 import { ComingUp } from './ComingUp'
-
-const TIP_KEY = 'home.tip.dismissed'
 
 const dueIn = (c: HomeCard) => `${c.days_left ?? 0} ${c.days_left === 1 ? 'day' : 'days'}`
 
@@ -49,7 +46,6 @@ export function WeekView({ data, offline, onOpen, onAddFunds }: WeekViewProps) {
   const qc = useQueryClient()
   const household = useQuery(householdQuery)
   const { seen, remember, forget } = useCelebrated()
-  const [tipDismissed, setTipDismissed] = useState(() => readPref(TIP_KEY) === '1')
   // Set once the takeover is closed: that card then celebrates in place.
   const [firstWinId, setFirstWinId] = useState<string | null>(null)
 
@@ -143,18 +139,8 @@ export function WeekView({ data, offline, onOpen, onAddFunds }: WeekViewProps) {
 
         {mode !== 'empty' ? <PaceCard className="mt-1" actual={formatDollars(data.pace?.dollars?.actual_per_day ?? 0)} needed={formatDollars(data.pace?.dollars?.needed_per_day ?? 0)} /> : null}
 
-        {mode === 'week' && fresh && !tipDismissed ? (
-          <NoteCard
-            variant="tip"
-            icon="sparkle"
-            title="Got paid? Start here."
-            onDismiss={() => {
-              writePref(TIP_KEY, '1')
-              setTipDismissed(true)
-            }}
-          >
-            Tap Add funds, say how much, and pick which bills it goes to. The blocks fill as you go.
-          </NoteCard>
+        {mode === 'week' && fresh ? (
+          <ActionRow title="Got paid? Start here." meta="Say how much, then pick which targets it fills." onClick={onAddFunds} />
         ) : null}
 
         {mode === 'week' || flaggedOnly.length > 0 || question ? (
