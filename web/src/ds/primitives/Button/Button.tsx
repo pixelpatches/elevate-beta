@@ -8,7 +8,7 @@ import { Spinner } from '../Spinner/Spinner'
 export type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'disabled'> & {
   /** primary = the one main action on a screen; secondary = everything else; text = a quiet link-like action; attention = takes something away ("Remove $420 entry"), amber words on the secondary fill, never red. */
   variant?: 'primary' | 'secondary' | 'text' | 'attention'
-  /** md = 52px, 16px label (CTA footers, forms); sm = 44px, 15px label (inside rows, messages, sheets). A text button is always 44px and 15px. */
+  /** md = 52px, 17px label (CTA footers, forms); sm = 44px, 16px label (inside rows, messages, sheets). A text button is always 44px and 16px. */
   size?: 'md' | 'sm'
   /** What the button does, e.g. "Add $420". */
   children: ReactNode

@@ -18,7 +18,7 @@ export type TextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'size' 
 }
 
 /**
- * A labelled text input, 52px tall with 16px text (iPhone won't zoom).
+ * A labelled text input, 52px tall with 17px text (iPhone won't zoom).
  * The label sits above, a hint or an error sits below and is tied to the
  * input with aria-describedby. Paste and password managers always work.
  */

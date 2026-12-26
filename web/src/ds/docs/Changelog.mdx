@@ -6,6 +6,21 @@ import { Meta } from '@storybook/addon-docs/blocks'
 
 Newest first. Dates are when the change merged into `staging`.
 
+## 2026-12-24 (Instrument Sans)
+
+- **Changed**: Instrument Sans replaces Inter as `font-sans`. Space Grotesk
+  stays for headings and big numbers.
+- **Changed**: sizes adjusted to fit it. `text-meta` 14px (was 13), `text-body`
+  16 (was 15), `text-control` 17 (was 16), `text-title-sm` 20 (was 19) and
+  `text-title` 24 (was 22). Names are the same, so no screen changes its
+  classes. Page headings and amounts keep their sizes.
+- **Changed**: line heights for those sizes are 20, 24 or 28px.
+- **New**: reading text gets 8% more space between words, set once in
+  `index.css`.
+- **Changed**: password dots use Space Grotesk, whose dots are round.
+- **Changed**: PagedForm and PageHeading descriptions, and SummaryBox values,
+  no longer leave one word alone on the last line.
+
 ## 2026-12-24 (Home Month view)
 
 - **New, beta**: ViewToggle (Week or Month), MonthSwitcher (arrows around the

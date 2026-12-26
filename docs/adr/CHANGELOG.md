@@ -2,6 +2,10 @@
 
 Newest first. One entry per change: **date, what changed, why, link to ADR.** Small changes (e.g. swapping a library) can be logged here without a full ADR.
 
+## 2026-12-24
+
+- **Instrument Sans replaces Inter.** Dependency `@fontsource-variable/instrument-sans` 5.3 (OFL-1.1, free) added, `@fontsource-variable/inter` removed. Space Grotesk stays for headings and big numbers. Why: it has more character and sits closer to Space Grotesk. Its small letters are lower than Inter's, so the text sizes went up to match (14, 16, 17, 20, 24) and words get 8% more space. Approved by Valmé (2026-12-24). ([0009](0009-frontend-architecture-and-design-system.md))
+
 ## 2026-12-23
 
 - **Fonts bundled with the app.** Dependencies `@fontsource-variable/inter` 5.3 and `@fontsource-variable/space-grotesk` 5.3 (both OFL-1.1, free), imported in `web/src/index.css`. Why: only Storybook loaded the fonts, from Google Fonts, so phones showed their own font. Self-hosting needs no outside request and will work offline. Storybook now uses the same files. Approved by Valmé (2026-12-23). ([0009](0009-frontend-architecture-and-design-system.md))

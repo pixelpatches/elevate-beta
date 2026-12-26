@@ -119,7 +119,7 @@ export function PreviewStep({ amountCents, note, accounts, allocations, saving, 
           {p.targets.map((t) => (t.catch_up?.length ? <CatchUpCard key={t.target_id} t={t} /> : null))}
           {pace[0] !== undefined && pace[1] !== undefined ? (
             <Card className="mt-4 flex-row items-center justify-between gap-3">
-              <span className="text-body font-medium">{copy.preview.pace}</span>
+              <span className="text-body font-medium text-balance">{copy.preview.pace}</span>
               <span className="font-display text-title-sm font-semibold whitespace-nowrap">
                 {formatDollars(pace[0])} <span className="text-muted-foreground">→</span> <span className="text-needed">{formatDollars(pace[1])}</span>
                 <span className="font-sans text-meta font-normal text-muted-foreground">{copy.preview.perDay}</span>

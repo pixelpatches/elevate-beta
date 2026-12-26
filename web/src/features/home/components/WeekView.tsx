@@ -122,11 +122,11 @@ export function WeekView({ data, offline, onOpen, onAddFunds }: WeekViewProps) {
               label={gaugeLabel(data)}
             />
             {status.toGo ? (
-              <p className="m-0 text-center text-meta text-muted-foreground">
+              <p className="m-0 text-center text-meta text-balance text-muted-foreground">
                 <span className="text-body font-semibold text-foreground">{status.toGo}</span> {status.rest}
               </p>
             ) : (
-              <p className="m-0 text-center text-body text-soft-foreground">{status.rest}</p>
+              <p className="m-0 text-center text-body text-balance text-soft-foreground">{status.rest}</p>
             )}
           </section>
         ) : null}
