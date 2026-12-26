@@ -140,7 +140,7 @@ export function WeekView({ data, offline, onOpen, onAddFunds }: WeekViewProps) {
         {mode !== 'empty' ? <PaceCard className="mt-1" actual={formatDollars(data.pace?.dollars?.actual_per_day ?? 0)} needed={formatDollars(data.pace?.dollars?.needed_per_day ?? 0)} /> : null}
 
         {mode === 'week' && fresh ? (
-          <ActionRow title="Got paid? Start here." meta="Say how much, then pick which targets it fills." onClick={onAddFunds} />
+          <ActionRow title="Got paid? Start here." meta="Say how much, then pick where it goes." onClick={onAddFunds} />
         ) : null}
 
         {mode === 'week' || flaggedOnly.length > 0 || question ? (
