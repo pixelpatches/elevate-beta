@@ -13,6 +13,7 @@ const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? on
 
 export const copy = {
   back: 'Back',
+  openAccount: (account: string) => `Open ${account}`, // for screen readers
   deduct: 'Deduct',
   addFunds: 'Add funds',
   markPaid: 'Mark paid',
@@ -49,7 +50,7 @@ export const copy = {
   },
 }
 
-/** After the account name: "repeats monthly · 4 weekly slices", "Slice 2 of 4 · repeats monthly", "just once". */
+/** Beside the account name: "repeats monthly · 4 weekly slices", "Slice 2 of 4 · repeats monthly", "just once". */
 export function scheduleLine(t: TargetDetails): string {
   const repeats = repeatsWords(t.repeats).toLowerCase()
   const slices = t.plan.slices?.length ?? 1
