@@ -123,12 +123,72 @@ paths:
               schema: { $ref: "#/components/schemas/Account" }
         "409": { $ref: "#/components/responses/Error" }
   /api/accounts/{id}:
+    get:
+      summary: "An account's page: balance, what its targets count on, targets and history"
+      parameters: [{ $ref: "#/components/parameters/ID" }]
+      responses:
+        "200":
+          description: Account
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccountDetails" }
+        "404": { $ref: "#/components/responses/Error" }
     patch:
       summary: Rename an account
       parameters: [{ $ref: "#/components/parameters/ID" }]
       requestBody: { $ref: "#/components/requestBodies/Name" }
       responses:
         "204": { description: Renamed }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/accounts/{id}/adjustments:
+    post:
+      summary: Say what an account really holds (D121)
+      description: >
+        Saves the stated balance. The gap to what its entries add up to is an
+        adjustment on the account only; targets and pace don't change.
+      parameters: [{ $ref: "#/components/parameters/ID" }]
+      requestBody: { $ref: "#/components/requestBodies/Adjustment" }
+      responses:
+        "201":
+          description: Saved, with the account after it
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [adjustment_id, account]
+                properties:
+                  adjustment_id: { type: string, format: uuid }
+                  account: { $ref: "#/components/schemas/AccountDetails" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/accounts/{id}/adjustments/preview:
+    post:
+      summary: What stating a balance would do, without saving
+      parameters: [{ $ref: "#/components/parameters/ID" }]
+      requestBody: { $ref: "#/components/requestBodies/Adjustment" }
+      responses:
+        "200":
+          description: Preview
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdjustmentPreview" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/adjustments/{id}/undo:
+    post:
+      summary: Remove an adjustment
+      parameters: [{ $ref: "#/components/parameters/ID" }]
+      responses:
+        "204": { description: Removed }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/adjustments/{id}/restore:
+    post:
+      summary: Put a removed adjustment back
+      parameters: [{ $ref: "#/components/parameters/ID" }]
+      responses:
+        "204": { description: Restored }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
   /api/income-sources:
@@ -218,6 +278,52 @@ paths:
       responses:
         "204": { description: Updated }
         "404": { $ref: "#/components/responses/Error" }
+  /api/targets/{id}/paid:
+    post:
+      summary: Mark the whole bill this target belongs to as paid (D150)
+      description: >
+        What was saved for it, at most its total, leaves the account. Its
+        targets stay funded.
+      parameters: [{ $ref: "#/components/parameters/ID" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                already_out: { type: boolean, description: "the money was already gone when the account was last adjusted, so its balance stays" }
+      responses:
+        "201":
+          description: Paid
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Payment" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/targets/{id}/not-yet-paid:
+    post:
+      summary: Hide "Did it get paid?" until tomorrow
+      parameters: [{ $ref: "#/components/parameters/ID" }]
+      responses:
+        "204": { description: Hidden for today }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/payments/{id}/undo:
+    post:
+      summary: Take "paid" back; the money is in the account again
+      parameters: [{ $ref: "#/components/parameters/ID" }]
+      responses:
+        "204": { description: Undone }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/payments/{id}/restore:
+    post:
+      summary: Mark it paid again after undoing
+      parameters: [{ $ref: "#/components/parameters/ID" }]
+      responses:
+        "204": { description: Restored }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
   /api/entries/targets:
     get:
       summary: Targets the Add funds or Deduct picker offers, soonest due first
@@ -350,6 +456,16 @@ components:
             required: [name]
             properties:
               name: { type: string, maxLength: 60 }
+    Adjustment:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [balance_cents]
+            properties:
+              balance_cents: { type: integer, minimum: 0, description: what the account really holds }
+              note: { type: string, maxLength: 280 }
     NewEntry:
       required: true
       content:
@@ -361,6 +477,7 @@ components:
               amount_cents: { type: integer, minimum: 1 }
               income_source_id: { type: string, format: uuid, description: add only }
               note: { type: string, maxLength: 280 }
+              adjustment_id: { type: string, format: uuid, description: "assigns the gap of an account's newest adjustment: its targets change, the account's balance doesn't" }
               allocations:
                 type: array
                 minItems: 1
@@ -406,7 +523,99 @@ components:
         id: { type: string, format: uuid }
         name: { type: string }
         balance_cents: { type: integer }
+        in_targets_cents: { type: integer, description: what its targets count on }
         target_count: { type: integer }
+    AccountDetails:
+      type: object
+      required: [id, name, balance_cents, in_targets_cents, adjusted_cents, targets, history]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        balance_cents: { type: integer, description: in_targets_cents + adjusted_cents }
+        in_targets_cents: { type: integer }
+        adjusted_cents: { type: integer, description: adjustments not assigned to a target or a paid bill yet }
+        gap: { $ref: "#/components/schemas/AccountGap" }
+        targets: { type: array, description: "bills and goals kept here that aren't paid, soonest due first", items: { $ref: "#/components/schemas/AccountTarget" } }
+        history: { type: array, description: newest first, items: { $ref: "#/components/schemas/AccountRow" } }
+    AccountGap:
+      type: object
+      description: the account and its targets disagree; sorting it out is optional
+      required: [kind, amount_cents, assignable_cents, adjustment_id, paid_exact]
+      properties:
+        kind: { type: string, enum: [short, extra], description: "short: its targets count on more than it holds" }
+        amount_cents: { type: integer }
+        assignable_cents: { type: integer, description: what its targets can give (short) or still need (extra) }
+        adjustment_id: { type: string, format: uuid }
+        note: { type: string }
+        paid_question: { $ref: "#/components/schemas/PaidQuestion" }
+        paid_exact: { type: boolean, description: that bill is exactly what's missing }
+    AccountTarget:
+      type: object
+      required: [target_id, name, due_on, saved_cents, goal_cents, status, whole_bill]
+      properties:
+        target_id: { type: string, format: uuid }
+        name: { type: string }
+        due_on: { $ref: "#/components/schemas/Date" }
+        saved_cents: { type: integer }
+        goal_cents: { type: integer }
+        status: { type: string, enum: [funded, open, late] }
+        whole_bill: { type: boolean, description: "split into slices: open it with view=bill" }
+    AccountRow:
+      type: object
+      required: [id, kind, starting, "on", change_cents, names, from_adjustment]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [add, deduct, paid, adjustment] }
+        starting: { type: boolean }
+        source: { type: string }
+        note: { type: string }
+        "on": { $ref: "#/components/schemas/Date" }
+        change_cents: { type: integer, description: "its part on this account; for an adjustment, what isn't assigned yet" }
+        names: { type: array, description: "targets it touched here, or the bill that was paid", items: { type: string } }
+        from_adjustment: { type: boolean }
+        balance_without_cents: { type: integer, description: the balance if this were taken back; paid bills and adjustments only }
+    AdjustmentPreview:
+      type: object
+      required: [current_cents, balance_cents, adjustment_cents, short_cents]
+      properties:
+        current_cents: { type: integer }
+        balance_cents: { type: integer }
+        adjustment_cents: { type: integer, description: 0 when it already matches }
+        short_cents: { type: integer, description: how much more its targets would count on }
+    PaidQuestion:
+      type: object
+      description: "a bill whose due date passed and that nobody marked paid (\"Did Phone get paid?\")"
+      required: [target_id, whole_bill, name, account_id, account_name, due_on, days_late, saved_cents, total_cents, funded]
+      properties:
+        target_id: { type: string, format: uuid, description: its last or only slice }
+        whole_bill: { type: boolean }
+        name: { type: string }
+        account_id: { type: string, format: uuid }
+        account_name: { type: string }
+        due_on: { $ref: "#/components/schemas/Date" }
+        days_late: { type: integer }
+        saved_cents: { type: integer }
+        total_cents: { type: integer }
+        funded: { type: boolean }
+        adjusted_on: { $ref: "#/components/schemas/Date" }
+    Paid:
+      type: object
+      required: [id, "on", left_cents, short_cents]
+      properties:
+        id: { type: string, format: uuid }
+        "on": { $ref: "#/components/schemas/Date" }
+        left_cents: { type: integer, description: "what left the account: what was saved, at most the total" }
+        short_cents: { type: integer, description: what wasn't saved when it was paid }
+    Payment:
+      type: object
+      required: [id, name, account_id, account_name, left_cents, already_out]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        account_id: { type: string, format: uuid }
+        account_name: { type: string }
+        left_cents: { type: integer }
+        already_out: { type: boolean, description: the balance didn't move }
     IncomeSource:
       type: object
       properties:
@@ -532,10 +741,10 @@ components:
             to_todays_mark: { type: integer, description: "distance to today's mark, never negative; standing says which side" }
     HistoryRow:
       type: object
-      required: [entry_id, kind, starting, "on", amount_cents, change_cents, slice_numbers, funded_it]
+      required: [entry_id, kind, starting, "on", amount_cents, change_cents, slice_numbers, funded_it, from_adjustment]
       properties:
         entry_id: { type: string, format: uuid }
-        kind: { type: string, enum: [add, deduct] }
+        kind: { type: string, enum: [add, deduct, paid], description: "paid: entry_id is the payment's" }
         starting: { type: boolean, description: the amount already set aside at setup }
         source: { type: string }
         note: { type: string }
@@ -544,6 +753,7 @@ components:
         change_cents: { type: integer, description: its part on this target; negative for a deduct }
         slice_numbers: { type: array, items: { type: integer } }
         funded_it: { type: boolean, description: this entry got the target to its goal }
+        from_adjustment: { type: boolean, description: "assigned an account adjustment's gap" }
     EntryDetails:
       type: object
       required: [id, kind, starting, "on", amount_cents, removable, removal]
@@ -559,7 +769,7 @@ components:
         removal: { $ref: "#/components/schemas/EntryPreview" }
     TargetDetails:
       type: object
-      required: [id, name, account_id, account_name, slice, plan, view, progress, history]
+      required: [id, name, account_id, account_name, slice, plan, view, progress, history, can_mark_paid]
       properties:
         account_name: { type: string }
         repeats: { $ref: "#/components/schemas/Repeats" }
@@ -569,6 +779,9 @@ components:
         funded_on: { $ref: "#/components/schemas/Date" }
         days_to_spare: { type: integer, description: from funded_on to the due date }
         add_target_id: { type: string, format: uuid, description: what Add funds offers for this plan; absent once it's funded }
+        paid: { $ref: "#/components/schemas/Paid" }
+        can_mark_paid: { type: boolean, description: a whole bill that isn't marked paid yet }
+        adjusted_on: { $ref: "#/components/schemas/Date" }
         id: { type: string, format: uuid }
         name: { type: string }
         account_id: { type: string, format: uuid }
@@ -604,6 +817,7 @@ components:
         blocks: { type: integer, description: "even blocks in the card's bar: one per $25, 1 to 12 (D110)" }
         to_next_block_cents: { type: integer, description: what fills the next block; 0 once funded }
         logged: { type: boolean, description: "money was logged to it after Setup; a target funded only by a starting amount never celebrates" }
+        paid_on: { $ref: "#/components/schemas/Date" }
         bill:
           type: object
           description: the "Whole bill" bar, only on slices of a split bill
@@ -861,5 +1075,6 @@ components:
           description: "bills with nothing left to fund and nothing in coming_up: each one's next target due after this week, soonest first"
           items: { $ref: "#/components/schemas/Card" }
         next_week: { type: array, items: { $ref: "#/components/schemas/Card" } }
+        paid_questions: { type: array, description: "past-due bills nobody marked paid, oldest first", items: { $ref: "#/components/schemas/PaidQuestion" } }
         next_up: { oneOf: [{ $ref: "#/components/schemas/Card" }, { type: "null" }] }
         all_funded: { type: boolean }

@@ -11,8 +11,8 @@ select target_id, funded_cents from target_balances
 where household_id = $1 and target_id = any(sqlc.arg('ids')::uuid[]);
 
 -- name: CreateEntry :one
-insert into entries (household_id, kind, amount_cents, income_source_id, note, occurred_at, created_by)
-values ($1, $2, $3, $4, $5, coalesce(sqlc.narg('occurred_at')::timestamptz, now()), $6)
+insert into entries (household_id, kind, amount_cents, income_source_id, note, occurred_at, created_by, adjustment_id)
+values ($1, $2, $3, $4, $5, coalesce(sqlc.narg('occurred_at')::timestamptz, now()), $6, $7)
 returning id, kind, amount_cents, income_source_id, note, occurred_at;
 
 -- name: CreateAllocation :exec
@@ -48,10 +48,11 @@ returning id, name;
 
 -- name: LastAddAmount :one
 -- The newest live add entry's amount, for the "Last added" chip. Starting
--- amounts saved at setup don't count as something that came in.
+-- amounts saved at setup and money found by an adjustment don't count as
+-- something that came in.
 select amount_cents from entries
 where household_id = $1 and kind = 'add' and voided_at is null
-  and note is distinct from 'Starting amount'
+  and note is distinct from 'Starting amount' and adjustment_id is null
 order by occurred_at desc, created_at desc
 limit 1;
 
@@ -59,7 +60,7 @@ limit 1;
 -- Live allocations of every entry that touches these targets, oldest entry
 -- first. One row per allocation.
 select
-  e.id, e.kind, e.amount_cents, e.note, e.occurred_at,
+  e.id, e.kind, e.amount_cents, e.note, e.occurred_at, e.adjustment_id,
   s.name as source_name,
   a.target_id,
   a.amount_cents as change_cents
@@ -72,7 +73,7 @@ order by e.occurred_at, e.created_at, e.id, a.target_id;
 -- name: GetEntryLines :many
 -- One live entry with its allocations, soonest due target first.
 select
-  e.id, e.kind, e.amount_cents, e.note, e.occurred_at,
+  e.id, e.kind, e.amount_cents, e.note, e.occurred_at, e.adjustment_id,
   s.name as source_name,
   a.target_id,
   a.amount_cents as change_cents

@@ -35,8 +35,8 @@ func (q *Queries) CreateAllocation(ctx context.Context, arg CreateAllocationPara
 }
 
 const createEntry = `-- name: CreateEntry :one
-insert into entries (household_id, kind, amount_cents, income_source_id, note, occurred_at, created_by)
-values ($1, $2, $3, $4, $5, coalesce($7::timestamptz, now()), $6)
+insert into entries (household_id, kind, amount_cents, income_source_id, note, occurred_at, created_by, adjustment_id)
+values ($1, $2, $3, $4, $5, coalesce($8::timestamptz, now()), $6, $7)
 returning id, kind, amount_cents, income_source_id, note, occurred_at
 `
 
@@ -47,6 +47,7 @@ type CreateEntryParams struct {
 	IncomeSourceID *string
 	Note           *string
 	CreatedBy      *string
+	AdjustmentID   *string
 	OccurredAt     pgtype.Timestamptz
 }
 
@@ -67,6 +68,7 @@ func (q *Queries) CreateEntry(ctx context.Context, arg CreateEntryParams) (Creat
 		arg.IncomeSourceID,
 		arg.Note,
 		arg.CreatedBy,
+		arg.AdjustmentID,
 		arg.OccurredAt,
 	)
 	var i CreateEntryRow
@@ -154,7 +156,7 @@ func (q *Queries) GetEntryForUpdate(ctx context.Context, arg GetEntryForUpdatePa
 
 const getEntryLines = `-- name: GetEntryLines :many
 select
-  e.id, e.kind, e.amount_cents, e.note, e.occurred_at,
+  e.id, e.kind, e.amount_cents, e.note, e.occurred_at, e.adjustment_id,
   s.name as source_name,
   a.target_id,
   a.amount_cents as change_cents
@@ -172,14 +174,15 @@ type GetEntryLinesParams struct {
 }
 
 type GetEntryLinesRow struct {
-	ID          string
-	Kind        string
-	AmountCents money.Cents
-	Note        *string
-	OccurredAt  pgtype.Timestamptz
-	SourceName  *string
-	TargetID    string
-	ChangeCents money.Cents
+	ID           string
+	Kind         string
+	AmountCents  money.Cents
+	Note         *string
+	OccurredAt   pgtype.Timestamptz
+	AdjustmentID *string
+	SourceName   *string
+	TargetID     string
+	ChangeCents  money.Cents
 }
 
 // One live entry with its allocations, soonest due target first.
@@ -198,6 +201,7 @@ func (q *Queries) GetEntryLines(ctx context.Context, arg GetEntryLinesParams) ([
 			&i.AmountCents,
 			&i.Note,
 			&i.OccurredAt,
+			&i.AdjustmentID,
 			&i.SourceName,
 			&i.TargetID,
 			&i.ChangeCents,
@@ -233,13 +237,14 @@ func (q *Queries) IncomeSourceExists(ctx context.Context, arg IncomeSourceExists
 const lastAddAmount = `-- name: LastAddAmount :one
 select amount_cents from entries
 where household_id = $1 and kind = 'add' and voided_at is null
-  and note is distinct from 'Starting amount'
+  and note is distinct from 'Starting amount' and adjustment_id is null
 order by occurred_at desc, created_at desc
 limit 1
 `
 
 // The newest live add entry's amount, for the "Last added" chip. Starting
-// amounts saved at setup don't count as something that came in.
+// amounts saved at setup and money found by an adjustment don't count as
+// something that came in.
 func (q *Queries) LastAddAmount(ctx context.Context, householdID string) (money.Cents, error) {
 	row := q.db.QueryRow(ctx, lastAddAmount, householdID)
 	var amount_cents money.Cents
@@ -280,7 +285,7 @@ func (q *Queries) ListIncomeSources(ctx context.Context, householdID string) ([]
 
 const listTargetEntries = `-- name: ListTargetEntries :many
 select
-  e.id, e.kind, e.amount_cents, e.note, e.occurred_at,
+  e.id, e.kind, e.amount_cents, e.note, e.occurred_at, e.adjustment_id,
   s.name as source_name,
   a.target_id,
   a.amount_cents as change_cents
@@ -297,14 +302,15 @@ type ListTargetEntriesParams struct {
 }
 
 type ListTargetEntriesRow struct {
-	ID          string
-	Kind        string
-	AmountCents money.Cents
-	Note        *string
-	OccurredAt  pgtype.Timestamptz
-	SourceName  *string
-	TargetID    string
-	ChangeCents money.Cents
+	ID           string
+	Kind         string
+	AmountCents  money.Cents
+	Note         *string
+	OccurredAt   pgtype.Timestamptz
+	AdjustmentID *string
+	SourceName   *string
+	TargetID     string
+	ChangeCents  money.Cents
 }
 
 // Live allocations of every entry that touches these targets, oldest entry
@@ -324,6 +330,7 @@ func (q *Queries) ListTargetEntries(ctx context.Context, arg ListTargetEntriesPa
 			&i.AmountCents,
 			&i.Note,
 			&i.OccurredAt,
+			&i.AdjustmentID,
 			&i.SourceName,
 			&i.TargetID,
 			&i.ChangeCents,

@@ -67,13 +67,22 @@ func NewServer(cfg Config) http.Handler {
 	mux.Handle("GET /api/month", s.household(s.month))
 	mux.Handle("GET /api/accounts", s.household(s.listAccounts))
 	mux.Handle("POST /api/accounts", s.household(s.createAccount))
+	mux.Handle("GET /api/accounts/{id}", s.household(s.getAccount))
 	mux.Handle("PATCH /api/accounts/{id}", s.household(s.renameAccount))
+	mux.Handle("POST /api/accounts/{id}/adjustments", s.household(s.adjustAccount))
+	mux.Handle("POST /api/accounts/{id}/adjustments/preview", s.household(s.previewAdjustment))
+	mux.Handle("POST /api/adjustments/{id}/undo", s.household(s.undoAdjustment))
+	mux.Handle("POST /api/adjustments/{id}/restore", s.household(s.restoreAdjustment))
 	mux.Handle("GET /api/income-sources", s.household(s.listIncomeSources))
 	mux.Handle("POST /api/income-sources", s.household(s.createIncomeSource))
 	mux.Handle("POST /api/bills/preview", s.household(s.previewBill))
 	mux.Handle("POST /api/bills", s.household(s.createBill))
 	mux.Handle("GET /api/targets/{id}", s.household(s.getTarget))
 	mux.Handle("PATCH /api/targets/{id}", s.household(s.updateTarget))
+	mux.Handle("POST /api/targets/{id}/paid", s.household(s.markPaid))
+	mux.Handle("POST /api/targets/{id}/not-yet-paid", s.household(s.notYetPaid))
+	mux.Handle("POST /api/payments/{id}/undo", s.household(s.undoPayment))
+	mux.Handle("POST /api/payments/{id}/restore", s.household(s.restorePayment))
 	mux.Handle("GET /api/entries/targets", s.household(s.pickList))
 	mux.Handle("POST /api/entries/suggest", s.household(s.suggest))
 	mux.Handle("POST /api/entries/preview", s.household(s.previewEntry))
@@ -199,7 +208,7 @@ func (s *server) setupDone(w http.ResponseWriter, r *http.Request, _ string, hh 
 // ---------------------------------------------------------------------------
 
 func (s *server) home(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
-	plans, err := s.db.LoadPlans(r.Context(), hh.ID)
+	plans, err := s.db.LoadPlans(r.Context(), hh)
 	if err != nil {
 		s.fail(w, err)
 		return
@@ -227,7 +236,7 @@ func (s *server) month(w http.ResponseWriter, r *http.Request, _ string, hh stor
 		}
 		month = m
 	}
-	plans, err := s.db.LoadPlans(r.Context(), hh.ID)
+	plans, err := s.db.LoadPlans(r.Context(), hh)
 	if err != nil {
 		s.fail(w, err)
 		return
@@ -289,11 +298,20 @@ type TargetDetails struct {
 	// AddTargetID is the target Add funds offers for this plan: its first
 	// slice that still needs money. Empty once the plan is funded.
 	AddTargetID string `json:"add_target_id,omitempty"`
+
+	// Paid is set once the bill was marked paid, on each of its slices too.
+	Paid *money.Paid `json:"paid,omitempty"`
+	// CanMarkPaid: this page is a whole bill that isn't marked paid yet. A
+	// split bill is marked paid as a whole, not slice by slice.
+	CanMarkPaid bool `json:"can_mark_paid"`
+	// AdjustedOn: the account was adjusted on or after the due date, so ask
+	// if the money was already out before marking it paid.
+	AdjustedOn *money.Date `json:"adjusted_on,omitempty"`
 }
 
 func (s *server) getTarget(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
 	id := r.PathValue("id")
-	plans, err := s.db.LoadPlans(r.Context(), hh.ID)
+	plans, err := s.db.LoadPlans(r.Context(), hh)
 	if err != nil {
 		s.fail(w, err)
 		return
@@ -317,6 +335,7 @@ func (s *server) getTarget(w http.ResponseWriter, r *http.Request, _ string, hh 
 		d := TargetDetails{
 			ID: id, Name: meta.Name, AccountID: meta.AccountID, AccountName: meta.AccountName,
 			BillID: p.BillID, Repeats: p.Repeats, UserPriority: meta.UserPriority, Plan: v, View: "target",
+			Paid: p.Paid, AdjustedOn: p.AdjustedSinceDue(),
 		}
 		for i, sv := range v.Slices {
 			if sv.ID == id {
@@ -330,6 +349,11 @@ func (s *server) getTarget(w http.ResponseWriter, r *http.Request, _ string, hh 
 			d.Progress = money.PlanProgress(v, today)
 		}
 		d.History, d.FundedOn = money.History(p, scope, entries, today)
+		whole := scope == "" || len(v.Slices) == 1
+		d.CanMarkPaid = whole && p.BillID != "" && p.Paid == nil
+		if whole && p.Paid != nil {
+			d.History = append([]money.HistoryRow{money.PaidRow(*p.Paid)}, d.History...)
+		}
 		if d.FundedOn != nil {
 			spare := d.FundedOn.DaysUntil(d.Progress.DueOn)
 			d.DaysToSpare = &spare
@@ -427,7 +451,7 @@ type nameBody struct {
 }
 
 func (s *server) listAccounts(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
-	out, err := s.db.ListAccounts(r.Context(), hh.ID)
+	out, err := s.db.ListAccounts(r.Context(), hh)
 	if err != nil {
 		s.fail(w, err)
 		return
@@ -458,6 +482,111 @@ func (s *server) renameAccount(w http.ResponseWriter, r *http.Request, _ string,
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// getAccount is an account's page: its balance, targets and history.
+func (s *server) getAccount(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
+	out, err := s.db.AccountDetails(r.Context(), hh, r.PathValue("id"), hh.Today(s.cfg.Now()))
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+type adjustmentBody struct {
+	Balance *money.Cents `json:"balance_cents"`
+	Note    *string      `json:"note"`
+}
+
+func readAdjustment(w http.ResponseWriter, r *http.Request) (adjustmentBody, bool) {
+	var body adjustmentBody
+	if !readJSON(w, r, &body) {
+		return body, false
+	}
+	if body.Balance == nil {
+		writeError(w, http.StatusUnprocessableEntity, "invalid", "enter what the account holds")
+		return body, false
+	}
+	return body, true
+}
+
+func (s *server) previewAdjustment(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
+	body, ok := readAdjustment(w, r)
+	if !ok {
+		return
+	}
+	out, err := s.db.PreviewAdjustment(r.Context(), hh, r.PathValue("id"), *body.Balance)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// AdjustResponse is a saved adjustment and the account after it, so the app
+// can ask its one follow-up question right away.
+type AdjustResponse struct {
+	AdjustmentID string               `json:"adjustment_id"`
+	Account      money.AccountDetails `json:"account"`
+}
+
+func (s *server) adjustAccount(w http.ResponseWriter, r *http.Request, userID string, hh store.Household) {
+	body, ok := readAdjustment(w, r)
+	if !ok {
+		return
+	}
+	id, err := s.db.AdjustAccount(r.Context(), hh, userID, r.PathValue("id"), *body.Balance, body.Note)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	account, err := s.db.AccountDetails(r.Context(), hh, r.PathValue("id"), hh.Today(s.cfg.Now()))
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, AdjustResponse{AdjustmentID: id, Account: account})
+}
+
+func (s *server) undoAdjustment(w http.ResponseWriter, r *http.Request, userID string, hh store.Household) {
+	s.noContent(w, s.db.VoidAdjustment(r.Context(), hh, userID, r.PathValue("id")))
+}
+
+func (s *server) restoreAdjustment(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
+	s.noContent(w, s.db.RestoreAdjustment(r.Context(), hh, r.PathValue("id")))
+}
+
+// ---------------------------------------------------------------------------
+// Paid bills
+// ---------------------------------------------------------------------------
+
+// markPaid marks the whole bill a target belongs to as paid.
+func (s *server) markPaid(w http.ResponseWriter, r *http.Request, userID string, hh store.Household) {
+	var body struct {
+		AlreadyOut bool `json:"already_out"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	out, err := s.db.MarkPaid(r.Context(), hh, userID, r.PathValue("id"), body.AlreadyOut)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, out)
+}
+
+func (s *server) notYetPaid(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
+	s.noContent(w, s.db.NotYetPaid(r.Context(), hh, r.PathValue("id"), hh.Today(s.cfg.Now())))
+}
+
+func (s *server) undoPayment(w http.ResponseWriter, r *http.Request, userID string, hh store.Household) {
+	s.noContent(w, s.db.VoidPayment(r.Context(), hh, userID, r.PathValue("id")))
+}
+
+func (s *server) restorePayment(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
+	s.noContent(w, s.db.RestorePayment(r.Context(), hh, r.PathValue("id")))
 }
 
 func (s *server) listIncomeSources(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
@@ -494,7 +623,7 @@ func (s *server) pickList(w http.ResponseWriter, r *http.Request, _ string, hh s
 		writeError(w, http.StatusUnprocessableEntity, "invalid", err.Error())
 		return
 	}
-	plans, err := s.db.LoadPlans(r.Context(), hh.ID)
+	plans, err := s.db.LoadPlans(r.Context(), hh)
 	if err != nil {
 		s.fail(w, err)
 		return
@@ -520,7 +649,7 @@ func (s *server) suggest(w http.ResponseWriter, r *http.Request, _ string, hh st
 		writeError(w, http.StatusUnprocessableEntity, "invalid", money.ErrAmountNotPositive.Error())
 		return
 	}
-	plans, err := s.db.LoadPlans(r.Context(), hh.ID)
+	plans, err := s.db.LoadPlans(r.Context(), hh)
 	if err != nil {
 		s.fail(w, err)
 		return
@@ -565,7 +694,7 @@ func (s *server) previewEntry(w http.ResponseWriter, r *http.Request, _ string, 
 		writeError(w, http.StatusUnprocessableEntity, "invalid", err.Error())
 		return
 	}
-	plans, err := s.db.LoadPlans(r.Context(), hh.ID)
+	plans, err := s.db.LoadPlans(r.Context(), hh)
 	if err != nil {
 		s.fail(w, err)
 		return
@@ -596,7 +725,7 @@ func (s *server) addFunds(w http.ResponseWriter, r *http.Request, userID string,
 	if !readJSON(w, r, &e) {
 		return
 	}
-	out, err := s.db.AddFunds(r.Context(), hh.ID, userID, e)
+	out, err := s.db.AddFunds(r.Context(), hh, userID, e)
 	if err != nil {
 		s.fail(w, err)
 		return
@@ -609,7 +738,7 @@ func (s *server) deduct(w http.ResponseWriter, r *http.Request, userID string, h
 	if !readJSON(w, r, &e) {
 		return
 	}
-	out, err := s.db.Deduct(r.Context(), hh.ID, userID, e)
+	out, err := s.db.Deduct(r.Context(), hh, userID, e)
 	if err != nil {
 		s.fail(w, err)
 		return
@@ -645,7 +774,7 @@ func (s *server) getEntry(w http.ResponseWriter, r *http.Request, _ string, hh s
 		s.fail(w, err)
 		return
 	}
-	plans, err := s.db.LoadPlans(r.Context(), hh.ID)
+	plans, err := s.db.LoadPlans(r.Context(), hh)
 	if err != nil {
 		s.fail(w, err)
 		return
@@ -679,6 +808,15 @@ func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
 		return false
 	}
 	return true
+}
+
+// noContent answers a change that has nothing to return.
+func (s *server) noContent(w http.ResponseWriter, err error) {
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (s *server) fail(w http.ResponseWriter, err error) {

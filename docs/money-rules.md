@@ -160,3 +160,41 @@ past what's saved. It's 0 once the target is funded.
   counting setup's starting amounts.
 - Undo marks the entry voided; nothing is deleted. Undo is refused if it would
   leave a target below $0 (undo the later deduct first).
+
+## Accounts: balance and adjustments
+
+An account's balance is never stored. The API replays what happened to it, in
+time order (`money.BuildLedger`), and it always holds that
+**balance = in targets + adjusted**.
+
+- **Adds and deducts** move its targets and the balance together.
+- **Adjustment** (D121): you say what the account really holds. The gap to what
+  came before is the adjustment. It changes the balance only: targets, slices,
+  pace and wins stay. $0 is fine, less isn't.
+- An adjustment states the balance at its moment. An entry dated before it
+  makes the gap smaller; one dated after it counts as usual. So nothing counts
+  twice, and a removed entry never breaks the balance you stated.
+- **Sorting out the gap** (D151) is optional. `gap` on the account says which
+  way it goes: `short` when targets count on more than it holds, `extra` when it
+  holds money no target has. An add or deduct sent with `adjustment_id` changes
+  targets in that account and leaves its balance alone, so the gap shrinks by
+  it. It can't be more than the gap, and only the account's newest adjustment
+  takes one. Gaps shrink newest first. An adjustment with nothing left isn't
+  listed in the account's history: what it became is.
+- Removing an adjustment turns what was assigned from it into ordinary entries.
+
+## Paid bills
+
+- **Money leaves when a bill is marked paid**, never on the due date alone
+  (D150). What leaves is what was saved for it, at most its total.
+- The whole bill is paid, not one slice. Its targets stay funded and keep
+  their win. They leave the Add and Deduct lists, and can't take entries.
+- **Paid while short**: it asks for nothing more. Home, Month and pace count
+  only what was saved, and the bill says how short it was.
+- **"Did it get paid?"** (`paid_questions`): from the day after the due date,
+  for every bill not marked paid, oldest first. "Not yet" hides it until the
+  next day for the whole household.
+- **Already out**: when the account was adjusted on or after the due date, the
+  app asks if the money was already gone by then. If so the payment is tied to
+  that adjustment: the balance stays and the gap shrinks by the bill.
+- Undo and restore work like entries: marked voided, never deleted.

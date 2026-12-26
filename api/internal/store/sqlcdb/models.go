@@ -19,6 +19,19 @@ type Account struct {
 	UpdatedAt   pgtype.Timestamptz
 }
 
+type AccountAdjustment struct {
+	ID           string
+	HouseholdID  string
+	AccountID    string
+	BalanceCents money.Cents
+	Note         *string
+	OccurredAt   pgtype.Timestamptz
+	CreatedBy    *string
+	VoidedAt     pgtype.Timestamptz
+	VoidedBy     *string
+	CreatedAt    pgtype.Timestamptz
+}
+
 type Allocation struct {
 	ID          string
 	HouseholdID string
@@ -48,6 +61,26 @@ type Bill struct {
 	StartsOn        money.Date
 }
 
+type BillNotYetPaid struct {
+	HouseholdID string
+	BillID      string
+	BillDueOn   money.Date
+	AnsweredOn  money.Date
+}
+
+type BillPayment struct {
+	ID           string
+	HouseholdID  string
+	BillID       string
+	BillDueOn    money.Date
+	AdjustmentID *string
+	OccurredAt   pgtype.Timestamptz
+	CreatedBy    *string
+	VoidedAt     pgtype.Timestamptz
+	VoidedBy     *string
+	CreatedAt    pgtype.Timestamptz
+}
+
 type Entry struct {
 	ID             string
 	HouseholdID    string
@@ -60,6 +93,7 @@ type Entry struct {
 	VoidedAt       pgtype.Timestamptz
 	VoidedBy       *string
 	CreatedAt      pgtype.Timestamptz
+	AdjustmentID   *string
 }
 
 type Household struct {

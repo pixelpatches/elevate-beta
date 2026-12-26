@@ -52,29 +52,22 @@ func (q *Queries) CreateAccount(ctx context.Context, arg CreateAccountParams) (C
 }
 
 const listAccounts = `-- name: ListAccounts :many
-select
-  a.id,
-  a.name,
-  a.sort_order,
-  coalesce(sum(tb.funded_cents), 0)::bigint as balance_cents,
-  count(t.id)::int as target_count
+select a.id, a.name, a.sort_order, count(t.id)::int as target_count
 from accounts a
 left join targets t on t.account_id = a.id and t.archived_at is null
-left join target_balances tb on tb.target_id = t.id
 where a.household_id = $1 and a.archived_at is null
 group by a.id
 order by a.sort_order, a.created_at
 `
 
 type ListAccountsRow struct {
-	ID           string
-	Name         string
-	SortOrder    int32
-	BalanceCents int64
-	TargetCount  int32
+	ID          string
+	Name        string
+	SortOrder   int32
+	TargetCount int32
 }
 
-// Each account's balance is derived from its active targets' funding.
+// Balances come from the ledger (ledger.sql), not from here.
 func (q *Queries) ListAccounts(ctx context.Context, householdID string) ([]ListAccountsRow, error) {
 	rows, err := q.db.Query(ctx, listAccounts, householdID)
 	if err != nil {
@@ -88,7 +81,6 @@ func (q *Queries) ListAccounts(ctx context.Context, householdID string) ([]ListA
 			&i.ID,
 			&i.Name,
 			&i.SortOrder,
-			&i.BalanceCents,
 			&i.TargetCount,
 		); err != nil {
 			return nil, err

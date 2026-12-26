@@ -120,6 +120,8 @@ type Household struct {
 // Today is the household's current calendar day in its time zone.
 func (h Household) Today(now time.Time) money.Date { return money.Today(now, h.Location) }
 
+func (h Household) day(at time.Time) money.Date { return money.DateFromTime(at.In(h.Location)) }
+
 func toHousehold(r sqlcdb.Household) Household {
 	loc, err := time.LoadLocation(r.TimeZone)
 	if err != nil {
@@ -228,23 +230,30 @@ func checkName(name string, max int) error {
 // ---------------------------------------------------------------------------
 
 // Account is a named place money sits. Its balance is derived from its
-// targets, never stored.
+// targets, paid bills and adjustments, never stored.
 type Account struct {
-	ID          string      `json:"id"`
-	Name        string      `json:"name"`
-	Balance     money.Cents `json:"balance_cents"`
+	ID      string      `json:"id"`
+	Name    string      `json:"name"`
+	Balance money.Cents `json:"balance_cents"`
+	// InTargets is the part its targets count on.
+	InTargets   money.Cents `json:"in_targets_cents"`
 	TargetCount int         `json:"target_count"`
 }
 
 // ListAccounts returns the household's accounts with derived balances.
-func (s *Store) ListAccounts(ctx context.Context, hh string) ([]Account, error) {
-	rows, err := s.q().ListAccounts(ctx, hh)
+func (s *Store) ListAccounts(ctx context.Context, hh Household) ([]Account, error) {
+	rows, err := s.q().ListAccounts(ctx, hh.ID)
+	if err != nil {
+		return nil, err
+	}
+	events, err := ledgerEvents(ctx, s.q(), hh, nil)
 	if err != nil {
 		return nil, err
 	}
 	out := make([]Account, len(rows))
 	for i, r := range rows {
-		out[i] = Account{ID: r.ID, Name: r.Name, Balance: money.Cents(r.BalanceCents), TargetCount: int(r.TargetCount)}
+		l := money.BuildLedger(events[r.ID])
+		out[i] = Account{ID: r.ID, Name: r.Name, Balance: l.Balance, InTargets: l.InTargets, TargetCount: int(r.TargetCount)}
 	}
 	return out, nil
 }
@@ -392,8 +401,10 @@ func (s *Store) CreateBill(ctx context.Context, hh Household, userID string, b N
 		}
 		if b.Starting > 0 {
 			note := StartingNote
-			e, err := writeEntry(ctx, q, hh.ID, userID, "add", b.Starting, nil, &note,
-				[]money.Allocation{{TargetID: out.TargetIDs[0], Amount: b.Starting}}, 1)
+			e, err := writeEntry(ctx, q, hh.ID, userID, "add", NewEntry{
+				Amount: b.Starting, Note: &note,
+				Allocations: []money.Allocation{{TargetID: out.TargetIDs[0], Amount: b.Starting}},
+			}, 1)
 			if err != nil {
 				return err
 			}
@@ -406,8 +417,8 @@ func (s *Store) CreateBill(ctx context.Context, hh Household, userID string, b N
 
 // LoadPlans reads every active target with its funding and groups them
 // into plans (one per bill occurrence, one per standalone goal).
-func (s *Store) LoadPlans(ctx context.Context, hh string) ([]money.HomePlan, error) {
-	rows, err := s.q().ListActiveTargets(ctx, hh)
+func (s *Store) LoadPlans(ctx context.Context, hh Household) ([]money.HomePlan, error) {
+	rows, err := s.q().ListActiveTargets(ctx, hh.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -418,7 +429,7 @@ func (s *Store) LoadPlans(ctx context.Context, hh string) ([]money.HomePlan, err
 		billID := ""
 		if r.BillID != nil && r.BillDueOn != nil {
 			billID = *r.BillID
-			key = "b:" + billID + ":" + r.BillDueOn.String()
+			key = planKey(billID, *r.BillDueOn)
 		}
 		i, ok := index[key]
 		if !ok {
@@ -447,7 +458,7 @@ func (s *Store) LoadPlans(ctx context.Context, hh string) ([]money.HomePlan, err
 		})
 		p.Targets[r.ID] = money.TargetMeta{Name: r.Name, AccountID: r.AccountID, AccountName: r.AccountName, UserPriority: r.UserPriority, Logged: r.Logged}
 	}
-	return plans, nil
+	return plans, s.addPaid(ctx, hh, plans, index)
 }
 
 // LastAddAmount is the newest live add entry's amount (setup's starting
@@ -487,6 +498,9 @@ type NewEntry struct {
 	IncomeSourceID *string            `json:"income_source_id"`
 	Note           *string            `json:"note"`
 	Allocations    []money.Allocation `json:"allocations"`
+	// AdjustmentID says this assigns the gap of an account's newest
+	// adjustment: its targets change, the account's balance doesn't.
+	AdjustmentID *string `json:"adjustment_id"`
 }
 
 // Entry is a saved money event.
@@ -501,14 +515,17 @@ type Entry struct {
 
 // AddFunds records money in, split across targets. Every dollar must go
 // to a target (no pool).
-func (s *Store) AddFunds(ctx context.Context, hh, userID string, e NewEntry) (Entry, error) {
+func (s *Store) AddFunds(ctx context.Context, hh Household, userID string, e NewEntry) (Entry, error) {
 	if err := checkEntry(e); err != nil {
 		return Entry{}, err
+	}
+	if e.AdjustmentID != nil && e.IncomeSourceID != nil {
+		return Entry{}, invalid("money from an adjustment has no income source")
 	}
 	var out Entry
 	err := s.inTx(ctx, func(q *sqlcdb.Queries) error {
 		if e.IncomeSourceID != nil {
-			ok, err := q.IncomeSourceExists(ctx, sqlcdb.IncomeSourceExistsParams{HouseholdID: hh, ID: *e.IncomeSourceID})
+			ok, err := q.IncomeSourceExists(ctx, sqlcdb.IncomeSourceExistsParams{HouseholdID: hh.ID, ID: *e.IncomeSourceID})
 			if err != nil {
 				return err
 			}
@@ -516,11 +533,14 @@ func (s *Store) AddFunds(ctx context.Context, hh, userID string, e NewEntry) (En
 				return invalid("pick one of your saved sources")
 			}
 		}
-		if _, err := lockTargets(ctx, q, hh, e.Allocations); err != nil {
+		if _, err := lockTargets(ctx, q, hh.ID, e.Allocations); err != nil {
+			return err
+		}
+		if err := checkAssignment(ctx, q, hh, money.KindAdd, e); err != nil {
 			return err
 		}
 		var err error
-		out, err = writeEntry(ctx, q, hh, userID, "add", e.Amount, e.IncomeSourceID, e.Note, e.Allocations, 1)
+		out, err = writeEntry(ctx, q, hh.ID, userID, "add", e, 1)
 		return err
 	})
 	return out, err
@@ -528,7 +548,7 @@ func (s *Store) AddFunds(ctx context.Context, hh, userID string, e NewEntry) (En
 
 // Deduct records unexpected spend taken out of targets. A target can't go
 // below $0.
-func (s *Store) Deduct(ctx context.Context, hh, userID string, e NewEntry) (Entry, error) {
+func (s *Store) Deduct(ctx context.Context, hh Household, userID string, e NewEntry) (Entry, error) {
 	if e.IncomeSourceID != nil {
 		return Entry{}, invalid("a deduct has no income source")
 	}
@@ -537,14 +557,17 @@ func (s *Store) Deduct(ctx context.Context, hh, userID string, e NewEntry) (Entr
 	}
 	var out Entry
 	err := s.inTx(ctx, func(q *sqlcdb.Queries) error {
-		funded, err := lockTargets(ctx, q, hh, e.Allocations)
+		funded, err := lockTargets(ctx, q, hh.ID, e.Allocations)
 		if err != nil {
 			return err
 		}
 		if err := money.CheckDeduct(e.Allocations, funded); err != nil {
 			return invalid("%s", err)
 		}
-		out, err = writeEntry(ctx, q, hh, userID, "deduct", e.Amount, nil, e.Note, e.Allocations, -1)
+		if err := checkAssignment(ctx, q, hh, money.KindDeduct, e); err != nil {
+			return err
+		}
+		out, err = writeEntry(ctx, q, hh.ID, userID, "deduct", e, -1)
 		return err
 	})
 	return out, err
@@ -633,7 +656,7 @@ func (s *Store) TargetEntries(ctx context.Context, hh Household, ids []string) (
 	var out []money.EntryRecord
 	for _, r := range rows {
 		if len(out) == 0 || out[len(out)-1].ID != r.ID {
-			out = append(out, entryRecord(hh, r.ID, r.Kind, r.AmountCents, r.Note, r.SourceName, r.OccurredAt.Time))
+			out = append(out, entryRecord(hh, r.ID, r.Kind, r.AmountCents, r.Note, r.SourceName, r.OccurredAt.Time, r.AdjustmentID))
 		}
 		e := &out[len(out)-1]
 		e.Lines = append(e.Lines, money.EntryLine{TargetID: r.TargetID, Change: r.ChangeCents})
@@ -655,17 +678,17 @@ func (s *Store) EntryByID(ctx context.Context, hh Household, id string) (money.E
 		return money.EntryRecord{}, ErrNotFound
 	}
 	r := rows[0]
-	e := entryRecord(hh, r.ID, r.Kind, r.AmountCents, r.Note, r.SourceName, r.OccurredAt.Time)
+	e := entryRecord(hh, r.ID, r.Kind, r.AmountCents, r.Note, r.SourceName, r.OccurredAt.Time, r.AdjustmentID)
 	for _, r := range rows {
 		e.Lines = append(e.Lines, money.EntryLine{TargetID: r.TargetID, Change: r.ChangeCents})
 	}
 	return e, nil
 }
 
-func entryRecord(hh Household, id, kind string, amount money.Cents, note, source *string, at time.Time) money.EntryRecord {
+func entryRecord(hh Household, id, kind string, amount money.Cents, note, source *string, at time.Time, adjustmentID *string) money.EntryRecord {
 	e := money.EntryRecord{
 		ID: id, Kind: money.EntryKind(kind), Amount: amount, Note: note, Source: source,
-		On: money.DateFromTime(at.In(hh.Location)),
+		On: hh.day(at), FromAdjustment: adjustmentID != nil,
 	}
 	if e.Kind == money.KindAdd && note != nil && *note == StartingNote {
 		e.Starting, e.Note = true, nil
@@ -696,6 +719,13 @@ func lockTargets(ctx context.Context, q *sqlcdb.Queries, hh string, lines []mone
 	if len(got) != len(ids) {
 		return nil, invalid("one of those targets doesn't exist")
 	}
+	paid, err := q.PaidTargetsAmong(ctx, sqlcdb.PaidTargetsAmongParams{HouseholdID: hh, Ids: ids})
+	if err != nil {
+		return nil, err
+	}
+	if len(paid) > 0 {
+		return nil, &ConflictError{Msg: "that bill is already paid, so its money can't change"}
+	}
 	rows, err := q.TargetFunding(ctx, sqlcdb.TargetFundingParams{HouseholdID: hh, Ids: ids})
 	if err != nil {
 		return nil, err
@@ -715,19 +745,15 @@ func invalidUUID(err error) error {
 	return err
 }
 
-func writeEntry(ctx context.Context, q *sqlcdb.Queries, hh, userID, kind string, amount money.Cents,
-	source, note *string, lines []money.Allocation, sign money.Cents) (Entry, error) {
-	var createdBy *string
-	if userID != "" {
-		createdBy = &userID
-	}
+func writeEntry(ctx context.Context, q *sqlcdb.Queries, hh, userID, kind string, e NewEntry, sign money.Cents) (Entry, error) {
 	row, err := q.CreateEntry(ctx, sqlcdb.CreateEntryParams{
-		HouseholdID: hh, Kind: kind, AmountCents: amount, IncomeSourceID: source, Note: note, CreatedBy: createdBy,
+		HouseholdID: hh, Kind: kind, AmountCents: e.Amount, IncomeSourceID: e.IncomeSourceID, Note: e.Note,
+		CreatedBy: optional(userID), AdjustmentID: e.AdjustmentID,
 	})
 	if err != nil {
 		return Entry{}, err
 	}
-	for _, l := range lines {
+	for _, l := range e.Allocations {
 		if err := q.CreateAllocation(ctx, sqlcdb.CreateAllocationParams{
 			HouseholdID: hh, EntryID: row.ID, TargetID: l.TargetID, AmountCents: sign * l.Amount,
 		}); err != nil {
@@ -736,7 +762,7 @@ func writeEntry(ctx context.Context, q *sqlcdb.Queries, hh, userID, kind string,
 	}
 	return Entry{
 		ID: row.ID, Kind: row.Kind, Amount: row.AmountCents, Note: row.Note,
-		OccurredAt: row.OccurredAt.Time, Allocations: lines,
+		OccurredAt: row.OccurredAt.Time, Allocations: e.Allocations,
 	}, nil
 }
 
