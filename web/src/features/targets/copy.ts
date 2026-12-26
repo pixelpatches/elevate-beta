@@ -50,13 +50,13 @@ export const copy = {
   },
 }
 
-/** Beside the account name: "Repeats monthly · 4 weekly slices", "Slice 2 of 4 · repeats monthly". Empty for a one-time bill in one piece. */
+/** Beside the account name, slices first: "4 weekly slices · repeats monthly", "Slice 2 of 4 · repeats monthly", "Repeats monthly". Empty for a one-time bill in one piece. */
 export function scheduleLine(t: TargetDetails): string {
   const repeats = repeatsWords(t.repeats)
   const slices = t.plan.slices?.length ?? 1
-  const parts =
-    slices <= 1 ? [repeats] : t.view === 'bill' ? [repeats, `${slices} weekly slices`] : [`Slice ${t.slice.slice_number} of ${slices}`, repeats.toLowerCase()]
-  return parts.filter(Boolean).join(' · ')
+  if (slices <= 1) return repeats
+  const split = t.view === 'bill' ? `${slices} weekly slices` : `Slice ${t.slice.slice_number} of ${slices}`
+  return [split, repeats.toLowerCase()].filter(Boolean).join(' · ')
 }
 
 /** "Due Thu Dec 31" and "9 days", in two parts so the days can stand out. */
