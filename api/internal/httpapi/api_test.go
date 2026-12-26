@@ -367,6 +367,34 @@ func TestMoneyFlow(t *testing.T) {
 	}, http.StatusUnprocessableEntity, nil)
 	b.do("POST", "/api/entries/"+bill.StartingEntryID+"/undo", nil, http.StatusNotFound, nil)
 
+	// Month view: this month by default, each name once; the Rent repeats in
+	// January, and no month past the switcher's range is served.
+	var mo money.Month
+	a.do("GET", "/api/month", nil, http.StatusOK, &mo)
+	if mo.Month != "2026-12" || mo.When != money.MonthCurrent || mo.FirstMonth != "2026-12" || len(mo.Items) != 2 ||
+		mo.Needed != 109000 || mo.Made != 40000 || mo.Pace.ActualPerDay != 40000 || mo.Items[1].TargetID != slice2 {
+		t.Fatalf("month = %+v", mo)
+	}
+	a.do("GET", "/api/month?month=2027-01", nil, http.StatusOK, &mo)
+	if mo.When != money.MonthFuture || len(mo.Items) != 1 || mo.Items[0].Name != "Rent" || mo.Items[0].Status != money.MonthItemPlanned {
+		t.Fatalf("next month = %+v", mo)
+	}
+	for _, bad := range []string{"2026-11", "2028-01", "January", "2026-13"} {
+		a.do("GET", "/api/month?month="+bad, nil, http.StatusUnprocessableEntity, nil)
+	}
+	b.do("GET", "/api/month", nil, http.StatusOK, &mo)
+	if len(mo.Items) != 0 {
+		t.Fatalf("another household's month = %+v", mo)
+	}
+	// In January, December is a look back: what it got, and when.
+	now = time.Date(2027, time.January, 5, 15, 0, 0, 0, time.UTC)
+	mo = money.Month{}
+	a.do("GET", "/api/month?month=2026-12", nil, http.StatusOK, &mo)
+	if mo.When != money.MonthPast || mo.Made != 40000 || mo.Items[0].Status != money.MonthItemMoved || mo.MovedTo != "2027-01" || mo.Pace.Days != 26 {
+		t.Fatalf("last month = %+v", mo)
+	}
+	now = time.Date(2026, time.December, 6, 15, 0, 0, 0, time.UTC)
+
 	// Household settings: time zone is household-wide.
 	a.do("PATCH", "/api/household", map[string]string{"time_zone": "Pacific/Auckland"}, http.StatusOK, nil)
 	a.do("GET", "/api/home", nil, http.StatusOK, &home)

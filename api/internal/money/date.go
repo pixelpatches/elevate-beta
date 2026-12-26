@@ -74,6 +74,15 @@ func (d Date) AddMonths(n int) Date {
 	return DateOf(first.Year(), first.Month(), day)
 }
 
+// MonthStart returns the first day of d's calendar month.
+func (d Date) MonthStart() Date {
+	y, m, _ := d.Time().Date()
+	return DateOf(y, m, 1)
+}
+
+// MonthEnd returns the last day of d's calendar month.
+func (d Date) MonthEnd() Date { return d.MonthStart().AddMonths(1).AddDays(-1) }
+
 // MarshalJSON writes "YYYY-MM-DD".
 func (d Date) MarshalJSON() ([]byte, error) { return json.Marshal(d.String()) }
 

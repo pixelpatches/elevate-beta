@@ -12,6 +12,7 @@ import * as Stories from './BlockBar.stories'
 ## Use when
 
 - Each card in Home's “Coming up”.
+- A split bill in Home's Month view: pass `slices`, one block per slice due that month.
 
 ## Don't use when
 
@@ -22,6 +23,8 @@ import * as Stories from './BlockBar.stories'
 Even blocks with 4px gaps; filled blocks in spearmint, the current one part-filled.
 
 ## States
+
+With `slices`: funded slices in the funded color, the rest in spearmint; the footnote says the count in words.
 
 Empty · part-filled · full · funded (one solid funded bar, on a win card). Fills animate; under Reduce Motion they jump.
 

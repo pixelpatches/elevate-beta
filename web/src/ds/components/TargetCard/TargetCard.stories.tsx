@@ -67,6 +67,34 @@ export const SplitSlice: Story = {
   },
 }
 
+/** Month view (board P7MonthNow): the date on the left, amber at 2 days or fewer, and one block per slice. */
+export const WithDate: Story = {
+  args: {
+    title: 'Mortgage',
+    saved: '$1,742',
+    goal: '$3,144',
+    daysLeft: 2,
+    date: { day: '15', label: 'Fri' },
+    footnote: '2 of 5 slices funded',
+    toGo: 'next $144 by Fri',
+    bar: (
+      <BlockBar
+        goalCents={314302}
+        creditedCents={174220}
+        label="Mortgage"
+        valueText="$1,742 of $3,144 saved"
+        slices={[
+          { goalCents: 62860, creditedCents: 62860, funded: true },
+          { goalCents: 62860, creditedCents: 62860, funded: true },
+          { goalCents: 62862, creditedCents: 48500, funded: false },
+          { goalCents: 62860, creditedCents: 0, funded: false },
+          { goalCents: 62860, creditedCents: 0, funded: false },
+        ]}
+      />
+    ),
+  },
+}
+
 /** Board P3HomeFirstWin: the card celebrates in place. */
 export const Win: Story = {
   args: {

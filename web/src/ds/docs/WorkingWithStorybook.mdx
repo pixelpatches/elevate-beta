@@ -355,3 +355,20 @@ is for the rare case.
 
 **Your turn (5 minutes):** open **Primitives → Button → Docs** and scroll to
 **All stories**. Squint at the page. Which button do you still see first?
+
+## Lesson 13: one piece, two jobs
+
+BlockBar fills even $25 blocks on a Week card. The Month view needed one block
+per weekly slice. Instead of a new piece, it got one optional setting:
+
+```tsx
+<BlockBar blocks={11} goalCents={26391} creditedCents={15000} … />
+<BlockBar slices={slices} goalCents={314302} creditedCents={174220} … />
+```
+
+Leave `slices` out and nothing changes, so every older screen is safe.
+
+**Your turn (5 minutes):** open **Components → BlockBar → Slices**. In
+**Controls**, find `slices` and set the third one's `funded` to `true`. What
+changes besides the color? Then open **DatedList → Folded** and use only the
+Tab and Enter keys to open the line.

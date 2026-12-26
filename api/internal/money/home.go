@@ -28,8 +28,12 @@ type TargetMeta struct {
 type HomePlan struct {
 	BillID  string      // empty for a standalone goal
 	Repeats *Recurrence // nil for a one-time bill
-	Plan    PlanInput
-	Targets map[string]TargetMeta // by target ID
+	// FirstDue anchors a repeating bill's dates (see Recurrence.Nth); EndsOn,
+	// when set, is the last day it can come due. Both are empty for a goal.
+	FirstDue Date
+	EndsOn   *Date
+	Plan     PlanInput
+	Targets  map[string]TargetMeta // by target ID
 }
 
 // Priority says why a card is in "Coming up".

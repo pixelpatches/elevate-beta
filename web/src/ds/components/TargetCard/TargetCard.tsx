@@ -11,6 +11,8 @@ export type TargetCardProps = {
   goal: string
   /** Days until it's due; negative once late ("2 late"). Leave out on a funded card. */
   daysLeft?: number
+  /** Show the due date on the left instead of the days left (Home's Month view): day "14", label "Thu" or "Dec" for another month. Days left still sets the amber. */
+  date?: { day: string; label: string }
   /** The bar: a BlockBar (or a full bar once funded). */
   bar: ReactNode
   /** One quiet line under the bar: "$18 to the next block". */
@@ -36,7 +38,7 @@ const URGENT_DAYS = 2
  * the block bar and a quiet footnote. With onOpen the whole card is one tap
  * target; the real button is the name, so a screen reader hears just that.
  */
-export function TargetCard({ title, saved, goal, daysLeft, bar, footnote, toGo, children, tone = 'default', badge, onOpen, className }: TargetCardProps) {
+export function TargetCard({ title, saved, goal, daysLeft, date, bar, footnote, toGo, children, tone = 'default', badge, onOpen, className }: TargetCardProps) {
   const win = tone === 'win'
   const name = (
     <>
@@ -53,6 +55,11 @@ export function TargetCard({ title, saved, goal, daysLeft, bar, footnote, toGo, 
               <Icon name="check" size={18} strokeWidth={3} />
             </span>
             <span className="mt-1 text-meta text-funded-soft">funded</span>
+          </>
+        ) : date ? (
+          <>
+            <span className={cx('font-display text-title-sm font-semibold', daysLeft !== undefined && daysLeft <= URGENT_DAYS ? 'text-attention' : 'text-primary')}>{date.day}</span>
+            <span className="text-meta text-muted-foreground">{date.label}</span>
           </>
         ) : daysLeft !== undefined ? (
           <>

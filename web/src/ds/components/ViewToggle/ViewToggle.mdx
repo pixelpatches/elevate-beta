@@ -1,0 +1,48 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './ViewToggle.stories'
+
+<Meta of={Stories} />
+
+# ViewToggle
+
+**Status: beta** · Switches a whole screen between two or three views of the same thing. Home's Week and Month.
+
+<Canvas of={Stories.Default} />
+
+## Use when
+
+- The same content can be seen two or three ways, and people go back and forth.
+
+## Don't use when
+
+- Filtering one list on the screen: SegmentedControl.
+- Picking a value that gets saved: Chip or RadioCardGroup.
+- Turning something on or off: Switch.
+
+## Anatomy
+
+1 Outlined pill · 2 Two or three one-word options, the active one filled with the light ink.
+
+## States
+
+On · off · hover · focus. There is always one on.
+
+## Accessibility
+
+A named group of real buttons with `aria-pressed`, each 44px tall. The active one is shown by its fill and dark text, not a hue. Keep it mounted while the new view loads, so keyboard focus stays on it.
+
+## Code
+
+```tsx
+import { ViewToggle } from '@/ds'
+
+<ViewToggle label="Home view" options={[{ value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }]} value={view} onValueChange={setView} />
+```
+
+## Related
+
+SegmentedControl, MonthSwitcher
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />

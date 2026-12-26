@@ -86,3 +86,15 @@ order by t.due_on, t.name, t.id;
 -- name: RestoreEntry :exec
 update entries set voided_at = null, voided_by = null
 where household_id = $1 and id = $2;
+
+-- name: SavedBetween :one
+-- Net money saved on active targets from one calendar day through another, in
+-- the household's time zone: adds and starting amounts minus deducts.
+select coalesce(sum(a.amount_cents), 0)::bigint as saved_cents
+from allocations a
+join entries e on e.id = a.entry_id
+join targets t on t.id = a.target_id
+join households h on h.id = a.household_id
+where a.household_id = $1 and e.voided_at is null and t.archived_at is null
+  and (e.occurred_at at time zone h.time_zone)::date
+      between sqlc.arg('from_day')::date and sqlc.arg('to_day')::date;

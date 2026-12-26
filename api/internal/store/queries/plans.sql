@@ -27,6 +27,8 @@ select
   coalesce(b.starts_on, (t.created_at at time zone h.time_zone)::date)::date as plan_starts_on,
   b.recurrence_unit,
   coalesce(b.recurrence_every, 1)::int as recurrence_every,
+  b.first_due_on as bill_first_due_on,
+  b.ends_on as bill_ends_on,
   ac.name as account_name,
   coalesce(tb.funded_cents, 0)::bigint as funded_cents,
   -- Money logged after Setup (not a starting amount): only then is a
