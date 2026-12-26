@@ -105,7 +105,7 @@ export function MonthView({ month, offline, onOpen, onShow }: MonthViewProps) {
               funded={data.all_funded}
               {...gauge}
             />
-            <p className="m-0 text-center text-meta text-muted-foreground">
+            <p className="m-0 text-center text-meta text-balance text-muted-foreground">
               {status.lead ? <span className="text-body font-semibold text-foreground">{status.lead}</span> : null} {status.rest}
             </p>
           </section>
@@ -134,7 +134,7 @@ export function MonthView({ month, offline, onOpen, onShow }: MonthViewProps) {
           m={data}
           onOpen={onOpen}
           action={
-            <Button variant="text" onClick={() => show(addMonths(data.month, 1))}>
+            <Button variant="text" className="shrink-0" onClick={() => show(addMonths(data.month, 1))}>
               See {monthName(next)}
             </Button>
           }
@@ -168,7 +168,7 @@ const toRow = (it: MonthItem, m: Month, onOpen: OpenTarget): DatedListItem => ({
 function Listed({ title, items, m, onOpen, action }: SectionProps) {
   return (
     <section aria-label={title} className="mt-3 flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-1">
         <h2 className="m-0 font-display text-title-sm font-semibold">{title}</h2>
         {action}
       </div>
