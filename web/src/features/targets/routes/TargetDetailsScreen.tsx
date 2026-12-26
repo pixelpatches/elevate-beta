@@ -163,6 +163,7 @@ function Overview({ t, onOpenBill, onOpenAccount }: { t: TargetDetails; onOpenBi
   const mark = paid ? null : markWords(p)
   const when = dueWords(p, Boolean(paid))
   const saved = `${exact(p.credited_cents)} of ${exact(p.goal_cents)}`
+  const schedule = scheduleLine(t)
   const isSlice = t.view === 'target' && (t.plan.slices?.length ?? 0) > 1
   return (
     <>
@@ -181,7 +182,7 @@ function Overview({ t, onOpenBill, onOpenAccount }: { t: TargetDetails; onOpenBi
         <Button variant="text" icon="wallet" className="text-left" aria-label={copy.openAccount(t.account_name)} onClick={onOpenAccount}>
           {t.account_name}
         </Button>
-        <span className="pl-2">{scheduleLine(t)}</span>
+        {schedule ? <span className="pl-2">{schedule}</span> : null}
       </div>
 
       <p className="m-0 mt-5 flex flex-wrap items-baseline gap-x-2">

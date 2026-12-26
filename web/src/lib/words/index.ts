@@ -25,9 +25,9 @@ export function shortName(t: Named): string {
   return t.slice_count > 1 ? `Slice ${t.slice_number}` : t.name
 }
 
-/** How often a bill comes back: "Repeats monthly", "Repeats every 2 weeks", "Just once". */
+/** How often a bill comes back: "Repeats monthly", "Repeats every 2 weeks". Empty for a one-time bill. */
 export function repeatsWords(r: { unit?: 'week' | 'month' | 'year'; every?: number } | undefined): string {
-  if (!r?.unit) return 'Just once'
+  if (!r?.unit) return ''
   if ((r.every ?? 1) === 1) return `Repeats ${{ week: 'weekly', month: 'monthly', year: 'yearly' }[r.unit]}`
   return `Repeats every ${r.every} ${r.unit}s`
 }
