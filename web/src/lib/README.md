@@ -15,5 +15,9 @@ Imports nothing from `features/`, `ds/` or `app/`.
 `words/`: `namesList`, `targetName`, `shortName`, wording shared by Add
 funds and Deduct. `dates/`: `dueLabel`, `byLabel`, `weekdayOf`.
 
+`paid/`: `useMarkPaid`, one way to mark a bill paid from any screen, with its
+undo toast. `sheets/`: `openMoneySheet`, for sheets more than one feature
+opens; `app/MoneySheets` shows them. `toast/`: the undo toast's hand-off.
+
 `nav/`: `useGoBack`, back to the screen this one was opened from, or Home.
 `online/`: `useOnline`.

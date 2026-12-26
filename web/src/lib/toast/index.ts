@@ -6,16 +6,16 @@
 import { useSyncExternalStore } from 'react'
 
 export type EntryToast = {
-  /** The saved entry, so Undo can reverse all of it. */
-  entryId: string
-  /** The entry was removed, so Undo puts it back. Leave out after an add or a deduct. */
-  removed?: boolean
+  /** What was saved or removed (an entry, a payment, an adjustment); keeps toasts apart. */
+  id: string
+  /** Reverses all of it. Leave out when there's nothing to undo: the toast then just says what happened. */
+  undo?: () => Promise<unknown>
   /** "Added $420 to Mortgage and Property Tax." */
   message: string
   /** "Mortgage slice is funded." */
   detail?: string
   /** What the toast says once undone (~2s): "Undone. $420 is off Mortgage and Property Tax." */
-  undone: { message: string; detail?: string }
+  undone?: { message: string; detail?: string }
 }
 
 let current: EntryToast | null = null

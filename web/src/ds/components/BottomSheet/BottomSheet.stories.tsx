@@ -35,3 +35,33 @@ export const Default: Story = {
     )
   },
 }
+
+/** Board P5AlignLess: it saved, and now it asks one thing you can skip. */
+export const AfterSaving: Story = {
+  render: function Render(args) {
+    const [open, setOpen] = useState(false)
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-background p-6">
+        <Button variant="secondary" onClick={() => setOpen(true)}>
+          Open the sheet
+        </Button>
+        <BottomSheet
+          {...args}
+          open={open}
+          onClose={() => setOpen(false)}
+          eyebrow={undefined}
+          title="Take $15.00 off your targets?"
+          lead={<p className="m-0 border-b border-border pb-3 text-body">Checking now shows $902.50</p>}
+        >
+          <p className="m-0 text-body text-soft-foreground">They count on $917.50, but Checking holds $902.50.</p>
+          <Button fullWidth onClick={() => setOpen(false)}>
+            Deduct from targets
+          </Button>
+          <Button variant="text" fullWidth onClick={() => setOpen(false)}>
+            Not now
+          </Button>
+        </BottomSheet>
+      </div>
+    )
+  },
+}

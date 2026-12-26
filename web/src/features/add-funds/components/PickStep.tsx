@@ -12,7 +12,7 @@ import {
   TargetRow,
   useDelayedFlag,
 } from '@/ds'
-import type { PickTarget } from '@/lib/api'
+import type { AccountDetails, PickTarget } from '@/lib/api'
 import { dueLabel } from '@/lib/dates'
 import { formatCents, formatDollars, parseCents } from '@/lib/money'
 import { useSettled, type Split } from '@/lib/split'
@@ -23,6 +23,8 @@ type Props = {
   amountCents: number
   sourceName: string
   rows: { data?: PickTarget[]; isPending: boolean; isError: boolean; error: Error | null; refetch: () => unknown; isFetching: boolean }
+  /** Giving out this account's adjustment: only its targets. */
+  linked?: AccountDetails
   split: Split
   onBack: () => void
   onNext: () => void
@@ -30,12 +32,14 @@ type Props = {
 }
 
 /** Step 3: "Where should it go?" Starts empty, with Suggest a split (signed off, Q1). */
-export function PickStep({ amountCents, sourceName, rows, split, onBack, onNext, onClose }: Props) {
+export function PickStep({ amountCents, sourceName, rows, linked, split, onBack, onNext, onClose }: Props) {
   const suggest = useSuggest()
   const settled = useSettled(split.allocations)
   const preview = useDraftPreview(settled)
   const showSkeleton = useDelayedFlag(rows.isPending, 300)
   const after = new Map((preview.data?.targets ?? []).map((t) => [t.target_id, t]))
+
+  const shown = (rows.data ?? []).filter((r) => !linked || r.account_id === linked.id)
 
   const blocked = split.leftCents > 0 ? copy.pick.left(split.leftCents) : split.leftCents < 0 ? copy.pick.over(-split.leftCents) : undefined
 
@@ -44,13 +48,22 @@ export function PickStep({ amountCents, sourceName, rows, split, onBack, onNext,
       step={3}
       total={copy.steps}
       eyebrow={copy.flow}
-      amount={formatCents(amountCents)}
-      detail={sourceName}
+      amount={linked ? copy.linked.amount(amountCents, linked.name) : formatCents(amountCents)}
+      detail={linked ? undefined : sourceName}
       title={copy.pick.title}
       onBack={onBack}
       onClose={onClose}
       footer={
-        <CtaFooter note={split.suggested ? <p className="m-0 text-center text-meta text-muted-foreground">{copy.pick.tapToChange}</p> : undefined}>
+        <CtaFooter
+          note={
+            split.suggested || linked ? (
+              <div className="flex flex-col gap-1 text-center text-meta text-muted-foreground">
+                {split.suggested ? <p className="m-0">{copy.pick.tapToChange}</p> : null}
+                {linked ? <p className="m-0">{copy.linked.stays(linked.name, linked.balance_cents)}</p> : null}
+              </div>
+            ) : undefined
+          }
+        >
           <Button fullWidth blockedReason={blocked} onClick={onNext}>
             Preview
           </Button>
@@ -75,7 +88,7 @@ export function PickStep({ amountCents, sourceName, rows, split, onBack, onNext,
             icon="wand"
             className="shrink-0 whitespace-nowrap"
             pending={suggest.isPending}
-            onClick={() => suggest.mutate(amountCents, { onSuccess: (s) => split.applySuggestion(s.allocations) })}
+            onClick={() => suggest.mutate({ amountCents, accountId: linked?.id }, { onSuccess: (s) => split.applySuggestion(s.allocations) })}
           >
             {copy.pick.suggest}
           </Button>
@@ -107,9 +120,9 @@ export function PickStep({ amountCents, sourceName, rows, split, onBack, onNext,
             ))}
           </SkeletonGroup>
         ) : null
-      ) : rows.data?.length ? (
+      ) : shown.length ? (
         <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0">
-          {rows.data.map((t) => {
+          {shown.map((t) => {
             const line = split.line(t.target_id)
             const typed = line.selected ? (parseCents(line.value) ?? 0) : 0
             const p = typed > 0 ? after.get(t.target_id) : undefined

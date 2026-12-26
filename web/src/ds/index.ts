@@ -39,7 +39,7 @@ export { SummaryBox, type SummaryBoxProps } from './components/SummaryBox/Summar
 export { Gauge, type GaugeProps } from './components/Gauge/Gauge'
 export { PaceCard, type PaceCardProps } from './components/PaceCard/PaceCard'
 export { BlockBar, type BlockBarProps, type BlockBarSlice } from './components/BlockBar/BlockBar'
-export { TargetCard, FundedRow, type TargetCardProps, type FundedRowProps } from './components/TargetCard/TargetCard'
+export { TargetCard, FundedRow, QuestionCard, type TargetCardProps, type FundedRowProps, type QuestionCardProps } from './components/TargetCard/TargetCard'
 export { ShelfList, type ShelfListProps, type ShelfItem } from './components/ShelfList/ShelfList'
 export { MarkBar, type MarkBarProps } from './components/MarkBar/MarkBar'
 export { HistoryRow, type HistoryRowProps } from './components/HistoryRow/HistoryRow'

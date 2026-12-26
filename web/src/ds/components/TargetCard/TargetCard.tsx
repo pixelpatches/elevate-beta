@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Button } from '../../primitives/Button/Button'
 import { Icon } from '../../primitives/Icon/Icon'
 import { cx } from '../../utils/cx'
 
@@ -123,40 +124,119 @@ export function TargetCard({ title, saved, goal, daysLeft, date, bar, footnote, 
 export type FundedRowProps = {
   /** "Harmony" */
   title: string
-  /** "$205 funded" */
+  /** "$205 funded", "$205 paid" */
   detail: string
-  /** Opens the target's details. The row becomes a button, with an outline and a chevron. */
+  /** Opens the target's details. The card becomes a button, with an outline and a chevron. */
   onOpen?: () => void
   className?: string
 }
 
-/** A funded target after its celebration: one slim row with a funded check. */
+/**
+ * A funded target after its celebration: one slim card, as wide as the
+ * TargetCards around it. The check sits on the page, where they show days left.
+ */
 export function FundedRow({ title, detail, onOpen, className }: FundedRowProps) {
   const content = (
     <>
-      <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-funded-tint text-funded">
-        <Icon name="check" size={16} strokeWidth={3} />
-      </span>
       <span className="min-w-0 flex-1 text-body font-medium text-soft-foreground">{title}</span>
       <span className="text-meta whitespace-nowrap text-muted-foreground">{detail}</span>
       {onOpen ? <Chevron /> : null}
     </>
   )
-  const row = 'flex min-h-12 w-full items-center gap-3 rounded-md bg-card px-4 py-3'
-  return onOpen ? (
-    <button
-      type="button"
-      onClick={onOpen}
-      className={cx(
-        row,
-        'press-sm border border-input text-left hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-        className,
+  const card = 'flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-lg bg-card px-4 py-3'
+  return (
+    <div className={cx('flex items-center gap-3', className)}>
+      <span className="flex w-12 shrink-0 justify-center">
+        <FundedCheck />
+      </span>
+      {onOpen ? (
+        <button
+          type="button"
+          onClick={onOpen}
+          className={cx(
+            card,
+            'press-sm border border-input text-left hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+          )}
+        >
+          {content}
+        </button>
+      ) : (
+        <div className={card}>{content}</div>
       )}
-    >
-      {content}
-    </button>
-  ) : (
-    <div className={cx(row, className)}>{content}</div>
+    </div>
+  )
+}
+
+type QuestionAction = { label: string; onClick: () => void; pending?: boolean; pendingLabel?: string }
+
+export type QuestionCardProps = {
+  /** "Did Phone get paid?" */
+  title: string
+  /** "Due yesterday · $260 in Checking" */
+  detail: string
+  /** Fully funded: a check on the left. Otherwise the days late, in amber. */
+  funded: boolean
+  daysLate: number
+  /** The answer that changes something: "Mark paid". */
+  primary: QuestionAction
+  /** The answer that changes nothing: "Not yet". */
+  secondary: QuestionAction
+  /** Why the last answer didn't save, in plain words. */
+  error?: string
+  className?: string
+}
+
+/**
+ * One question about a target, in its place in Home's "Coming up". It isn't
+ * tappable itself (no outline); its two buttons are.
+ */
+export function QuestionCard({ title, detail, funded, daysLate, primary, secondary, error, className }: QuestionCardProps) {
+  const busy = primary.pending || secondary.pending
+  const once = (action: QuestionAction) => () => {
+    if (!busy) action.onClick()
+  }
+  return (
+    <article className={cx('flex gap-3', className)}>
+      <div className={cx('flex w-12 shrink-0 flex-col items-center', funded ? 'pt-3' : 'pt-1')}>
+        {funded ? (
+          <FundedCheck />
+        ) : (
+          <span aria-hidden="true" className="flex flex-col items-center">
+            <span className="font-display text-title-sm font-semibold text-attention">{daysLate}</span>
+            <span className="text-meta text-muted-foreground">late</span>
+          </span>
+        )}
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-4 rounded-lg bg-card p-4">
+        <div className="flex flex-col gap-0.5">
+          <h3 className="m-0 text-body font-semibold">{title}</h3>
+          <p className="m-0 text-meta text-muted-foreground">{detail}</p>
+        </div>
+        {error ? (
+          <p role="alert" className="m-0 flex items-start gap-2 text-meta text-attention">
+            <Icon name="alert" size={16} strokeWidth={2.2} className="mt-0.5 shrink-0" />
+            <span>{error}</span>
+          </p>
+        ) : null}
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" size="sm" className="flex-1 whitespace-nowrap" pending={secondary.pending} pendingLabel={secondary.pendingLabel} onClick={once(secondary)}>
+            {secondary.label}
+          </Button>
+          <Button size="sm" className="flex-2 whitespace-nowrap" pending={primary.pending} pendingLabel={primary.pendingLabel} onClick={once(primary)}>
+            {primary.label}
+          </Button>
+        </div>
+      </div>
+    </article>
+  )
+}
+
+/** The bare check in the days-left column. The words next to it say funded or paid. */
+function FundedCheck() {
+  return (
+    <span aria-hidden="true" className="text-funded">
+      <Icon name="check" size={24} strokeWidth={3} />
+    </span>
   )
 }
 

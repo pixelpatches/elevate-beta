@@ -1,7 +1,7 @@
-import { useNavigate, useSearch } from '@tanstack/react-router'
+import { useNavigate, useRouteContext, useSearch } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
 import { haptic } from '@/ds'
-import type { EntryPreview } from '@/lib/api'
+import { undoEntry, type AccountDetails, type EntryPreview } from '@/lib/api'
 import { centsToInput, parseCents } from '@/lib/money'
 import { useGoBack } from '@/lib/nav'
 import { useSplit } from '@/lib/split'
@@ -10,20 +10,30 @@ import { AmountStep } from '../components/AmountStep'
 import { PickStep } from '../components/PickStep'
 import { PreviewStep } from '../components/PreviewStep'
 import { SourceStep } from '../components/SourceStep'
-import { toastWords } from '../copy'
+import { copy, linkedToastWords, toastWords } from '../copy'
 import { usePickList, useSaveAdd } from '../hooks/useAddFunds'
 
 /**
  * Add funds: four full pages (signed off): 1 Amount, 2 Source + optional
  * note, 3 Pick targets, 4 Preview; then Home with the undo toast.
  * The draft lives here, so Back never loses what was typed.
+ *
+ * After an account was adjusted up (D151) it opens on step 3 with the amount
+ * filled in and no source to pick, and ends on the account's page.
  */
 export function AddFundsScreen() {
+  const { linked } = useRouteContext({ from: '/add-funds' })
+  return <AddFunds key={linked?.id} linked={linked} />
+}
+
+function AddFunds({ linked: loaded }: { linked?: AccountDetails }) {
   const navigate = useNavigate()
-  const [step, setStep] = useState(1)
-  const [amount, setAmount] = useState('')
+  // As it was on opening: saving settles the gap, and the page must not change under the check.
+  const [linked] = useState(loaded)
+  const [step, setStep] = useState(linked ? 3 : 1)
+  const [amount, setAmount] = useState(linked?.gap ? centsToInput(linked.gap.assignable_cents) : '')
   const [source, setSource] = useState<{ id: string; name: string } | null>(null)
-  const [note, setNote] = useState('')
+  const [note, setNote] = useState(linked?.gap?.note ?? '')
   const amountCents = parseCents(amount) ?? 0
   const rows = usePickList()
   const split = useSplit(amountCents, (rows.data ?? []).map((r) => r.target_id))
@@ -54,15 +64,17 @@ export function AddFundsScreen() {
 
   const onSave = (p: EntryPreview) =>
     save.mutate(
-      { amountCents, allocations: split.allocations, note: note.trim() || undefined, incomeSourceId: source?.id },
+      { amountCents, allocations: split.allocations, note: note.trim() || undefined, incomeSourceId: source?.id, adjustmentId: linked?.gap?.adjustment_id },
       {
         onSuccess: (entry) => {
           haptic('success')
           setSaved(true)
           // Let the label morph into a check (~300ms), then Home + toast.
           setTimeout(() => {
-            if (entry.id) showEntryToast({ entryId: entry.id, ...toastWords(amountCents, p.targets) })
-            void navigate({ to: '/' })
+            const { id } = entry
+            if (id) showEntryToast({ id, undo: () => undoEntry(id), ...(linked ? linkedToastWords(amountCents, linked, p.targets) : toastWords(amountCents, p.targets)) })
+            if (linked) close()
+            else void navigate({ to: '/' })
           }, 400)
         },
       },
@@ -93,8 +105,9 @@ export function AddFundsScreen() {
           amountCents={amountCents}
           sourceName={source?.name ?? ''}
           rows={rows}
+          linked={linked}
           split={split}
-          onBack={() => go(2)}
+          onBack={linked ? close : () => go(2)}
           onNext={() => go(4)}
           onClose={close}
         />
@@ -103,7 +116,7 @@ export function AddFundsScreen() {
       return (
         <PreviewStep
           amountCents={amountCents}
-          sourceName={source?.name ?? ''}
+          sourceName={linked ? copy.linked.source : (source?.name ?? '')}
           allocations={split.allocations}
           saving={save.isPending}
           saved={saved}

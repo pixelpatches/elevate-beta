@@ -40,3 +40,13 @@ export const List: Story = {
     </div>
   ),
 }
+
+/** Board P5AcctDetails: the targets kept in one account. */
+export const OnAnAccount: Story = {
+  render: () => (
+    <div className="flex flex-col gap-2">
+      <SliceRow affordance="side" title="Phone" aside={<FundedMark />} funded savedCents={26000} goalCents={26000} amounts="$260.00 / $260.00" onClick={fn()} />
+      <SliceRow affordance="side" title="Internet" aside="due Jan 9" savedCents={1750} goalCents={9000} amounts="$17.50 / $90.00" onClick={fn()} />
+    </div>
+  ),
+}

@@ -1,28 +1,38 @@
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useRouteContext } from '@tanstack/react-router'
 import { useState } from 'react'
 import { haptic } from '@/ds'
-import type { EntryPreview } from '@/lib/api'
-import { parseCents } from '@/lib/money'
+import { undoEntry, type AccountDetails, type EntryPreview } from '@/lib/api'
+import { centsToInput, parseCents } from '@/lib/money'
 import { useGoBack } from '@/lib/nav'
 import { useSplit } from '@/lib/split'
 import { showEntryToast } from '@/lib/toast'
 import { AmountStep } from '../components/AmountStep'
 import { PickStep } from '../components/PickStep'
 import { PreviewStep } from '../components/PreviewStep'
-import { toastWords } from '../copy'
+import { linkedToastWords, toastWords } from '../copy'
 import { useAccounts, usePickList, useSaveDeduct } from '../hooks/useDeduct'
 
 /**
  * Deduct: three full pages (signed off): 1 Amount + what it was for,
  * 2 Deduct from where, 3 the new plan; then Home with the undo toast.
  * The draft lives here, so Back never loses what was typed.
+ *
+ * After an account was adjusted down (D151) it opens on step 2 with the
+ * amount, the note and the account filled in, and ends on the account's page.
  */
 export function DeductScreen() {
+  const { linked } = useRouteContext({ from: '/deduct' })
+  return <Deduct key={linked?.id} linked={linked} />
+}
+
+function Deduct({ linked: loaded }: { linked?: AccountDetails }) {
   const navigate = useNavigate()
-  const [step, setStep] = useState(1)
-  const [amount, setAmount] = useState('')
-  const [note, setNote] = useState('')
-  const [accountId, setAccountId] = useState<string | null>(null)
+  // As it was on opening: saving settles the gap, and the page must not change under the check.
+  const [linked] = useState(loaded)
+  const [step, setStep] = useState(linked ? 2 : 1)
+  const [amount, setAmount] = useState(linked?.gap ? centsToInput(linked.gap.assignable_cents) : '')
+  const [note, setNote] = useState(linked?.gap?.note ?? '')
+  const [accountId, setAccountId] = useState<string | null>(linked?.id ?? null)
   const amountCents = parseCents(amount) ?? 0
   const rows = usePickList()
   const accounts = useAccounts().data ?? []
@@ -39,15 +49,17 @@ export function DeductScreen() {
 
   const onSave = (p: EntryPreview) =>
     save.mutate(
-      { amountCents, allocations: split.allocations, note: note.trim() || undefined },
+      { amountCents, allocations: split.allocations, note: note.trim() || undefined, adjustmentId: linked?.gap?.adjustment_id },
       {
         onSuccess: (entry) => {
           haptic('success')
           setSaved(true)
           // Let the label morph into a check (~300ms), then Home + toast.
           setTimeout(() => {
-            if (entry.id) showEntryToast({ entryId: entry.id, ...toastWords(amountCents, p) })
-            void navigate({ to: '/' })
+            const { id } = entry
+            if (id) showEntryToast({ id, undo: () => undoEntry(id), ...(linked ? linkedToastWords(amountCents, linked, p) : toastWords(amountCents, p)) })
+            if (linked) close()
+            else void navigate({ to: '/' })
           }, 400)
         },
       },
@@ -64,8 +76,9 @@ export function DeductScreen() {
           accounts={accounts}
           accountId={accountId}
           onAccountChange={setAccountId}
+          linked={linked}
           split={split}
-          onBack={() => go(1)}
+          onBack={linked ? close : () => go(1)}
           onNext={() => go(3)}
           onClose={close}
         />

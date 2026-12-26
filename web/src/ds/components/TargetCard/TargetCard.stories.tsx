@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ProgressBar } from '../ProgressBar/ProgressBar'
 import { expect, fn, userEvent, within } from 'storybook/test'
 import { BlockBar } from '../BlockBar/BlockBar'
-import { FundedRow, TargetCard } from './TargetCard'
+import { FundedRow, QuestionCard, TargetCard } from './TargetCard'
 
 const meta = {
   title: 'Components/TargetCard',
@@ -110,7 +110,61 @@ export const Win: Story = {
   },
 }
 
-/** After the celebration, a funded target folds into a slim row. */
+/** After the celebration, a funded target folds into a slim card. */
 export const Funded: StoryObj<typeof FundedRow> = {
   render: () => <FundedRow title="Harmony" detail="$205 funded" onOpen={fn()} />,
+}
+
+/** Board P3HomeNormal: the funded card is as wide as the open ones, and its check lines up with their days left. */
+export const FundedInAList: Story = {
+  render: (args) => (
+    <div className="flex flex-col gap-4">
+      <TargetCard {...args} />
+      <FundedRow title="Harmony" detail="$205 funded" onOpen={fn()} />
+      <FundedRow title="Phone" detail="$260 paid" onOpen={fn()} />
+    </div>
+  ),
+}
+
+/** Board P5PaidHome: asked from the day after the due date. */
+export const Question: StoryObj<typeof QuestionCard> = {
+  render: () => (
+    <QuestionCard
+      title="Did Phone get paid?"
+      detail="Due yesterday · $260 in Checking"
+      funded
+      daysLate={1}
+      primary={{ label: 'Mark paid', onClick: fn() }}
+      secondary={{ label: 'Not yet', onClick: fn() }}
+    />
+  ),
+}
+
+/** Not fully funded when it came due: the days late show instead of the check. */
+export const QuestionWhenShort: StoryObj<typeof QuestionCard> = {
+  render: () => (
+    <QuestionCard
+      title="Did Phone get paid?"
+      detail="Due 2 days ago · $220 of $260 in Checking"
+      funded={false}
+      daysLate={2}
+      primary={{ label: 'Mark paid', onClick: fn() }}
+      secondary={{ label: 'Not yet', onClick: fn() }}
+    />
+  ),
+}
+
+/** The answer didn't save: say so, keep both buttons. */
+export const QuestionFailed: StoryObj<typeof QuestionCard> = {
+  render: () => (
+    <QuestionCard
+      title="Did Phone get paid?"
+      detail="Due yesterday · $260 in Checking"
+      funded
+      daysLate={1}
+      error="We couldn't reach Elevate. Check your connection and try again."
+      primary={{ label: 'Mark paid', onClick: fn() }}
+      secondary={{ label: 'Not yet', onClick: fn() }}
+    />
+  ),
 }

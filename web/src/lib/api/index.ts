@@ -35,4 +35,21 @@ export {
   type PreviewTarget,
   type Suggestion,
 } from './entries'
+export {
+  accountQuery,
+  adjustAccount,
+  adjustmentPreviewQuery,
+  markNotYetPaid,
+  markPaid,
+  restoreAdjustment,
+  restorePayment,
+  undoAdjustment,
+  undoPayment,
+  type AccountDetails,
+  type AccountGap,
+  type AccountRow,
+  type AccountTarget,
+  type PaidQuestion,
+  type Payment,
+} from './accounts'
 export { targetQuery, type HistoryEntry, type Slice, type TargetDetails, type TargetProgress, type TargetView } from './targets'

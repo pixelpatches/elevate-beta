@@ -322,7 +322,30 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** An account's page: balance, what its targets count on, targets and history */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["ID"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Account */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountDetails"];
+                    };
+                };
+                404: components["responses"]["Error"];
+            };
+        };
         put?: never;
         post?: never;
         delete?: never;
@@ -351,6 +374,169 @@ export interface paths {
                 409: components["responses"]["Error"];
             };
         };
+        trace?: never;
+    };
+    "/api/accounts/{id}/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say what an account really holds (D121)
+         * @description Saves the stated balance. The gap to what its entries add up to is an adjustment on the account only; targets and pace don't change.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["ID"];
+                };
+                cookie?: never;
+            };
+            requestBody: components["requestBodies"]["Adjustment"];
+            responses: {
+                /** @description Saved, with the account after it */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            adjustment_id: string;
+                            account: components["schemas"]["AccountDetails"];
+                        };
+                    };
+                };
+                404: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/{id}/adjustments/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What stating a balance would do, without saving */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["ID"];
+                };
+                cookie?: never;
+            };
+            requestBody: components["requestBodies"]["Adjustment"];
+            responses: {
+                /** @description Preview */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdjustmentPreview"];
+                    };
+                };
+                404: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/adjustments/{id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove an adjustment */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["ID"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/adjustments/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put a removed adjustment back */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["ID"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Restored */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/income-sources": {
@@ -565,6 +751,169 @@ export interface paths {
                 404: components["responses"]["Error"];
             };
         };
+        trace?: never;
+    };
+    "/api/targets/{id}/paid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark the whole bill this target belongs to as paid (D150)
+         * @description What was saved for it, at most its total, leaves the account. Its targets stay funded.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["ID"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description the money was already gone when the account was last adjusted, so its balance stays */
+                        already_out?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Paid */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Payment"];
+                    };
+                };
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/targets/{id}/not-yet-paid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hide "Did it get paid?" until tomorrow */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["ID"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Hidden for today */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payments/{id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take "paid" back; the money is in the account again */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["ID"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Undone */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payments/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark it paid again after undoing */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["ID"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Restored */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/entries/targets": {
@@ -903,7 +1252,117 @@ export interface components {
             id?: string;
             name?: string;
             balance_cents?: number;
+            /** @description what its targets count on */
+            in_targets_cents?: number;
             target_count?: number;
+        };
+        AccountDetails: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description in_targets_cents + adjusted_cents */
+            balance_cents: number;
+            in_targets_cents: number;
+            /** @description adjustments not assigned to a target or a paid bill yet */
+            adjusted_cents: number;
+            gap?: components["schemas"]["AccountGap"];
+            /** @description bills and goals kept here that aren't paid, soonest due first */
+            targets: components["schemas"]["AccountTarget"][];
+            /** @description newest first */
+            history: components["schemas"]["AccountRow"][];
+        };
+        /** @description the account and its targets disagree; sorting it out is optional */
+        AccountGap: {
+            /**
+             * @description short: its targets count on more than it holds
+             * @enum {string}
+             */
+            kind: "short" | "extra";
+            amount_cents: number;
+            /** @description what its targets can give (short) or still need (extra) */
+            assignable_cents: number;
+            /** Format: uuid */
+            adjustment_id: string;
+            note?: string;
+            paid_question?: components["schemas"]["PaidQuestion"];
+            /** @description that bill is exactly what's missing */
+            paid_exact: boolean;
+        };
+        AccountTarget: {
+            /** Format: uuid */
+            target_id: string;
+            name: string;
+            due_on: components["schemas"]["Date"];
+            saved_cents: number;
+            goal_cents: number;
+            /** @enum {string} */
+            status: "funded" | "open" | "late";
+            /** @description split into slices: open it with view=bill */
+            whole_bill: boolean;
+        };
+        AccountRow: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "add" | "deduct" | "paid" | "adjustment";
+            starting: boolean;
+            source?: string;
+            note?: string;
+            on: components["schemas"]["Date"];
+            /** @description its part on this account; for an adjustment, what isn't assigned yet */
+            change_cents: number;
+            /** @description targets it touched here, or the bill that was paid */
+            names: string[];
+            from_adjustment: boolean;
+            /** @description the balance if this were taken back; paid bills and adjustments only */
+            balance_without_cents?: number;
+        };
+        AdjustmentPreview: {
+            current_cents: number;
+            balance_cents: number;
+            /** @description 0 when it already matches */
+            adjustment_cents: number;
+            /** @description how much more its targets would count on */
+            short_cents: number;
+        };
+        /** @description a bill whose due date passed and that nobody marked paid ("Did Phone get paid?") */
+        PaidQuestion: {
+            /**
+             * Format: uuid
+             * @description its last or only slice
+             */
+            target_id: string;
+            whole_bill: boolean;
+            name: string;
+            /** Format: uuid */
+            account_id: string;
+            account_name: string;
+            due_on: components["schemas"]["Date"];
+            days_late: number;
+            saved_cents: number;
+            total_cents: number;
+            funded: boolean;
+            adjusted_on?: components["schemas"]["Date"];
+        };
+        Paid: {
+            /** Format: uuid */
+            id: string;
+            on: components["schemas"]["Date"];
+            /** @description what left the account: what was saved, at most the total */
+            left_cents: number;
+            /** @description what wasn't saved when it was paid */
+            short_cents: number;
+        };
+        Payment: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: uuid */
+            account_id: string;
+            account_name: string;
+            left_cents: number;
+            /** @description the balance didn't move */
+            already_out: boolean;
         };
         IncomeSource: {
             /** Format: uuid */
@@ -1035,8 +1494,11 @@ export interface components {
         HistoryRow: {
             /** Format: uuid */
             entry_id: string;
-            /** @enum {string} */
-            kind: "add" | "deduct";
+            /**
+             * @description paid: entry_id is the payment's
+             * @enum {string}
+             */
+            kind: "add" | "deduct" | "paid";
             /** @description the amount already set aside at setup */
             starting: boolean;
             source?: string;
@@ -1049,6 +1511,8 @@ export interface components {
             slice_numbers: number[];
             /** @description this entry got the target to its goal */
             funded_it: boolean;
+            /** @description assigned an account adjustment's gap */
+            from_adjustment: boolean;
         };
         EntryDetails: {
             /** Format: uuid */
@@ -1080,6 +1544,10 @@ export interface components {
              * @description what Add funds offers for this plan; absent once it's funded
              */
             add_target_id?: string;
+            paid?: components["schemas"]["Paid"];
+            /** @description a whole bill that isn't marked paid yet */
+            can_mark_paid: boolean;
+            adjusted_on?: components["schemas"]["Date"];
             /** Format: uuid */
             id: string;
             name: string;
@@ -1125,6 +1593,7 @@ export interface components {
             to_next_block_cents?: number;
             /** @description money was logged to it after Setup; a target funded only by a starting amount never celebrates */
             logged?: boolean;
+            paid_on?: components["schemas"]["Date"];
             /** @description the "Whole bill" bar, only on slices of a split bill */
             bill?: {
                 total_cents?: number;
@@ -1381,6 +1850,8 @@ export interface components {
             /** @description bills with nothing left to fund and nothing in coming_up: each one's next target due after this week, soonest first */
             funded_later?: components["schemas"]["Card"][];
             next_week?: components["schemas"]["Card"][];
+            /** @description past-due bills nobody marked paid, oldest first */
+            paid_questions?: components["schemas"]["PaidQuestion"][];
             next_up?: components["schemas"]["Card"] | null;
             all_funded?: boolean;
         };
@@ -1430,6 +1901,15 @@ export interface components {
                 };
             };
         };
+        Adjustment: {
+            content: {
+                "application/json": {
+                    /** @description what the account really holds */
+                    balance_cents: number;
+                    note?: string;
+                };
+            };
+        };
         NewEntry: {
             content: {
                 "application/json": {
@@ -1440,6 +1920,11 @@ export interface components {
                      */
                     income_source_id?: string;
                     note?: string;
+                    /**
+                     * Format: uuid
+                     * @description assigns the gap of an account's newest adjustment: its targets change, the account's balance doesn't
+                     */
+                    adjustment_id?: string;
                     allocations: components["schemas"]["Allocation"][];
                 };
             };
