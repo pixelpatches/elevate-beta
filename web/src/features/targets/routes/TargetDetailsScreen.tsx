@@ -161,7 +161,7 @@ function Overview({ t, onOpenBill, onOpenAccount }: { t: TargetDetails; onOpenBi
   const funded = p.status === 'funded'
   const paid = t.paid
   const mark = paid ? null : markWords(p)
-  const when = dueWords(p, Boolean(paid))
+  const when = dueWords(t)
   const saved = `${exact(p.credited_cents)} of ${exact(p.goal_cents)}`
   const schedule = scheduleLine(t)
   const isSlice = t.view === 'target' && (t.plan.slices?.length ?? 0) > 1
@@ -169,13 +169,9 @@ function Overview({ t, onOpenBill, onOpenAccount }: { t: TargetDetails; onOpenBi
     <>
       <h1 className="m-0 font-display text-page font-semibold tracking-tight">{t.name}</h1>
       <p className="m-0 mt-2 text-body text-soft-foreground">
-        {when.due}
-        {when.days ? (
-          <>
-            {' · '}
-            <span className={cx(p.status === 'late' && !paid ? 'font-semibold text-attention' : !funded && !paid && 'font-semibold text-foreground')}>{when.days}</span>
-          </>
-        ) : null}
+        {when.lead}
+        {when.days ? <span className={cx(p.status === 'late' && !paid ? 'font-semibold text-attention' : !funded && !paid && 'font-semibold text-foreground')}>{when.days}</span> : null}
+        {when.date}
       </p>
       {/* The button's 44px touch area reaches into the space around the line. */}
       <div className="-mt-2 -ml-2 flex flex-wrap items-center text-meta text-muted-foreground">

@@ -3,7 +3,7 @@
 // listed in the PR for Valmé. Exact cents everywhere on this page.
 
 import type { EntryDetails, HistoryEntry, Slice, TargetDetails, TargetProgress } from '@/lib/api'
-import { monthDay, weekdayMonthDay } from '@/lib/dates'
+import { monthDay, weekdayMonthDay, weekdayOf } from '@/lib/dates'
 import { formatCents, formatDollars } from '@/lib/money'
 import { fullNamesList, repeatsWords, sentence } from '@/lib/words'
 
@@ -59,13 +59,21 @@ export function scheduleLine(t: TargetDetails): string {
   return [split, repeats.toLowerCase()].filter(Boolean).join(' · ')
 }
 
-/** "Due Thu Dec 31" and "9 days", in two parts so the days can stand out. */
-export function dueWords(p: Pick<TargetProgress, 'due_on' | 'days_left' | 'status'>, paid = false): { due: string; days: string } {
-  const d = p.days_left
-  const late = p.status === 'late' && !paid
-  const past = d === -1 ? 'yesterday' : `${count(-d, 'day')} ago`
-  const days = d < 0 ? (late ? `${count(-d, 'day')} late` : p.status === 'rolled_over' ? '' : past) : d === 0 ? 'today' : count(d, 'day')
-  return { due: `Due ${weekdayMonthDay(p.due_on)}`, days }
+/**
+ * "Due in 14 days (Sat, Jan 9)" in three parts, so the days can stand out.
+ * Also "Due today (…)", "Due yesterday (…)" and "3 days late (…)". A yearly
+ * bill's date has its year: "(Sat, Jan 9, 2027)".
+ */
+export function dueWords(t: Pick<TargetDetails, 'progress' | 'repeats' | 'paid'>): { lead: string; days: string; date: string } {
+  const { due_on, days_left: d, status } = t.progress
+  const year = t.repeats?.unit === 'year' ? `, ${due_on.slice(0, 4)}` : ''
+  const day = `${weekdayOf(due_on)}, ${monthDay(due_on)}${year}`
+  const date = ` (${day})`
+  if (status === 'rolled_over') return { lead: `Due ${day}`, days: '', date: '' }
+  if (d > 1) return { lead: 'Due in ', days: count(d, 'day'), date }
+  if (d >= 0) return { lead: 'Due ', days: d === 0 ? 'today' : 'tomorrow', date }
+  if (status === 'late' && !t.paid) return { lead: '', days: `${count(-d, 'day')} late`, date }
+  return { lead: 'Due ', days: d === -1 ? 'yesterday' : `${count(-d, 'day')} ago`, date }
 }
 
 /** The words next to the bar, in two parts so the amount can stand out. */
