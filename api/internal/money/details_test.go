@@ -1,6 +1,7 @@
 package money
 
 import (
+	"slices"
 	"testing"
 	"time"
 )
@@ -25,7 +26,7 @@ func splitPlan(first, second Cents) HomePlan {
 	}
 }
 
-func TestSliceAndPlanProgress(t *testing.T) {
+func TestSliceProgress(t *testing.T) {
 	today := day("2026-12-22") // day 3 of slice 1's 5
 	v := Resolve(splitPlan(10000, 0).Plan, today)
 
@@ -39,18 +40,6 @@ func TestSliceAndPlanProgress(t *testing.T) {
 	// Slice 2's week hasn't started: no mark yet.
 	if p := SliceProgress(v, 1, today); p.IdealToday != 0 || p.Standing != WeekOnPace {
 		t.Errorf("slice 2 = %+v", p)
-	}
-	b := PlanProgress(v, today)
-	if b.Goal != 40000 || b.Credited != 10000 || b.IdealToday != 12000 || b.Status != SliceOpen || b.DaysLeft != 9 {
-		t.Errorf("bill = %+v", b)
-	}
-
-	// Slice 1 rolled over with half saved: the bill's mark never counts its
-	// shortfall twice.
-	today = day("2026-12-31")
-	v = Resolve(splitPlan(10000, 0).Plan, today)
-	if b := PlanProgress(v, today); b.IdealToday != 40000 || b.Dollars.ToTodaysMark != 300 {
-		t.Errorf("bill on its due day = %+v", b)
 	}
 	// Past the mark rounds down.
 	v = Resolve(splitPlan(13050, 0).Plan, day("2026-12-22"))
@@ -71,24 +60,31 @@ func TestHistory(t *testing.T) {
 	}
 	p := splitPlan(20000, 20000)
 
+	// Any slice lists the whole bill's entries; the funded day is its own.
 	rows, on := History(p, "s1", entries, today)
-	if len(rows) != 2 || rows[0].EntryID != "b" || rows[0].Change != 5000 || rows[0].Amount != 25000 ||
-		!rows[0].FundedIt || rows[1].FundedIt || on == nil || *on != day("2026-12-21") {
-		t.Errorf("slice 1 history = %+v, funded %v", rows, on)
-	}
-	rows, on = History(p, "", entries, today)
-	if len(rows) != 2 || rows[0].Change != 25000 || len(rows[0].SliceNumbers) != 2 || on == nil {
-		t.Errorf("bill history = %+v, funded %v", rows, on)
+	if len(rows) != 2 || rows[0].EntryID != "b" || rows[0].Change != 25000 || rows[0].Amount != 25000 ||
+		!slices.Equal(rows[0].SliceNumbers, []int{1, 2}) || !slices.Equal(rows[0].FundedSlices, []int{1, 2}) ||
+		len(rows[1].FundedSlices) != 0 || on == nil || *on != day("2026-12-21") {
+		t.Errorf("history = %+v, funded %v", rows, on)
 	}
 
 	// A deduct takes the win away; funding it again is a new one.
 	entries = append(entries, rec("c", KindDeduct, "2026-12-22", 1000, EntryLine{"s1", -1000}))
-	if rows, on = History(p, "s1", entries, today); on != nil || rows[1].FundedIt {
+	if rows, on = History(p, "s1", entries, today); on != nil || !slices.Equal(rows[1].FundedSlices, []int{2}) {
 		t.Errorf("after a deduct = %+v, funded %v", rows, on)
 	}
+	if _, on = History(p, "s2", entries, today); on == nil || *on != day("2026-12-21") {
+		t.Errorf("slice 2 funded %v", on)
+	}
 	entries = append(entries, rec("d", KindAdd, "2026-12-22", 1000, EntryLine{"s1", 1000}))
-	if rows, _ = History(p, "s1", entries, today); !rows[0].FundedIt || rows[2].FundedIt {
+	if rows, _ = History(p, "s1", entries, today); !slices.Equal(rows[0].FundedSlices, []int{1}) {
 		t.Errorf("funded again = %+v", rows)
+	}
+
+	// Extra on slice 1 rolls forward and funds slice 2 too.
+	rows, on = History(p, "s2", []EntryRecord{rec("e", KindAdd, "2026-12-20", 40000, EntryLine{"s1", 40000})}, today)
+	if !slices.Equal(rows[0].SliceNumbers, []int{1}) || !slices.Equal(rows[0].FundedSlices, []int{1, 2}) || on == nil {
+		t.Errorf("rolled forward = %+v, funded %v", rows, on)
 	}
 	if rows, on = History(p, "s2", nil, today); len(rows) != 0 || on != nil {
 		t.Errorf("no entries = %+v, %v", rows, on)

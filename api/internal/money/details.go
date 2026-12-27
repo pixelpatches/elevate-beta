@@ -1,13 +1,13 @@
 package money
 
-// Progress is one target's numbers on its details page: a single target, one
-// slice, or a whole split bill.
+// Progress is one target's numbers on its details page: a single target or one
+// slice of a split bill.
 type Progress struct {
 	Goal      Cents `json:"goal_cents"`
 	Credited  Cents `json:"credited_cents"`
 	Remaining Cents `json:"remaining_cents"`
-	// CarriedIn is money that rolled in from other slices of the bill (0 for
-	// a whole bill): it counts here but isn't in this slice's history.
+	// CarriedIn is money that rolled in from other slices of the bill: it
+	// counts here, and history shows it on the slice it was added to.
 	CarriedIn Cents       `json:"carried_in_cents"`
 	DueOn     Date        `json:"due_on"`
 	DaysLeft  int         `json:"days_left"`
@@ -82,30 +82,6 @@ func SliceProgress(v PlanView, i int, today Date) Progress {
 	}.withStanding()
 }
 
-// PlanProgress is the whole bill. Today's mark adds up its slices' marks, so
-// it follows the weekly plan. A slice that rolled over counts only what it
-// got: its shortfall is already in the later slices' goals.
-func PlanProgress(v PlanView, today Date) Progress {
-	p := Progress{
-		Goal: v.Total, Credited: v.Total - v.Remaining, Remaining: v.Remaining,
-		DueOn: v.FinalDue, DaysLeft: today.DaysUntil(v.FinalDue), Status: SliceOpen, Pace: v.Pace,
-	}
-	switch {
-	case v.Remaining == 0:
-		p.Status = SliceFunded
-	case v.FinalDue < today:
-		p.Status = SliceLate
-	}
-	for i, s := range v.Slices {
-		if s.Status == SliceRolledOver {
-			p.IdealToday += s.Credited
-			continue
-		}
-		p.IdealToday += idealSaved(s.Goal, sliceStart(v, i), s.DueOn, today)
-	}
-	return p.withStanding()
-}
-
 // EntryLine is one entry's effect on one target: positive in, negative out.
 type EntryLine struct {
 	TargetID string
@@ -128,7 +104,7 @@ type EntryRecord struct {
 	Lines       []EntryLine
 }
 
-// HistoryRow is one entry in a target's history.
+// HistoryRow is one entry in a target's history, or in its whole bill's.
 type HistoryRow struct {
 	EntryID  string    `json:"entry_id"`
 	Kind     EntryKind `json:"kind"`
@@ -136,22 +112,23 @@ type HistoryRow struct {
 	Source   *string   `json:"source,omitempty"`
 	Note     *string   `json:"note,omitempty"`
 	On       Date      `json:"on"`
-	// Amount is the whole entry; Change is its part on this target.
+	// Amount is the whole entry; Change is its part on this bill.
 	Amount Cents `json:"amount_cents"`
 	Change Cents `json:"change_cents"`
 	// SliceNumbers are the slices it touched, in order.
 	SliceNumbers []int `json:"slice_numbers"`
-	// FundedIt marks the entry that got the target to its goal.
-	FundedIt bool `json:"funded_it"`
+	// FundedSlices are the slices this entry got to their goal, in order. Money
+	// that rolls forward can fund a slice the entry didn't touch.
+	FundedSlices []int `json:"funded_slices"`
 	// FromAdjustment: it assigned an account adjustment's gap.
 	FromAdjustment bool `json:"from_adjustment"`
 	// FromAccount names the account the money came from.
 	FromAccount *string `json:"from_account,omitempty"`
 }
 
-// History lists the entries on a target newest first, and the day it got
-// funded (nil while it isn't). sliceID picks one slice; empty means the whole
-// plan. entries are the plan's, oldest first.
+// History lists the entries on a plan newest first, across all its slices, and
+// the day the slice sliceID got funded (nil while it isn't). entries are the
+// plan's, oldest first.
 func History(p HomePlan, sliceID string, entries []EntryRecord, today Date) ([]HistoryRow, *Date) {
 	in := p.Plan
 	in.Slices = append([]SliceInput(nil), p.Plan.Slices...)
@@ -160,30 +137,27 @@ func History(p HomePlan, sliceID string, entries []EntryRecord, today Date) ([]H
 		in.Slices[i].Funded = 0
 		at[in.Slices[i].ID] = i
 	}
-	funded := func() bool {
-		v := Resolve(in, today)
-		if sliceID == "" {
-			return v.Remaining == 0
-		}
-		i := sliceIndex(v, sliceID)
-		return i >= 0 && v.Slices[i].Status == SliceFunded
-	}
 
-	// Replay the entries to find the one that took it over the line. A later
-	// deduct can take the win away again.
-	fundedBy := -1
-	was := false
+	// Replay the entries to find the one that took each slice over the line. A
+	// later deduct can take the win away again.
+	fundedBy := make([]int, len(in.Slices))
+	for j := range fundedBy {
+		fundedBy[j] = -1
+	}
 	for i, e := range entries {
 		for _, l := range e.Lines {
 			if j, ok := at[l.TargetID]; ok {
 				in.Slices[j].Funded += l.Change
 			}
 		}
-		now := funded()
-		if now && !was {
-			fundedBy = i
+		for j, s := range Resolve(in, today).Slices {
+			switch {
+			case s.Status != SliceFunded:
+				fundedBy[j] = -1
+			case fundedBy[j] < 0:
+				fundedBy[j] = i
+			}
 		}
-		was = now
 	}
 
 	rows := []HistoryRow{}
@@ -191,26 +165,33 @@ func History(p HomePlan, sliceID string, entries []EntryRecord, today Date) ([]H
 		e := entries[i]
 		r := HistoryRow{
 			EntryID: e.ID, Kind: e.Kind, Starting: e.Starting, Source: e.Source, Note: e.Note,
-			On: e.On, Amount: e.Amount, SliceNumbers: []int{}, FundedIt: was && i == fundedBy,
+			On: e.On, Amount: e.Amount, SliceNumbers: []int{}, FundedSlices: []int{},
 			FromAdjustment: e.FromAdjustment, FromAccount: e.FromAccount,
 		}
-		for j := range in.Slices {
+		for j, s := range in.Slices {
+			if fundedBy[j] == i {
+				r.FundedSlices = append(r.FundedSlices, s.Number)
+			}
+			touched := false
 			for _, l := range e.Lines {
-				if l.TargetID == in.Slices[j].ID && (sliceID == "" || l.TargetID == sliceID) {
+				if l.TargetID == s.ID {
 					r.Change += l.Change
-					r.SliceNumbers = append(r.SliceNumbers, in.Slices[j].Number)
+					touched = true
 				}
+			}
+			if touched {
+				r.SliceNumbers = append(r.SliceNumbers, s.Number)
 			}
 		}
 		if len(r.SliceNumbers) > 0 {
 			rows = append(rows, r)
 		}
 	}
-	if !was {
-		return rows, nil
+	if j, ok := at[sliceID]; ok && fundedBy[j] >= 0 {
+		on := entries[fundedBy[j]].On
+		return rows, &on
 	}
-	on := entries[fundedBy].On
-	return rows, &on
+	return rows, nil
 }
 
 // Removal is what taking an entry back would change: the same preview as an

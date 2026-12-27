@@ -388,8 +388,7 @@ func (s *server) coverMonth(w http.ResponseWriter, r *http.Request, userID strin
 }
 
 // TargetDetails is one target with its whole plan (all slices of its bill).
-// Progress, History and FundedOn cover the slice, or the whole bill with
-// ?view=bill.
+// Progress and FundedOn are the target's own; History covers the whole bill.
 type TargetDetails struct {
 	ID           string            `json:"id"`
 	Name         string            `json:"name"`
@@ -401,7 +400,6 @@ type TargetDetails struct {
 	Slice        money.SliceView   `json:"slice"`
 	Plan         money.PlanView    `json:"plan"`
 
-	View     string             `json:"view"` // "target" or "bill"
 	Progress money.Progress     `json:"progress"`
 	History  []money.HistoryRow `json:"history"` // newest first
 	// FundedOn is the day it reached its goal; DaysToSpare counts from then
@@ -414,8 +412,8 @@ type TargetDetails struct {
 
 	// Paid is set once the bill was marked paid, on each of its slices too.
 	Paid *money.Paid `json:"paid,omitempty"`
-	// CanMarkPaid: this page is a whole bill that isn't marked paid yet. A
-	// split bill is marked paid as a whole, not slice by slice.
+	// CanMarkPaid: it's a bill that isn't marked paid yet. A split bill is
+	// marked paid as a whole, from any of its slices.
 	CanMarkPaid bool `json:"can_mark_paid"`
 	// AdjustedOn: the account was adjusted on or after the due date, so ask
 	// if the money was already out before marking it paid.
@@ -447,7 +445,7 @@ func (s *server) getTarget(w http.ResponseWriter, r *http.Request, _ string, hh 
 		v := money.Resolve(p.Plan, today)
 		d := TargetDetails{
 			ID: id, Name: meta.Name, AccountID: meta.AccountID, AccountName: meta.AccountName,
-			BillID: p.BillID, Repeats: p.Repeats, UserPriority: meta.UserPriority, Plan: v, View: "target",
+			BillID: p.BillID, Repeats: p.Repeats, UserPriority: meta.UserPriority, Plan: v,
 			Paid: p.Paid, AdjustedOn: p.AdjustedSinceDue(),
 		}
 		for i, sv := range v.Slices {
@@ -456,15 +454,9 @@ func (s *server) getTarget(w http.ResponseWriter, r *http.Request, _ string, hh 
 				d.Progress = money.SliceProgress(v, i, today)
 			}
 		}
-		scope := id
-		if len(v.Slices) > 1 && r.URL.Query().Get("view") == "bill" {
-			d.View, scope = "bill", ""
-			d.Progress = money.PlanProgress(v, today)
-		}
-		d.History, d.FundedOn = money.History(p, scope, entries, today)
-		whole := scope == "" || len(v.Slices) == 1
-		d.CanMarkPaid = whole && p.BillID != "" && p.Paid == nil
-		if whole && p.Paid != nil {
+		d.History, d.FundedOn = money.History(p, id, entries, today)
+		d.CanMarkPaid = p.BillID != "" && p.Paid == nil
+		if p.Paid != nil {
 			d.History = append([]money.HistoryRow{money.PaidRow(*p.Paid)}, d.History...)
 		}
 		if d.FundedOn != nil {

@@ -220,7 +220,7 @@ type AccountTarget struct {
 	Saved    Cents       `json:"saved_cents"`
 	Goal     Cents       `json:"goal_cents"`
 	Status   SliceStatus `json:"status"`
-	// WholeBill: it's split into slices, so open the whole bill.
+	// WholeBill: it's split into slices; the amounts cover all of them.
 	WholeBill bool `json:"whole_bill"`
 }
 
@@ -275,9 +275,16 @@ func BuildAccount(id, name string, plans []HomePlan, events []LedgerEvent, today
 		here = append(here, p)
 		v := Resolve(p.Plan, today)
 		room += v.Remaining
-		last := v.Slices[len(v.Slices)-1]
+		// A split bill opens on the slice money goes to next.
+		next := v.Slices[len(v.Slices)-1]
+		for _, s := range v.Slices {
+			if s.Status == SliceOpen || s.Status == SliceLate {
+				next = s
+				break
+			}
+		}
 		t := AccountTarget{
-			TargetID: last.ID, Name: p.Targets[last.ID].Name, DueOn: v.FinalDue, DaysLeft: today.DaysUntil(v.FinalDue),
+			TargetID: next.ID, Name: p.Targets[next.ID].Name, DueOn: v.FinalDue, DaysLeft: today.DaysUntil(v.FinalDue),
 			Saved: v.Total - v.Remaining, Goal: v.Total, Status: SliceOpen, WholeBill: len(v.Slices) > 1,
 		}
 		switch {

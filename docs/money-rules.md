@@ -142,13 +142,14 @@ It's the same money as Home's week, zoomed out.
 
 ## Target details
 
-- One target, or with `view=bill` a whole split bill. Exact cents.
+- One target. A slice's page also lists its whole bill: every slice, what's
+  saved and what's left. Exact cents. The bill is marked paid as a whole.
 - **Today's mark** is an even walk from the day saving started to the due
   date. A slice's own walk starts the day after the slice before it was due.
   Within $5 of it is `on_pace`. Not shown once funded, late or rolled over.
-- **History** lists every entry that touched the target, newest first, with
-  its own part of the entry. Money that rolled in from another slice isn't an
-  entry here; it comes as `carried_in_cents`.
+- **History** lists every entry that touched the target or, for a split bill,
+  any of its slices, newest first, with the bill's part of the entry. Each
+  says which slices it went to and which it got to their goal.
 - **Funded on** is the day of the entry that reached the goal and kept it
   there. `days_to_spare` counts from it to the due date.
 - **Removing an entry** voids all of it, on every target it touched, and
