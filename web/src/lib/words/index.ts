@@ -1,6 +1,8 @@
 // Small bits of wording shared by flows: lists of names and target names.
 // Words only; the API sends every number.
 
+import { monthName } from '../dates'
+
 /** "Mortgage", "Mortgage and Property Tax", "Mortgage, Geico and 2 more" (signed off, shared patterns). */
 export function namesList(names: string[]): string {
   if (names.length <= 1) return names[0] ?? ''
@@ -32,6 +34,15 @@ export function repeatsWords(r: { unit?: 'week' | 'month' | 'year'; every?: numb
   if (r.unit === 'month' && r.every === 3) return 'Repeats quarterly'
   return `Repeats every ${r.every} ${r.unit}s`
 }
+
+/** Which month a pace covers: "Through February". */
+export const paceThrough = (month: string) => `Through ${monthName(month)}`
+
+/** The label for that pace: "Pace needed through February"; just "Pace needed" when no month needs money. */
+export const paceNeeded = (month?: string) => (month ? `Pace needed through ${monthName(month)}` : 'Pace needed')
+
+/** Said in place of a needed pace when nothing needs money. */
+export const paceCovered = 'Covered'
 
 /** A note as a title: "groceries I didn't log" reads "Groceries I didn't log". */
 export const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)

@@ -140,9 +140,13 @@ export function rowWords(r: AccountRow) {
       return { icon: 'adjust' as const, title: 'Adjustment', meta: line(date, r.note), amount }
     case 'deduct':
       return { icon: 'minus' as const, title: r.note ? sentence(r.note) : 'Deduct', meta: line(date, where), amount }
+    case 'move': {
+      const to = r.to_accounts ?? []
+      return { icon: 'minus' as const, title: to.length === 1 ? `Moved to ${to[0]}` : `Moved to ${to.length} accounts`, meta: line(date, where), amount } // NEW
+    }
     default:
       if (r.starting) return { icon: 'target' as const, title: 'Starting amount', meta: line(date, where), amount }
-      return { icon: 'plus' as const, title: r.source || (r.from_adjustment ? 'Adjustment' : 'Added funds'), meta: line(date, where), amount }
+      return { icon: 'plus' as const, title: r.source || (r.from_account ? `From ${r.from_account}` : r.from_adjustment ? 'Adjustment' : 'Added funds'), meta: line(date, where), amount }
   }
 }
 

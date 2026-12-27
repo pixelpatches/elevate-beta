@@ -45,23 +45,3 @@ func TestPlanPace(t *testing.T) {
 		})
 	}
 }
-
-func TestOverallPace(t *testing.T) {
-	today := d(time.December, 10)
-	bill := Resolve(fourSlices(25000), today) // started Nov 30, needs 4,167/day
-	phone := Resolve(PlanInput{Total: 9000, StartsOn: d(time.December, 5), Slices: []SliceInput{
-		{ID: "p", Number: 1, DueOn: d(time.December, 14), Goal: 9000, Funded: 3000},
-	}}, today) // $60 over 5 days = 1,200/day
-	p := OverallPace([]PlanView{bill, phone}, today)
-	if p.NeededPerDay != 4167+1200 {
-		t.Errorf("needed %d", p.NeededPerDay)
-	}
-	// $280 saved since the oldest plan started (Nov 30, 11 days).
-	if p.Since != d(time.November, 30) || p.Days != 11 || p.ActualPerDay != 2545 {
-		t.Errorf("actual %d since %s over %d days", p.ActualPerDay, p.Since, p.Days)
-	}
-	empty := OverallPace(nil, today)
-	if empty.NeededPerDay != 0 || empty.ActualPerDay != 0 || empty.Since != today {
-		t.Errorf("empty = %+v", empty)
-	}
-}

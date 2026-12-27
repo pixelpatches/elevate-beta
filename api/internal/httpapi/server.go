@@ -65,6 +65,9 @@ func NewServer(cfg Config) http.Handler {
 	mux.Handle("POST /api/household/setup-done", s.household(s.setupDone))
 	mux.Handle("GET /api/home", s.household(s.home))
 	mux.Handle("GET /api/month", s.household(s.month))
+	mux.Handle("GET /api/cover", s.household(s.coverOffer))
+	mux.Handle("GET /api/cover/preview", s.household(s.previewCover))
+	mux.Handle("POST /api/cover", s.household(s.coverMonth))
 	mux.Handle("GET /api/accounts", s.household(s.listAccounts))
 	mux.Handle("POST /api/accounts", s.household(s.createAccount))
 	mux.Handle("GET /api/accounts/{id}", s.household(s.getAccount))
@@ -207,8 +210,24 @@ func (s *server) setupDone(w http.ResponseWriter, r *http.Request, _ string, hh 
 // Home and targets
 // ---------------------------------------------------------------------------
 
+// homeInput loads what Home's numbers and every before-and-after preview are
+// worked out from.
+func (s *server) homeInput(ctx context.Context, hh store.Household) (money.HomeInput, error) {
+	in := money.HomeInput{Today: hh.Today(s.cfg.Now()), WeekStartsOn: hh.WeekStartsOn}
+	var err error
+	if in.Plans, err = s.db.LoadPlans(ctx, hh); err != nil {
+		return in, err
+	}
+	from := money.RecentFrom(in.Today)
+	if in.Deposits, err = s.db.DepositedBetween(ctx, hh.ID, from, in.Today); err != nil {
+		return in, err
+	}
+	in.FirstDeposit, err = s.db.FirstDepositDay(ctx, hh.ID, in.Today, from)
+	return in, err
+}
+
 func (s *server) home(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
-	plans, err := s.db.LoadPlans(r.Context(), hh)
+	in, err := s.homeInput(r.Context(), hh)
 	if err != nil {
 		s.fail(w, err)
 		return
@@ -218,9 +237,15 @@ func (s *server) home(w http.ResponseWriter, r *http.Request, _ string, hh store
 		s.fail(w, err)
 		return
 	}
+	free, err := s.db.FreeAccounts(r.Context(), hh)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
 	writeJSON(w, http.StatusOK, HomeResponse{
-		Home:         money.BuildHome(plans, hh.Today(s.cfg.Now()), hh.WeekStartsOn),
+		Home:         money.BuildHome(in),
 		LastAddCents: last,
+		Cover:        money.Cover(in.Plans, free, in.Today),
 	})
 }
 
@@ -247,14 +272,14 @@ func (s *server) month(w http.ResponseWriter, r *http.Request, _ string, hh stor
 	}
 	// A month still ahead has no pace yet, so it shows this month's.
 	paced := min(month, today.MonthStart())
-	saved, err := s.db.SavedBetween(r.Context(), hh.ID, paced, paced.MonthEnd())
+	deposits, err := s.db.DepositedBetween(r.Context(), hh.ID, paced, paced.MonthEnd())
 	if err != nil {
 		s.fail(w, err)
 		return
 	}
 	in := money.MonthInput{
 		Plans: plans, Month: month, Today: today, WeekStartsOn: hh.WeekStartsOn,
-		SplitThreshold: hh.SplitThreshold, Saved: saved,
+		SplitThreshold: hh.SplitThreshold, Deposits: deposits,
 	}
 	// Only a month that's over says when each target got funded.
 	if month < today.MonthStart() {
@@ -272,6 +297,94 @@ type HomeResponse struct {
 	// LastAddCents is the newest add's amount, for the "Last added" chip;
 	// null until something has come in.
 	LastAddCents *money.Cents `json:"last_add_cents"`
+	// Cover offers money no target has for the month that's short; null when
+	// there's none, or nothing to put it on.
+	Cover *money.CoverOffer `json:"cover"`
+}
+
+// ---------------------------------------------------------------------------
+// Covering a month with money no target has
+// ---------------------------------------------------------------------------
+
+// coverOffer lists the accounts that could fund the first short month.
+func (s *server) coverOffer(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
+	in, err := s.homeInput(r.Context(), hh)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	free, err := s.db.FreeAccounts(r.Context(), hh)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, CoverResponse{Cover: money.Cover(in.Plans, free, in.Today)})
+}
+
+// CoverResponse holds the offer, null once there's nothing left to offer.
+type CoverResponse struct {
+	Cover *money.CoverOffer `json:"cover"`
+}
+
+// planCover works out what one account's free money would do.
+func (s *server) planCover(ctx context.Context, hh store.Household, accountID string) (money.HomeInput, money.CoverPreview, error) {
+	in, err := s.homeInput(ctx, hh)
+	if err != nil {
+		return in, money.CoverPreview{}, err
+	}
+	free, err := s.db.FreeAccounts(ctx, hh)
+	if err != nil {
+		return in, money.CoverPreview{}, err
+	}
+	for _, a := range free {
+		if a.ID != accountID {
+			continue
+		}
+		p, ok := money.PreviewCover(in, a)
+		if !ok {
+			return in, p, &store.ConflictError{Msg: "there's nothing left to put there"}
+		}
+		return in, p, nil
+	}
+	return in, money.CoverPreview{}, store.ErrNotFound
+}
+
+// previewCover is "Here's what changes" (?account_id=).
+func (s *server) previewCover(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
+	_, p, err := s.planCover(r.Context(), hh, r.URL.Query().Get("account_id"))
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, p)
+}
+
+// coverMonth saves it. The month and amount are what the person saw: if they
+// don't match anymore, nothing is saved.
+func (s *server) coverMonth(w http.ResponseWriter, r *http.Request, userID string, hh store.Household) {
+	var body struct {
+		AccountID string      `json:"account_id"`
+		Month     string      `json:"month"`
+		Amount    money.Cents `json:"amount_cents"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	in, p, err := s.planCover(r.Context(), hh, body.AccountID)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	if p.Month != body.Month || p.Amount != body.Amount {
+		s.fail(w, store.ErrCoverChanged)
+		return
+	}
+	out, err := s.db.CoverMonth(r.Context(), hh, userID, in.Plans, p)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, out)
 }
 
 // TargetDetails is one target with its whole plan (all slices of its bill).
@@ -694,13 +807,13 @@ func (s *server) previewEntry(w http.ResponseWriter, r *http.Request, _ string, 
 		writeError(w, http.StatusUnprocessableEntity, "invalid", err.Error())
 		return
 	}
-	plans, err := s.db.LoadPlans(r.Context(), hh)
+	in, err := s.homeInput(r.Context(), hh)
 	if err != nil {
 		s.fail(w, err)
 		return
 	}
 	funded := map[string]money.Cents{}
-	for _, p := range plans {
+	for _, p := range in.Plans {
 		for _, sl := range p.Plan.Slices {
 			funded[sl.ID] = sl.Funded
 		}
@@ -717,7 +830,7 @@ func (s *server) previewEntry(w http.ResponseWriter, r *http.Request, _ string, 
 			return
 		}
 	}
-	writeJSON(w, http.StatusOK, money.PreviewEntry(plans, kind, total, body.Allocations, hh.Today(s.cfg.Now()), hh.WeekStartsOn))
+	writeJSON(w, http.StatusOK, money.PreviewEntry(in, kind, total, body.Allocations))
 }
 
 func (s *server) addFunds(w http.ResponseWriter, r *http.Request, userID string, hh store.Household) {
@@ -763,6 +876,8 @@ type EntryDetails struct {
 	Note     *string         `json:"note,omitempty"`
 	On       money.Date      `json:"on"`
 	Amount   money.Cents     `json:"amount_cents"`
+	// FromAccount names the account the money came from.
+	FromAccount *string `json:"from_account,omitempty"`
 	// Removable is false when some of its money was already deducted.
 	Removable bool               `json:"removable"`
 	Removal   money.EntryPreview `json:"removal"`
@@ -774,20 +889,20 @@ func (s *server) getEntry(w http.ResponseWriter, r *http.Request, _ string, hh s
 		s.fail(w, err)
 		return
 	}
-	plans, err := s.db.LoadPlans(r.Context(), hh)
+	in, err := s.homeInput(r.Context(), hh)
 	if err != nil {
 		s.fail(w, err)
 		return
 	}
-	removal, ok := money.Removal(plans, e, hh.Today(s.cfg.Now()), hh.WeekStartsOn)
+	removal, ok := money.Removal(in, e)
 	writeJSON(w, http.StatusOK, EntryDetails{
 		ID: e.ID, Kind: e.Kind, Starting: e.Starting, Source: e.Source, Note: e.Note,
-		On: e.On, Amount: e.Amount, Removable: ok, Removal: removal,
+		On: e.On, Amount: e.Amount, FromAccount: e.FromAccount, Removable: ok, Removal: removal,
 	})
 }
 
 func (s *server) restore(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
-	if err := s.db.RestoreEntry(r.Context(), hh.ID, r.PathValue("id")); err != nil {
+	if err := s.db.RestoreEntry(r.Context(), hh, r.PathValue("id")); err != nil {
 		s.fail(w, err)
 		return
 	}

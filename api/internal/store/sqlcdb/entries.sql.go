@@ -35,8 +35,8 @@ func (q *Queries) CreateAllocation(ctx context.Context, arg CreateAllocationPara
 }
 
 const createEntry = `-- name: CreateEntry :one
-insert into entries (household_id, kind, amount_cents, income_source_id, note, occurred_at, created_by, adjustment_id)
-values ($1, $2, $3, $4, $5, coalesce($8::timestamptz, now()), $6, $7)
+insert into entries (household_id, kind, amount_cents, income_source_id, note, occurred_at, created_by, adjustment_id, from_account_id)
+values ($1, $2, $3, $4, $5, coalesce($9::timestamptz, now()), $6, $7, $8)
 returning id, kind, amount_cents, income_source_id, note, occurred_at
 `
 
@@ -48,6 +48,7 @@ type CreateEntryParams struct {
 	Note           *string
 	CreatedBy      *string
 	AdjustmentID   *string
+	FromAccountID  *string
 	OccurredAt     pgtype.Timestamptz
 }
 
@@ -69,6 +70,7 @@ func (q *Queries) CreateEntry(ctx context.Context, arg CreateEntryParams) (Creat
 		arg.Note,
 		arg.CreatedBy,
 		arg.AdjustmentID,
+		arg.FromAccountID,
 		arg.OccurredAt,
 	)
 	var i CreateEntryRow
@@ -106,6 +108,32 @@ func (q *Queries) CreateIncomeSource(ctx context.Context, arg CreateIncomeSource
 	return i, err
 }
 
+const depositedBetween = `-- name: DepositedBetween :one
+select coalesce(sum(e.amount_cents), 0)::bigint as deposited_cents
+from entries e
+join households h on h.id = e.household_id
+where e.household_id = $1 and e.kind = 'add' and e.voided_at is null
+  and e.note is distinct from 'Starting amount' and e.adjustment_id is null
+  and (e.occurred_at at time zone h.time_zone)::date
+      between $2::date and $3::date
+`
+
+type DepositedBetweenParams struct {
+	HouseholdID string
+	FromDay     money.Date
+	ToDay       money.Date
+}
+
+// Money logged as coming in from one calendar day through another, in the
+// household's time zone. Money already had doesn't count: starting amounts,
+// and what an account held that went to a target.
+func (q *Queries) DepositedBetween(ctx context.Context, arg DepositedBetweenParams) (int64, error) {
+	row := q.db.QueryRow(ctx, depositedBetween, arg.HouseholdID, arg.FromDay, arg.ToDay)
+	var deposited_cents int64
+	err := row.Scan(&deposited_cents)
+	return deposited_cents, err
+}
+
 const entryTargetIDs = `-- name: EntryTargetIDs :many
 select target_id from allocations where entry_id = $1 order by target_id
 `
@@ -130,10 +158,36 @@ func (q *Queries) EntryTargetIDs(ctx context.Context, entryID string) ([]string,
 	return items, nil
 }
 
+const firstDepositDay = `-- name: FirstDepositDay :one
+select coalesce(min((e.occurred_at at time zone h.time_zone)::date), $2::date)::date as first_day
+from entries e
+join households h on h.id = e.household_id
+where e.household_id = $1 and e.kind = 'add' and e.voided_at is null
+  and e.note is distinct from 'Starting amount' and e.adjustment_id is null
+  and (e.occurred_at at time zone h.time_zone)::date <= $3::date
+`
+
+type FirstDepositDayParams struct {
+	HouseholdID string
+	OrDay       money.Date
+	ToDay       money.Date
+}
+
+// The day of the household's first deposit up to a day, by the same rules as
+// DepositedBetween, or the given day when there is none.
+func (q *Queries) FirstDepositDay(ctx context.Context, arg FirstDepositDayParams) (money.Date, error) {
+	row := q.db.QueryRow(ctx, firstDepositDay, arg.HouseholdID, arg.OrDay, arg.ToDay)
+	var first_day money.Date
+	err := row.Scan(&first_day)
+	return first_day, err
+}
+
 const getEntryForUpdate = `-- name: GetEntryForUpdate :one
-select id, kind, voided_at from entries
-where household_id = $1 and id = $2
-for update
+select e.id, e.kind, e.voided_at, d.account_id as adjusted_account_id
+from entries e
+left join account_adjustments d on d.id = e.adjustment_id
+where e.household_id = $1 and e.id = $2
+for update of e
 `
 
 type GetEntryForUpdateParams struct {
@@ -142,28 +196,35 @@ type GetEntryForUpdateParams struct {
 }
 
 type GetEntryForUpdateRow struct {
-	ID       string
-	Kind     string
-	VoidedAt pgtype.Timestamptz
+	ID                string
+	Kind              string
+	VoidedAt          pgtype.Timestamptz
+	AdjustedAccountID *string
 }
 
 func (q *Queries) GetEntryForUpdate(ctx context.Context, arg GetEntryForUpdateParams) (GetEntryForUpdateRow, error) {
 	row := q.db.QueryRow(ctx, getEntryForUpdate, arg.HouseholdID, arg.ID)
 	var i GetEntryForUpdateRow
-	err := row.Scan(&i.ID, &i.Kind, &i.VoidedAt)
+	err := row.Scan(
+		&i.ID,
+		&i.Kind,
+		&i.VoidedAt,
+		&i.AdjustedAccountID,
+	)
 	return i, err
 }
 
 const getEntryLines = `-- name: GetEntryLines :many
 select
   e.id, e.kind, e.amount_cents, e.note, e.occurred_at, e.adjustment_id,
-  s.name as source_name,
+  s.name as source_name, f.name as from_account_name,
   a.target_id,
   a.amount_cents as change_cents
 from entries e
 join allocations a on a.entry_id = e.id
 join targets t on t.id = a.target_id
 left join income_sources s on s.id = e.income_source_id
+left join accounts f on f.id = e.from_account_id
 where e.household_id = $1 and e.id = $2 and e.voided_at is null
 order by t.due_on, t.name, t.id
 `
@@ -174,15 +235,16 @@ type GetEntryLinesParams struct {
 }
 
 type GetEntryLinesRow struct {
-	ID           string
-	Kind         string
-	AmountCents  money.Cents
-	Note         *string
-	OccurredAt   pgtype.Timestamptz
-	AdjustmentID *string
-	SourceName   *string
-	TargetID     string
-	ChangeCents  money.Cents
+	ID              string
+	Kind            string
+	AmountCents     money.Cents
+	Note            *string
+	OccurredAt      pgtype.Timestamptz
+	AdjustmentID    *string
+	SourceName      *string
+	FromAccountName *string
+	TargetID        string
+	ChangeCents     money.Cents
 }
 
 // One live entry with its allocations, soonest due target first.
@@ -203,6 +265,7 @@ func (q *Queries) GetEntryLines(ctx context.Context, arg GetEntryLinesParams) ([
 			&i.OccurredAt,
 			&i.AdjustmentID,
 			&i.SourceName,
+			&i.FromAccountName,
 			&i.TargetID,
 			&i.ChangeCents,
 		); err != nil {
@@ -286,12 +349,13 @@ func (q *Queries) ListIncomeSources(ctx context.Context, householdID string) ([]
 const listTargetEntries = `-- name: ListTargetEntries :many
 select
   e.id, e.kind, e.amount_cents, e.note, e.occurred_at, e.adjustment_id,
-  s.name as source_name,
+  s.name as source_name, f.name as from_account_name,
   a.target_id,
   a.amount_cents as change_cents
 from allocations a
 join entries e on e.id = a.entry_id
 left join income_sources s on s.id = e.income_source_id
+left join accounts f on f.id = e.from_account_id
 where a.household_id = $1 and a.target_id = any($2::uuid[]) and e.voided_at is null
 order by e.occurred_at, e.created_at, e.id, a.target_id
 `
@@ -302,15 +366,16 @@ type ListTargetEntriesParams struct {
 }
 
 type ListTargetEntriesRow struct {
-	ID           string
-	Kind         string
-	AmountCents  money.Cents
-	Note         *string
-	OccurredAt   pgtype.Timestamptz
-	AdjustmentID *string
-	SourceName   *string
-	TargetID     string
-	ChangeCents  money.Cents
+	ID              string
+	Kind            string
+	AmountCents     money.Cents
+	Note            *string
+	OccurredAt      pgtype.Timestamptz
+	AdjustmentID    *string
+	SourceName      *string
+	FromAccountName *string
+	TargetID        string
+	ChangeCents     money.Cents
 }
 
 // Live allocations of every entry that touches these targets, oldest entry
@@ -332,6 +397,7 @@ func (q *Queries) ListTargetEntries(ctx context.Context, arg ListTargetEntriesPa
 			&i.OccurredAt,
 			&i.AdjustmentID,
 			&i.SourceName,
+			&i.FromAccountName,
 			&i.TargetID,
 			&i.ChangeCents,
 		); err != nil {
@@ -392,32 +458,6 @@ type RestoreEntryParams struct {
 func (q *Queries) RestoreEntry(ctx context.Context, arg RestoreEntryParams) error {
 	_, err := q.db.Exec(ctx, restoreEntry, arg.HouseholdID, arg.ID)
 	return err
-}
-
-const savedBetween = `-- name: SavedBetween :one
-select coalesce(sum(a.amount_cents), 0)::bigint as saved_cents
-from allocations a
-join entries e on e.id = a.entry_id
-join targets t on t.id = a.target_id
-join households h on h.id = a.household_id
-where a.household_id = $1 and e.voided_at is null and t.archived_at is null
-  and (e.occurred_at at time zone h.time_zone)::date
-      between $2::date and $3::date
-`
-
-type SavedBetweenParams struct {
-	HouseholdID string
-	FromDay     money.Date
-	ToDay       money.Date
-}
-
-// Net money saved on active targets from one calendar day through another, in
-// the household's time zone: adds and starting amounts minus deducts.
-func (q *Queries) SavedBetween(ctx context.Context, arg SavedBetweenParams) (int64, error) {
-	row := q.db.QueryRow(ctx, savedBetween, arg.HouseholdID, arg.FromDay, arg.ToDay)
-	var saved_cents int64
-	err := row.Scan(&saved_cents)
-	return saved_cents, err
 }
 
 const targetFunding = `-- name: TargetFunding :many

@@ -15,7 +15,7 @@ import {
 import type { Account, Allocation, EntryPreview, PreviewTarget } from '@/lib/api'
 import { byLabel, dueLabel } from '@/lib/dates'
 import { formatCents, formatDollars } from '@/lib/money'
-import { targetName } from '@/lib/words'
+import { paceNeeded, targetName } from '@/lib/words'
 import { copy } from '../copy'
 import { useFinalPreview } from '../hooks/useDeduct'
 
@@ -117,9 +117,9 @@ export function PreviewStep({ amountCents, note, accounts, allocations, saving, 
             ]}
           />
           {p.targets.map((t) => (t.catch_up?.length ? <CatchUpCard key={t.target_id} t={t} /> : null))}
-          {pace[0] !== undefined && pace[1] !== undefined ? (
+          {p.pace_through && pace[0] !== undefined && pace[1] !== undefined ? (
             <Card className="mt-4 flex-row items-center justify-between gap-3">
-              <span className="text-body font-medium text-balance">{copy.preview.pace}</span>
+              <span className="text-body font-medium text-balance">{paceNeeded(p.pace_through)}</span>
               <span className="font-display text-title-sm font-semibold whitespace-nowrap">
                 {formatDollars(pace[0])} <span className="text-muted-foreground">→</span> <span className="text-needed">{formatDollars(pace[1])}</span>
                 <span className="font-sans text-meta font-normal text-muted-foreground">{copy.preview.perDay}</span>

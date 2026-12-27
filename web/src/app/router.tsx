@@ -10,6 +10,7 @@
 //   /add-funds      Add funds flow (same rule as Home); ?target= starts with that target picked
 //   /deduct         Deduct flow (same rule as Home)
 //                   both: ?adjust=<account> starts from that account's adjustment (D151)
+//   /cover          Put money no target has on the month that's short; ?from=<account> = step 2
 //   /accounts/$id   One account: its balance, Adjust, targets and history
 //   /targets/$id    Target details (same rule as Home); ?view=bill = the whole split bill
 
@@ -17,6 +18,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext, createRoute, createRouter, Outlet, redirect } from '@tanstack/react-router'
 import { AccountScreen } from '@/features/accounts'
 import { AddFundsScreen } from '@/features/add-funds'
+import { CoverScreen } from '@/features/cover'
 import { DeductScreen } from '@/features/deduct'
 import { NewPasswordScreen, ResetExpiredScreen, ResetSentScreen, SignInScreen } from '@/features/auth'
 import { HomeScreen } from '@/features/home'
@@ -160,6 +162,17 @@ const deductRoute = createRoute({
   component: DeductScreen,
 })
 
+const coverRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/cover',
+  validateSearch: (search: Record<string, unknown>): { from?: string } => (typeof search.from === 'string' && search.from ? { from: search.from } : {}),
+  beforeLoad: async ({ context }) => {
+    await requireSession()
+    if (!(await setupDone(context.queryClient))) throw redirect({ to: '/setup', replace: true })
+  },
+  component: CoverScreen,
+})
+
 const accountRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/accounts/$id',
@@ -190,6 +203,7 @@ const routeTree = rootRoute.addChildren([
   homeRoute,
   addFundsRoute,
   deductRoute,
+  coverRoute,
   accountRoute,
   targetRoute,
 ])

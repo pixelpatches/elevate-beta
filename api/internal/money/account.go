@@ -13,6 +13,7 @@ const (
 	EventDeduct     EventKind = "deduct"
 	EventPaid       EventKind = "paid"       // a bill was paid from the account
 	EventAdjustment EventKind = "adjustment" // the person said what it really holds
+	EventMove       EventKind = "move"       // money no target had went to another account's targets
 )
 
 // LedgerLine is an entry's effect on one target: positive in, negative out.
@@ -36,7 +37,8 @@ type LedgerEvent struct {
 	Source   *string
 	Note     *string
 
-	// Paid: the bill occurrence and what it costs.
+	// Paid: the bill occurrence and what it costs. Move: what left the
+	// account, for the targets in Lines (kept in other accounts).
 	Plan  string
 	Name  string
 	Total Cents
@@ -47,6 +49,11 @@ type LedgerEvent struct {
 	// AdjustmentID ties an add, deduct or paid bill to an adjustment that
 	// already counted it: targets change, the stated balance doesn't.
 	AdjustmentID string
+
+	// FromAccount names the account an add took its money from. ToAccounts
+	// are where a move's targets are kept.
+	FromAccount *string
+	ToAccounts  []string
 }
 
 // LedgerRow is an event with what it did to the account.
@@ -62,6 +69,7 @@ type Ledger struct {
 	Balance   Cents
 	InTargets Cents // saved in its targets, minus what paid bills took out
 	Adjusted  Cents // adjustments not assigned to anything yet
+	Moved     Cents // what went to other accounts' targets, all moves added up
 	// Base is the newest adjustment, the one new assignments tie to; empty
 	// when the account was never adjusted.
 	Base   string
@@ -71,6 +79,10 @@ type Ledger struct {
 
 // Short is how much more the targets count on than the account holds.
 func (l Ledger) Short() Cents { return maxCents(l.InTargets-l.Balance, 0) }
+
+// Overdrawn: more went to other accounts' targets than there was to give. A
+// change that would cause it is refused.
+func (l Ledger) Overdrawn() bool { return l.Moved > 0 && l.Adjusted < 0 }
 
 // Extra is money in the account that no target has yet.
 func (l Ledger) Extra() Cents { return maxCents(l.Balance-l.InTargets, 0) }
@@ -82,6 +94,8 @@ func (l Ledger) Extra() Cents { return maxCents(l.Balance-l.InTargets, 0) }
 //     events before it add up to is the adjustment, so a forgotten entry
 //     dated before it makes the gap smaller and nothing counts twice.
 //   - A paid bill takes out what was saved for it by then, at most its total.
+//   - A move takes money no target has to another account: the balance and the
+//     adjusted part both drop.
 //   - Something tied to the newest adjustment was already in the stated
 //     balance: the balance stays, and the gap shrinks by it.
 func BuildLedger(events []LedgerEvent) Ledger {
@@ -101,6 +115,14 @@ func BuildLedger(events []LedgerEvent) Ledger {
 			on := e.On
 			l.BaseOn = &on
 			adjustments = append(adjustments, len(l.Rows))
+			l.Rows = append(l.Rows, row)
+			continue
+		}
+		if e.Kind == EventMove {
+			row.Change = -e.Total
+			l.Balance += row.Change
+			l.Adjusted += row.Change
+			l.Moved += e.Total
 			l.Rows = append(l.Rows, row)
 			continue
 		}
@@ -215,6 +237,10 @@ type AccountRow struct {
 	Names []string `json:"names"`
 	// FromAdjustment: it assigned an adjustment's gap.
 	FromAdjustment bool `json:"from_adjustment"`
+	// FromAccount names the account the money came from, when it was another
+	// one. ToAccounts says where a move's money went.
+	FromAccount *string  `json:"from_account,omitempty"`
+	ToAccounts  []string `json:"to_accounts,omitempty"`
 	// BalanceWithout is what the account would show with this taken back.
 	// Only on paid bills and adjustments; entries have their own preview.
 	BalanceWithout *Cents `json:"balance_without_cents,omitempty"`
@@ -274,6 +300,10 @@ func BuildAccount(id, name string, plans []HomePlan, events []LedgerEvent, today
 			ID: r.ID, Kind: r.Kind, Starting: r.Starting, Source: r.Source, Note: r.Note, On: r.On,
 			Change: r.Change, Names: []string{},
 			FromAdjustment: r.AdjustmentID != "" && r.Kind != EventPaid,
+			FromAccount:    r.FromAccount, ToAccounts: r.ToAccounts,
+		}
+		if r.FromAccount != nil && *r.FromAccount == name {
+			row.FromAccount = nil
 		}
 		for _, line := range r.Lines {
 			if !slices.Contains(row.Names, line.Name) {

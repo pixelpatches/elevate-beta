@@ -6,9 +6,9 @@ type Pace struct {
 	// NeededPerDay is what still has to be saved each day, from today
 	// through each due date, to cover what's left (rounded up to the cent).
 	NeededPerDay Cents `json:"needed_per_day_cents"`
-	// ActualPerDay is net money saved per day since saving started. Money
-	// set aside at setup ("Starting amount") counts, and so do deducts,
-	// which lower it.
+	// ActualPerDay is money saved per day. On a target it's everything saved
+	// for it since saving started. On Home and in the Month view it's only
+	// what was deposited in the days counted, never money already had.
 	ActualPerDay Cents `json:"actual_per_day_cents"`
 	Since        Date  `json:"since"`
 	Days         int   `json:"days"` // days counted for ActualPerDay, today included
@@ -64,26 +64,4 @@ func PlanPace(v PlanView, today Date) Pace {
 		Since:        v.StartsOn,
 		Days:         days,
 	}.withDollars()
-}
-
-// OverallPace is the all-targets pace on Home. Needed adds up each active
-// plan's own needed pace, so every due date is respected. Actual counts all
-// money saved toward active plans since the oldest of them started.
-func OverallPace(plans []PlanView, today Date) Pace {
-	var p Pace
-	var saved Cents
-	first := true
-	for _, v := range plans {
-		p.NeededPerDay += v.Pace.NeededPerDay
-		saved += v.Funded
-		if first || v.StartsOn < p.Since {
-			p.Since = v.StartsOn
-			first = false
-		}
-	}
-	if first {
-		p.Since = today
-	}
-	p.ActualPerDay, p.Days = actualPerDay(saved, p.Since, today)
-	return p.withDollars()
 }

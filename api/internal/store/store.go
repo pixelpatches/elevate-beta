@@ -323,7 +323,7 @@ type NewBill struct {
 	Repeats   *money.Recurrence `json:"repeats"`
 	// Starting is money already set aside ("Already set aside?"). It is
 	// saved as an add entry noted "Starting amount" that fills slice 1
-	// first (surplus rolls forward), and it counts toward actual pace.
+	// first (surplus rolls forward).
 	Starting money.Cents `json:"starting_cents"`
 }
 
@@ -474,11 +474,18 @@ func (s *Store) LastAddAmount(ctx context.Context, hh string) (*money.Cents, err
 	return &c, nil
 }
 
-// SavedBetween is the net money saved on active targets from one calendar day
-// through another (deducts lower it).
-func (s *Store) SavedBetween(ctx context.Context, hh string, from, to money.Date) (money.Cents, error) {
-	c, err := s.q().SavedBetween(ctx, sqlcdb.SavedBetweenParams{HouseholdID: hh, FromDay: from, ToDay: to})
+// DepositedBetween is the money logged as coming in from one calendar day
+// through another. Starting amounts and money an account already held don't
+// count.
+func (s *Store) DepositedBetween(ctx context.Context, hh string, from, to money.Date) (money.Cents, error) {
+	c, err := s.q().DepositedBetween(ctx, sqlcdb.DepositedBetweenParams{HouseholdID: hh, FromDay: from, ToDay: to})
 	return money.Cents(c), err
+}
+
+// FirstDepositDay is the day of the first deposit up to a day, counted like
+// DepositedBetween, or the day in or when there is none.
+func (s *Store) FirstDepositDay(ctx context.Context, hh string, to, or money.Date) (money.Date, error) {
+	return s.q().FirstDepositDay(ctx, sqlcdb.FirstDepositDayParams{HouseholdID: hh, ToDay: to, OrDay: or})
 }
 
 // SetTargetPriority flags or unflags a target as a priority.
@@ -501,6 +508,9 @@ type NewEntry struct {
 	// AdjustmentID says this assigns the gap of an account's newest
 	// adjustment: its targets change, the account's balance doesn't.
 	AdjustmentID *string `json:"adjustment_id"`
+	// fromAccountID is set by CoverMonth only: the money comes from that
+	// account, for targets kept in others.
+	fromAccountID *string
 }
 
 // Entry is a saved money event.
@@ -610,7 +620,8 @@ func (s *Store) VoidEntry(ctx context.Context, hh, userID, id string) error {
 
 // RestoreEntry puts a removed entry back (Undo after "Remove this entry").
 // It is refused when a target is gone or would end up below $0.
-func (s *Store) RestoreEntry(ctx context.Context, hh, id string) error {
+func (s *Store) RestoreEntry(ctx context.Context, household Household, id string) error {
+	hh := household.ID
 	return s.inTx(ctx, func(q *sqlcdb.Queries) error {
 		e, err := q.GetEntryForUpdate(ctx, sqlcdb.GetEntryForUpdateParams{HouseholdID: hh, ID: id})
 		if err != nil {
@@ -642,6 +653,9 @@ func (s *Store) RestoreEntry(ctx context.Context, hh, id string) error {
 				return &ConflictError{Msg: "can't put it back: that money was used since"}
 			}
 		}
+		if e.AdjustedAccountID != nil {
+			return checkNotOverdrawn(ctx, q, household, *e.AdjustedAccountID, "can't put it back: that money was used since")
+		}
 		return nil
 	})
 }
@@ -656,7 +670,7 @@ func (s *Store) TargetEntries(ctx context.Context, hh Household, ids []string) (
 	var out []money.EntryRecord
 	for _, r := range rows {
 		if len(out) == 0 || out[len(out)-1].ID != r.ID {
-			out = append(out, entryRecord(hh, r.ID, r.Kind, r.AmountCents, r.Note, r.SourceName, r.OccurredAt.Time, r.AdjustmentID))
+			out = append(out, entryRecord(hh, r.ID, r.Kind, r.AmountCents, r.Note, r.SourceName, r.OccurredAt.Time, r.AdjustmentID, r.FromAccountName))
 		}
 		e := &out[len(out)-1]
 		e.Lines = append(e.Lines, money.EntryLine{TargetID: r.TargetID, Change: r.ChangeCents})
@@ -678,17 +692,17 @@ func (s *Store) EntryByID(ctx context.Context, hh Household, id string) (money.E
 		return money.EntryRecord{}, ErrNotFound
 	}
 	r := rows[0]
-	e := entryRecord(hh, r.ID, r.Kind, r.AmountCents, r.Note, r.SourceName, r.OccurredAt.Time, r.AdjustmentID)
+	e := entryRecord(hh, r.ID, r.Kind, r.AmountCents, r.Note, r.SourceName, r.OccurredAt.Time, r.AdjustmentID, r.FromAccountName)
 	for _, r := range rows {
 		e.Lines = append(e.Lines, money.EntryLine{TargetID: r.TargetID, Change: r.ChangeCents})
 	}
 	return e, nil
 }
 
-func entryRecord(hh Household, id, kind string, amount money.Cents, note, source *string, at time.Time, adjustmentID *string) money.EntryRecord {
+func entryRecord(hh Household, id, kind string, amount money.Cents, note, source *string, at time.Time, adjustmentID, fromAccount *string) money.EntryRecord {
 	e := money.EntryRecord{
 		ID: id, Kind: money.EntryKind(kind), Amount: amount, Note: note, Source: source,
-		On: hh.day(at), FromAdjustment: adjustmentID != nil,
+		On: hh.day(at), FromAdjustment: adjustmentID != nil, FromAccount: fromAccount,
 	}
 	if e.Kind == money.KindAdd && note != nil && *note == StartingNote {
 		e.Starting, e.Note = true, nil
@@ -748,7 +762,7 @@ func invalidUUID(err error) error {
 func writeEntry(ctx context.Context, q *sqlcdb.Queries, hh, userID, kind string, e NewEntry, sign money.Cents) (Entry, error) {
 	row, err := q.CreateEntry(ctx, sqlcdb.CreateEntryParams{
 		HouseholdID: hh, Kind: kind, AmountCents: e.Amount, IncomeSourceID: e.IncomeSourceID, Note: e.Note,
-		CreatedBy: optional(userID), AdjustmentID: e.AdjustmentID,
+		CreatedBy: optional(userID), AdjustmentID: e.AdjustmentID, FromAccountID: e.fromAccountID,
 	})
 	if err != nil {
 		return Entry{}, err

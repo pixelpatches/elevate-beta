@@ -26,7 +26,8 @@ first.
   so the UI can show the amber heads-up.
 - "Already set aside" (starting amount) is saved as an add entry noted
   "Starting amount" on slice 1. Surplus rolls forward, so it fills slice 1
-  first and then slice 2. It counts toward the actual pace.
+  first and then slice 2. It counts toward the target's own pace, not "Your pace" on Home (it isn't a
+  deposit).
 - The preview's `head_starts` are the quick picks on that sheet ("2 slices ·
   $1,572"): the first n slices' goals added up, rounded up to whole dollars so
   the pick really covers them, never past the total. One per slice count short
@@ -51,15 +52,42 @@ first.
 
 ## Pace
 
-- **Needed per day** = what's left ÷ days from today through the due date
-  (today included). Home adds up every active plan's needed pace, so every
-  due date is respected. Past the due date the whole remainder is needed now.
-- Pace also comes in whole dollars (`dollars`): needed rounds up, actual
-  rounds down.
-- **Actual per day** = net money saved ÷ days since saving started (today
-  counts as day 1). Starting amounts count; deducts lower it. Per target it's
-  measured since the bill started; on Home, since the oldest active bill
-  started. A plan finished before this week stops counting.
+Every pace also comes in whole dollars (`dollars`): needed rounds up, actual
+rounds down. Days count today.
+
+**One target** (its details page): needed is what's left ÷ days through the due
+date, and past the due date all of it is needed now. Actual is everything saved
+for it ÷ days since the bill started. Starting amounts count; deducts lower it.
+
+**Home** (D164, D165):
+
+- **Only money in targets counts.** Money an account holds that no target has
+  never lowers the pace. Home offers it instead (see "Covering a month").
+- **The month pace** (`month_pace`) is the lowest steady amount per day that
+  meets every due date through the end of a month: for each date, everything
+  due by then ÷ days until it, and the steepest wins.
+- **Which month**: the first one that still needs money. In a month's last 14
+  days the next month counts too, so rent on the 1st is never a surprise.
+  Months before it with something due and nothing left are `funded_months`
+  ("January is fully funded.").
+- **A split bill counts in the month the whole bill is due**, so a March 1 bill
+  stays out of February's pace. Late money counts in today's month.
+- **Repeats that haven't started** count at the bill's current amount, whole on
+  their due date, so the next month never looks empty. This month's own don't:
+  they can't take money yet.
+- **The week comes first** (`pace_for: week`): while this week's targets (and
+  late ones) need money, the card's needed pace is the week's, by its due dates.
+  The month pace is the note under it. Once the week is funded, or has nothing
+  due, the month pace is the main number.
+- **Your pace, last 4 weeks** = money deposited in the last 28 days ÷ 28.
+  Until the first deposit is 28 days old, it divides by the days since that
+  deposit instead (today included), and never by fewer than 7 (D170).
+  Starting amounts and money an account already held aren't deposits. Deducts
+  don't lower it. (Replaces D51.)
+
+Previews of an entry (`pace` with `pace_through`) show the month pace before
+and after over the same months, the later of the two, so a deduct never looks
+like it lowers the pace.
 
 ## Home
 
@@ -98,11 +126,13 @@ It's the same money as Home's week, zoomed out.
   to today's month. Nothing is ever "missed".
 - **Today's mark**: everything due before this week, plus this week's own
   mark. So Week and Month agree.
-- **Actual pace**: net money saved this month ÷ days so far. The first month
+- **Actual pace**: money deposited this month ÷ days so far. The first month
   counts from the day saving started. A month still ahead shows this month's.
-- **Needed pace**: the lowest steady amount per day that meets every due date
-  left this month: for each date, everything due by then ÷ days until it, and
-  the steepest wins. Past and future months: the month's total ÷ its days.
+- **Needed pace**: Home's month pace, through the end of the shown month, so
+  earlier months are in it and the two views agree. `pace_covered` when nothing
+  through that month needs money. When only slices of a later bill are left in
+  the month, it's the pace through that bill's month (`pace_through` says
+  which). A past month's is an average: its total ÷ its days.
 - **Repeats that haven't started** are planned at the bill's current amount and
   split as usual, counting back to the day after the occurrence before. A
   future month counts them in its total. This month lists them apart
@@ -182,6 +212,24 @@ time order (`money.BuildLedger`), and it always holds that
   takes one. Gaps shrink newest first. An adjustment with nothing left isn't
   listed in the account's history: what it became is.
 - Removing an adjustment turns what was assigned from it into ordinary entries.
+
+## Covering a month with money no target has
+
+`cover` on Home, `/api/cover` and `/api/cover/preview` (D165).
+
+- **The offer**: an account's `extra` is money no target has. When the first
+  short month has targets that need money, Home offers what they need, or all
+  there is.
+- **One account at a time.** Its money goes on that month's targets, soonest
+  due first. If it can't cover all of it, Home offers again for the rest.
+- It's saved as one add tied to the account's newest adjustment, so one Undo
+  takes all of it back. It's never a deposit.
+- **Targets kept in another account**: the money leaves the first account
+  (`from_account_id`, a `move` in its history) and lands in the other. The app
+  says to move it at the bank too, since Elevate can't.
+- Saving sends back the month and amount from the preview. If anything changed
+  since, nothing is saved (409).
+- An adjustment can't be removed while its money is on another account's targets.
 
 ## Paid bills
 

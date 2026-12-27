@@ -154,7 +154,7 @@ func TestPaidWhileShort(t *testing.T) {
 	if p.Paid.Left != 22000 || p.Paid.Short != 4000 {
 		t.Fatalf("paid = %+v", p.Paid)
 	}
-	h := BuildHome([]HomePlan{p}, today, time.Sunday)
+	h := homeOf([]HomePlan{p}, today, time.Sunday)
 	if len(h.ComingUp) != 1 || h.Week.Needed != 22000 || h.Week.Remaining != 0 || !h.AllFunded || h.Pace.NeededPerDay != 0 {
 		t.Fatalf("home = %+v", h)
 	}
@@ -174,14 +174,14 @@ func TestPaidWhileShort(t *testing.T) {
 	// Nothing saved at all still settles.
 	p = phone(0, "2026-12-23")
 	p.Paid = NewPaid("pay", today, p.Plan)
-	if h := BuildHome([]HomePlan{p}, today, time.Sunday); h.Week.Needed != 0 || h.ComingUp[0].Status != SliceFunded {
+	if h := homeOf([]HomePlan{p}, today, time.Sunday); h.Week.Needed != 0 || h.ComingUp[0].Status != SliceFunded {
 		t.Errorf("nothing saved: %+v", h)
 	}
 
 	// A split bill paid early, half saved.
 	s := splitPlan(20000, 5000)
 	s.Paid = NewPaid("pay", today, s.Plan)
-	if h := BuildHome([]HomePlan{s}, today, time.Sunday); h.Pace.NeededPerDay != 0 || len(h.Shelf) != 0 || len(h.FundedLater) != 0 || h.Week.Remaining != 0 {
+	if h := homeOf([]HomePlan{s}, today, time.Sunday); h.Pace.NeededPerDay != 0 || len(h.Shelf) != 0 || len(h.FundedLater) != 0 || h.Week.Remaining != 0 {
 		t.Errorf("split: %+v", h)
 	}
 }

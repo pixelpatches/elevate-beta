@@ -4,7 +4,7 @@ import { formatCents, formatDollars } from '@/lib/money'
 import { useOnline } from '@/lib/online'
 import type { EntrySeed } from '@/lib/sheets'
 import { showEntryToast } from '@/lib/toast'
-import { shortName } from '@/lib/words'
+import { paceNeeded, shortName } from '@/lib/words'
 import { copy, entryEyebrow, exact, removedToast, removeIntro, removeLabel } from '../copy'
 import { useEntry, useRemoveEntry } from '../hooks/useTarget'
 
@@ -66,9 +66,9 @@ export function EntrySheet({ entry: seed, open, onClose }: Props) {
               </li>
             ))}
           </ul>
-          {before !== undefined && after !== undefined && before !== after ? (
+          {d.removal.pace_through && before !== undefined && after !== undefined && before !== after ? (
             <p className="m-0 flex items-center justify-between gap-3 text-body">
-              <span className="font-medium text-balance">{copy.pace.needed}</span>
+              <span className="font-medium text-balance">{paceNeeded(d.removal.pace_through)}</span>
               <span className="font-display text-title-sm font-semibold whitespace-nowrap">
                 {formatDollars(before)} <span className="text-muted-foreground">→</span> <span className="text-needed">{formatDollars(after)}</span>
                 <span className="font-sans text-meta font-normal text-muted-foreground">/day</span>

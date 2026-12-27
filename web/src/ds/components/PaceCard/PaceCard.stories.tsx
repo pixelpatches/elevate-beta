@@ -18,6 +18,38 @@ export const Ahead: Story = {}
 /** Behind: same layout, the numbers tell the story. No red, ever. */
 export const Behind: Story = { args: { actual: '$48', needed: '$124' } }
 
+/** Home while the week still needs money: the week first, the month's pace as a note. */
+export const WithMonthNote: Story = {
+  args: {
+    actual: '$38',
+    needed: '$30',
+    actualLabel: 'Your pace, last 4 weeks',
+    neededLabel: 'Pace needed this week',
+    note: (
+      <>
+        Through January: <span className="font-semibold text-needed">$45</span>/day
+      </>
+    ),
+  },
+}
+
+/** Home once January is funded: the pace moves to the next month and says why. */
+export const WithFundedNote: Story = {
+  args: { actual: '$38', needed: '$52', actualLabel: 'Your pace, last 4 weeks', neededLabel: 'Pace needed through February', note: 'January is fully funded.' },
+}
+
+/** Words instead of a number: nothing logged yet, and nothing needed. */
+export const WordsForNumbers: Story = {
+  args: {
+    actual: '$0',
+    needed: '$0',
+    actualLabel: 'Your pace, last 4 weeks',
+    neededLabel: 'Pace needed',
+    actualWords: 'Log a deposit to see your pace',
+    neededWords: 'Covered',
+  },
+}
+
 /** Board P5TargetDetails: one target's own paces, with their own labels. */
 export const OneTarget: Story = {
   args: { actual: '$8', needed: '$9', actualLabel: 'Your pace on this', neededLabel: 'Pace to finish on time' },

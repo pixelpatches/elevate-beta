@@ -1,7 +1,5 @@
 package money
 
-import "time"
-
 // Progress is one target's numbers on its details page: a single target, one
 // slice, or a whole split bill.
 type Progress struct {
@@ -125,7 +123,9 @@ type EntryRecord struct {
 	Amount   Cents // the whole entry, across every target it touched
 	// FromAdjustment: it assigned an account adjustment's gap.
 	FromAdjustment bool
-	Lines          []EntryLine
+	// FromAccount names the account it took its money from (see PreviewCover).
+	FromAccount *string
+	Lines       []EntryLine
 }
 
 // HistoryRow is one entry in a target's history.
@@ -145,6 +145,8 @@ type HistoryRow struct {
 	FundedIt bool `json:"funded_it"`
 	// FromAdjustment: it assigned an account adjustment's gap.
 	FromAdjustment bool `json:"from_adjustment"`
+	// FromAccount names the account the money came from.
+	FromAccount *string `json:"from_account,omitempty"`
 }
 
 // History lists the entries on a target newest first, and the day it got
@@ -190,7 +192,7 @@ func History(p HomePlan, sliceID string, entries []EntryRecord, today Date) ([]H
 		r := HistoryRow{
 			EntryID: e.ID, Kind: e.Kind, Starting: e.Starting, Source: e.Source, Note: e.Note,
 			On: e.On, Amount: e.Amount, SliceNumbers: []int{}, FundedIt: was && i == fundedBy,
-			FromAdjustment: e.FromAdjustment,
+			FromAdjustment: e.FromAdjustment, FromAccount: e.FromAccount,
 		}
 		for j := range in.Slices {
 			for _, l := range e.Lines {
@@ -214,13 +216,13 @@ func History(p HomePlan, sliceID string, entries []EntryRecord, today Date) ([]H
 // Removal is what taking an entry back would change: the same preview as an
 // entry the other way around. ok is false when it can't be removed, because
 // some of its money was already deducted.
-func Removal(plans []HomePlan, e EntryRecord, today Date, weekStartsOn time.Weekday) (EntryPreview, bool) {
+func Removal(in HomeInput, e EntryRecord) (EntryPreview, bool) {
 	kind := KindDeduct
 	if e.Kind == KindDeduct {
 		kind = KindAdd
 	}
 	held := map[string]Cents{}
-	for _, p := range plans {
+	for _, p := range in.Plans {
 		for _, s := range p.Plan.Slices {
 			held[s.ID] = s.Funded
 		}
@@ -233,5 +235,5 @@ func Removal(plans []HomePlan, e EntryRecord, today Date, weekStartsOn time.Week
 			ok = false
 		}
 	}
-	return PreviewEntry(plans, kind, e.Amount, lines, today, weekStartsOn), ok
+	return PreviewEntry(in, kind, e.Amount, lines), ok
 }

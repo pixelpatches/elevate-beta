@@ -258,6 +258,114 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Money no target has, offered to the first month that's short */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The offer */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description null once there's nothing left to offer */
+                            cover: components["schemas"]["CoverOffer"] | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Put one account's free money on that month, as one entry
+         * @description Send back the month and amount from the preview. If either changed since
+         *     (someone else moved money), nothing is saved and it answers 409. Undo it
+         *     like any entry.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        account_id: string;
+                        /** @example 2027-01 */
+                        month: string;
+                        amount_cents: number;
+                    };
+                };
+            };
+            responses: {
+                201: components["responses"]["Entry"];
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cover/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What putting one account's free money on that month would change */
+        get: {
+            parameters: {
+                query: {
+                    account_id: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Preview */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CoverPreview"];
+                    };
+                };
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts": {
         parameters: {
             query?: never;
@@ -1305,8 +1413,11 @@ export interface components {
         AccountRow: {
             /** Format: uuid */
             id: string;
-            /** @enum {string} */
-            kind: "add" | "deduct" | "paid" | "adjustment";
+            /**
+             * @description move: money no target had went to targets in other accounts; id is the entry's
+             * @enum {string}
+             */
+            kind: "add" | "deduct" | "paid" | "adjustment" | "move";
             starting: boolean;
             source?: string;
             note?: string;
@@ -1316,6 +1427,10 @@ export interface components {
             /** @description targets it touched here, or the bill that was paid */
             names: string[];
             from_adjustment: boolean;
+            /** @description the other account the money came from */
+            from_account?: string;
+            /** @description a move: where its targets are kept */
+            to_accounts?: string[];
             /** @description the balance if this were taken back; paid bills and adjustments only */
             balance_without_cents?: number;
         };
@@ -1515,6 +1630,8 @@ export interface components {
             funded_it: boolean;
             /** @description assigned an account adjustment's gap */
             from_adjustment: boolean;
+            /** @description the account it took money from that no target had */
+            from_account?: string;
         };
         EntryDetails: {
             /** Format: uuid */
@@ -1526,6 +1643,8 @@ export interface components {
             note?: string;
             on: components["schemas"]["Date"];
             amount_cents: number;
+            /** @description the account it took money from that no target had */
+            from_account?: string;
             /** @description false when some of its money was already deducted */
             removable: boolean;
             removal: components["schemas"]["EntryPreview"];
@@ -1712,6 +1831,11 @@ export interface components {
                 after: components["schemas"]["Pace"];
             };
             /**
+             * @description the month both needed paces cover; missing when nothing needs money
+             * @example 2027-02
+             */
+            pace_through?: string;
+            /**
              * Format: uuid
              * @description set when every target shares one account
              */
@@ -1807,8 +1931,12 @@ export interface components {
             all_funded: boolean;
             /** @description the month that took over what's left; missing when nothing moved or it went to several */
             moved_to?: string;
-            /** @description actual: saved in the month / its days so far (a future month shows this month's). needed: the lowest steady amount per day that meets every due date left; other months: total / days */
+            /** @description actual: deposited in the month / its days so far (a future month shows this month's). needed: the lowest steady amount per day that covers everything due through pace_through; a past month: its total / days */
             pace: components["schemas"]["Pace"];
+            /** @description the month the needed pace covers: this one, or a later one when only slices of its bills are left here; missing for a past month */
+            pace_through?: string;
+            /** @description nothing needs money through the end of this month */
+            pace_covered: boolean;
             items: components["schemas"]["MonthItem"][];
             funded_count: number;
             /** @description the funded items' goals added up */
@@ -1818,7 +1946,71 @@ export interface components {
             /** @description this month only: the first 7 days of the next one */
             peek: components["schemas"]["MonthItem"][];
         };
+        /** @description the pace that covers everything due through the end of a month */
+        MonthPace: {
+            /**
+             * @description the first month that still needs money (the next one too in a month's last two weeks); missing when none does
+             * @example 2027-02
+             */
+            through?: string;
+            needed_per_day_cents: number;
+            dollars: {
+                needed_per_day: number;
+            };
+            /** @description months from today's on that had something due and need nothing more */
+            funded_months: string[];
+        };
+        /** @description "$1,400 isn't in a target. Put $1,125 of it on January?" */
+        CoverOffer: {
+            /** @example 2027-01 */
+            month: string;
+            /** @description what the month's targets still need */
+            needed_cents: number;
+            /** @description money no target has */
+            free_cents: number;
+            /** @description the smaller of the two */
+            amount_cents: number;
+            accounts: {
+                /** Format: uuid */
+                account_id: string;
+                name: string;
+                free_cents: number;
+                covers_all: boolean;
+            }[];
+        };
+        CoverPreview: {
+            /** @example 2027-01 */
+            month: string;
+            /** Format: uuid */
+            account_id: string;
+            account_name: string;
+            amount_cents: number;
+            /** @description what the month still needs after it; 0 is fully funded */
+            left_cents: number;
+            free_before_cents: number;
+            free_after_cents: number;
+            /** @description soonest due first; a split bill is one row with the whole bill's numbers */
+            targets: {
+                /** Format: uuid */
+                target_id: string;
+                name: string;
+                whole_bill: boolean;
+                change_cents: number;
+                before: components["schemas"]["TargetState"];
+                after: components["schemas"]["TargetState"];
+            }[];
+            /** @description money to move at the bank too, by the account the targets are kept in */
+            moves: {
+                /** Format: uuid */
+                account_id: string;
+                name: string;
+                amount_cents: number;
+            }[];
+            pace: components["schemas"]["MonthPace"];
+        };
         Home: {
+            /** @description money no target has, offered to the first month that's short */
+            cover?: components["schemas"]["CoverOffer"] | null;
             /** @description newest add's amount for the "Last added" chip (setup starting amounts don't count) */
             last_add_cents?: number | null;
             today?: components["schemas"]["Date"];
@@ -1846,7 +2038,14 @@ export interface components {
                     to_todays_mark?: number;
                 };
             };
+            /** @description actual: the last 28 days' deposits per day, over the days since the first deposit (at least 7) while that's fewer. needed: this week's while the week still needs money, month_pace's once it doesn't */
             pace?: components["schemas"]["Pace"];
+            /**
+             * @description what pace's needed number covers
+             * @enum {string}
+             */
+            pace_for?: "week" | "month";
+            month_pace?: components["schemas"]["MonthPace"];
             coming_up?: components["schemas"]["Card"][];
             shelf?: components["schemas"]["Card"][];
             /** @description bills with nothing left to fund and nothing in coming_up: each one's next target due after this week, soonest first */

@@ -1,6 +1,8 @@
 package money
 
 import (
+	"cmp"
+	"slices"
 	"sort"
 	"time"
 )
@@ -192,7 +194,13 @@ type WeekDollars struct {
 type Home struct {
 	Today Date `json:"today"`
 	Week  Week `json:"week"`
-	Pace  Pace `json:"pace"`
+	// Pace is the card on Home. Actual is the last four weeks' deposits.
+	// Needed is the week's while the week still needs money (PaceFor says
+	// which), and MonthPace's once it doesn't.
+	Pace    Pace      `json:"pace"`
+	PaceFor PaceScope `json:"pace_for"`
+	// MonthPace covers the first month that still needs money.
+	MonthPace MonthPace `json:"month_pace"`
 	// ComingUp holds priority targets: due this week, late, or flagged.
 	ComingUp []Card `json:"coming_up"`
 	// Shelf holds every other plan's next open target, soonest first.
@@ -213,9 +221,30 @@ type Home struct {
 	AllFunded bool `json:"all_funded"`
 }
 
+// PaceScope says what Home's needed pace covers.
+type PaceScope string
+
+const (
+	PaceForWeek  PaceScope = "week"
+	PaceForMonth PaceScope = "month"
+)
+
+// HomeInput is what BuildHome needs.
+type HomeInput struct {
+	Plans        []HomePlan
+	Today        Date
+	WeekStartsOn time.Weekday
+	// Deposits is the money logged from RecentFrom(Today) through today.
+	Deposits Cents
+	// FirstDeposit is the day of the first deposit ever. Any day up to
+	// RecentFrom(Today) means a full window.
+	FirstDeposit Date
+}
+
 // BuildHome resolves every plan and sorts its targets onto Home.
-func BuildHome(plans []HomePlan, today Date, weekStartsOn time.Weekday) Home {
-	start, end := WeekBounds(today, weekStartsOn)
+func BuildHome(in HomeInput) Home {
+	plans, today := in.Plans, in.Today
+	start, end := WeekBounds(today, in.WeekStartsOn)
 	h := Home{
 		Today:       today,
 		Week:        Week{StartsOn: start, EndsOn: end},
@@ -226,17 +255,16 @@ func BuildHome(plans []HomePlan, today Date, weekStartsOn time.Weekday) Home {
 
 		PaidQuestions: PaidQuestions(plans, today),
 	}
-	views := make([]PlanView, 0, len(plans))
+	var week []due
 	var system, systemFunded int
 
 	for _, p := range plans {
 		v := Resolve(p.settled(today), today)
 		// A plan that was fully funded and finished before this week is
-		// done: it leaves Home and stops counting toward pace.
+		// done: it leaves Home.
 		if v.Remaining == 0 && v.FinalDue < start {
 			continue
 		}
-		views = append(views, v)
 		placed := false
 		var shelf, fundedLater *Card
 		before := len(h.ComingUp)
@@ -281,6 +309,8 @@ func BuildHome(plans []HomePlan, today Date, weekStartsOn time.Weekday) Home {
 			system++
 			if c.Status == SliceFunded {
 				systemFunded++
+			} else {
+				week = append(week, due{on: c.DueOn, left: c.Remaining})
 			}
 			h.Week.Needed += c.Goal
 			h.Week.Made += c.Credited
@@ -312,7 +342,15 @@ func BuildHome(plans []HomePlan, today Date, weekStartsOn time.Weekday) Home {
 		next := h.Shelf[0]
 		h.NextUp = &next
 	}
-	h.Pace = OverallPace(views, today)
+
+	slices.SortFunc(week, func(a, b due) int { return cmp.Compare(a.on, b.on) })
+	h.MonthPace = homeMonthPace(plans, duesOf(plans, today), today)
+	h.Pace, h.PaceFor = recentPace(in.Deposits, in.FirstDeposit, today), PaceForMonth
+	h.Pace.NeededPerDay = h.MonthPace.NeededPerDay
+	if len(week) > 0 {
+		h.PaceFor, h.Pace.NeededPerDay = PaceForWeek, steadyPace(week, today)
+	}
+	h.Pace = h.Pace.withDollars()
 	return h
 }
 
