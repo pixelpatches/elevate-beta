@@ -2,6 +2,7 @@ package money
 
 import (
 	"cmp"
+	"math"
 	"slices"
 )
 
@@ -29,7 +30,7 @@ type due struct {
 // duesOf lists what every plan still needs, and what repeats that haven't
 // started will. This month's own repeats are left out: they can't take money
 // until they start, and the Month view lists them apart too.
-func duesOf(plans []HomePlan, today Date, threshold Cents) []due {
+func duesOf(plans []HomePlan, today Date) []due {
 	this := today.MonthStart()
 	var out []due
 	until := this.AddMonths(MonthsAhead).MonthEnd()
@@ -42,8 +43,8 @@ func duesOf(plans []HomePlan, today Date, threshold Cents) []due {
 			}
 		}
 	}
-	// Saving for them can only start now, so they're split from today on.
-	for _, r := range plannedRepeats(plans, today, until, threshold) {
+	// They have no weekly targets yet, so each counts whole on its due date.
+	for _, r := range plannedRepeats(plans, until, math.MaxInt64) {
 		if m := r.billDue.MonthStart(); m > this {
 			out = append(out, due{on: r.slice.DueOn, left: r.slice.Goal, month: m})
 		}

@@ -29,7 +29,7 @@ func shortJanuary() []HomePlan {
 func TestCoverOffer(t *testing.T) {
 	today := jan(6)
 	accounts := []FreeAccount{{"chk", "Checking", 20000}, {"cash", "Cash", 0}, {"sav", "Savings", 120000}}
-	o := Cover(shortJanuary(), accounts, today, DefaultSplitThreshold)
+	o := Cover(shortJanuary(), accounts, today)
 	if o == nil || o.Month != "2027-01" || o.Needed != 112500 || o.Free != 140000 || o.Amount != 112500 {
 		t.Fatalf("offer = %+v", o)
 	}
@@ -37,19 +37,19 @@ func TestCoverOffer(t *testing.T) {
 		t.Fatalf("accounts = %+v", o.Accounts)
 	}
 	// Less than the month needs: all of it.
-	if o = Cover(shortJanuary(), accounts[:1], today, DefaultSplitThreshold); o.Amount != 20000 {
+	if o = Cover(shortJanuary(), accounts[:1], today); o.Amount != 20000 {
 		t.Fatalf("part = %+v", o)
 	}
 	// Nothing free, nothing short, or only repeats that haven't started.
-	if o = Cover(shortJanuary(), accounts[1:2], today, DefaultSplitThreshold); o != nil {
+	if o = Cover(shortJanuary(), accounts[1:2], today); o != nil {
 		t.Fatalf("nothing free = %+v", o)
 	}
-	if o = Cover([]HomePlan{single("a", "A", 100, 100, jan(1), jan(9))}, accounts, today, DefaultSplitThreshold); o != nil {
+	if o = Cover([]HomePlan{single("a", "A", 100, 100, jan(1), jan(9))}, accounts, today); o != nil {
 		t.Fatalf("nothing short = %+v", o)
 	}
 	again := single("a", "A", 100, 100, jan(1), jan(9))
 	again.BillID, again.Repeats, again.FirstDue = "a", monthly, jan(9)
-	if o = Cover([]HomePlan{again}, accounts, today, DefaultSplitThreshold); o != nil {
+	if o = Cover([]HomePlan{again}, accounts, today); o != nil {
 		t.Fatalf("only planned = %+v", o)
 	}
 }

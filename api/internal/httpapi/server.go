@@ -213,7 +213,7 @@ func (s *server) setupDone(w http.ResponseWriter, r *http.Request, _ string, hh 
 // homeInput loads what Home's numbers and every before-and-after preview are
 // worked out from.
 func (s *server) homeInput(ctx context.Context, hh store.Household) (money.HomeInput, error) {
-	in := money.HomeInput{Today: hh.Today(s.cfg.Now()), WeekStartsOn: hh.WeekStartsOn, SplitThreshold: hh.SplitThreshold}
+	in := money.HomeInput{Today: hh.Today(s.cfg.Now()), WeekStartsOn: hh.WeekStartsOn}
 	var err error
 	if in.Plans, err = s.db.LoadPlans(ctx, hh); err != nil {
 		return in, err
@@ -241,7 +241,7 @@ func (s *server) home(w http.ResponseWriter, r *http.Request, _ string, hh store
 	writeJSON(w, http.StatusOK, HomeResponse{
 		Home:         money.BuildHome(in),
 		LastAddCents: last,
-		Cover:        money.Cover(in.Plans, free, in.Today, in.SplitThreshold),
+		Cover:        money.Cover(in.Plans, free, in.Today),
 	})
 }
 
@@ -314,7 +314,7 @@ func (s *server) coverOffer(w http.ResponseWriter, r *http.Request, _ string, hh
 		s.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, CoverResponse{Cover: money.Cover(in.Plans, free, in.Today, in.SplitThreshold)})
+	writeJSON(w, http.StatusOK, CoverResponse{Cover: money.Cover(in.Plans, free, in.Today)})
 }
 
 // CoverResponse holds the offer, null once there's nothing left to offer.

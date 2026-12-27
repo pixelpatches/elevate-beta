@@ -234,8 +234,6 @@ type HomeInput struct {
 	Plans        []HomePlan
 	Today        Date
 	WeekStartsOn time.Weekday
-	// SplitThreshold splits repeats that haven't started.
-	SplitThreshold Cents
 	// Deposits is the money logged from RecentFrom(Today) through today.
 	Deposits Cents
 }
@@ -343,7 +341,7 @@ func BuildHome(in HomeInput) Home {
 	}
 
 	slices.SortFunc(week, func(a, b due) int { return cmp.Compare(a.on, b.on) })
-	h.MonthPace = homeMonthPace(plans, duesOf(plans, today, in.SplitThreshold), today)
+	h.MonthPace = homeMonthPace(plans, duesOf(plans, today), today)
 	h.Pace, h.PaceFor = recentPace(in.Deposits, today), PaceForMonth
 	h.Pace.NeededPerDay = h.MonthPace.NeededPerDay
 	if len(week) > 0 {

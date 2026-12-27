@@ -37,8 +37,8 @@ type CoverOffer struct {
 // coverable is what the first short month's targets still need, soonest
 // first. Repeats that haven't started can't take money, so a month with only
 // those has nothing to cover.
-func coverable(plans []HomePlan, today Date, threshold Cents) (Date, []due) {
-	dues := duesOf(plans, today, threshold)
+func coverable(plans []HomePlan, today Date) (Date, []due) {
+	dues := duesOf(plans, today)
 	month, ok := firstShort(dues)
 	if !ok {
 		return 0, nil
@@ -47,8 +47,8 @@ func coverable(plans []HomePlan, today Date, threshold Cents) (Date, []due) {
 }
 
 // Cover is the offer, or nil when there's nothing to offer.
-func Cover(plans []HomePlan, accounts []FreeAccount, today Date, threshold Cents) *CoverOffer {
-	month, dues := coverable(plans, today, threshold)
+func Cover(plans []HomePlan, accounts []FreeAccount, today Date) *CoverOffer {
+	month, dues := coverable(plans, today)
 	o := CoverOffer{Month: monthKey(month), Accounts: []CoverAccount{}}
 	for _, d := range dues {
 		o.Needed += d.left
@@ -104,7 +104,7 @@ type CoverPreview struct {
 // PreviewCover puts what an account has free on the first short month,
 // soonest due first. ok is false when there's nothing to put there.
 func PreviewCover(in HomeInput, from FreeAccount) (CoverPreview, bool) {
-	month, dues := coverable(in.Plans, in.Today, in.SplitThreshold)
+	month, dues := coverable(in.Plans, in.Today)
 	out := CoverPreview{
 		Month: monthKey(month), AccountID: from.ID, AccountName: from.Name,
 		FreeBefore: from.Free, Targets: []CoverTarget{}, Moves: []CoverMove{},
@@ -125,7 +125,7 @@ func PreviewCover(in HomeInput, from FreeAccount) (CoverPreview, bool) {
 	out.FreeAfter = free
 
 	after := ApplyEntry(in.Plans, KindAdd, out.Allocations)
-	out.Pace = homeMonthPace(after, duesOf(after, in.Today, in.SplitThreshold), in.Today)
+	out.Pace = homeMonthPace(after, duesOf(after, in.Today), in.Today)
 
 	type row struct {
 		CoverTarget

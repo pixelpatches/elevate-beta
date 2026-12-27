@@ -135,7 +135,7 @@ func TestCheckDeduct(t *testing.T) {
 }
 
 func homeIn(plans []HomePlan, today Date, startsOn time.Weekday) HomeInput {
-	return HomeInput{Plans: plans, Today: today, WeekStartsOn: startsOn, SplitThreshold: DefaultSplitThreshold}
+	return HomeInput{Plans: plans, Today: today, WeekStartsOn: startsOn}
 }
 
 func homeOf(plans []HomePlan, today Date, startsOn time.Weekday) Home {

@@ -72,8 +72,8 @@ for it ÷ days since the bill started. Starting amounts count; deducts lower it.
   ("January is fully funded.").
 - **A split bill counts in the month the whole bill is due**, so a March 1 bill
   stays out of February's pace. Late money counts in today's month.
-- **Repeats that haven't started** count at the bill's current amount, split
-  from today on, so the next month never looks empty. This month's own don't:
+- **Repeats that haven't started** count at the bill's current amount, whole on
+  their due date, so the next month never looks empty. This month's own don't:
   they can't take money yet.
 - **The week comes first** (`pace_for: week`): while this week's targets (and
   late ones) need money, the card's needed pace is the week's, by its due dates.

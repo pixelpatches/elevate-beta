@@ -125,14 +125,13 @@ func TestHomePaceCountsPlannedRepeats(t *testing.T) {
 		t.Fatalf("funded = %v", h.MonthPace.Funded)
 	}
 
-	// Over the split threshold and already under way: saving can only start
-	// today, so no slice falls in the past. $800 due Feb 1, seen Jan 12, is
-	// Jan 18, 25 and Feb 1.
+	// Over the split threshold: with no weekly targets yet, all $800 counts on
+	// Feb 1, 21 days from Jan 12.
 	big := single("b", "Loan", 80000, 80000, DateOf(2026, time.December, 1), jan(1))
 	big.BillID, big.Repeats, big.FirstDue = "b", monthly, jan(1)
 	h = homeOf([]HomePlan{big}, jan(12), time.Sunday)
-	if h.MonthPace.Through != "2027-02" || h.MonthPace.NeededPerDay != ceilDiv(26666, 7) {
-		t.Fatalf("under way = %+v", h.MonthPace)
+	if h.MonthPace.Through != "2027-02" || h.MonthPace.NeededPerDay != ceilDiv(80000, 21) {
+		t.Fatalf("split bill = %+v", h.MonthPace)
 	}
 }
 

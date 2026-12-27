@@ -322,7 +322,7 @@ func BuildMonth(in MonthInput) Month {
 	}
 
 	if m.When != MonthPast {
-		for _, r := range plannedRepeats(in.Plans, 0, end.AddDays(7), in.SplitThreshold) {
+		for _, r := range plannedRepeats(in.Plans, end.AddDays(7), in.SplitThreshold) {
 			switch {
 			case r.slice.DueOn < max(start, today):
 			case r.slice.DueOn > end:
@@ -482,8 +482,8 @@ type plannedSlice struct {
 // plannedRepeats lists the slices, due through until, of every repeating
 // bill's occurrences that haven't started. Each occurrence costs what the bill
 // does now and is split the usual way, counting back to the day after the
-// occurrence before it, or to from when that's later.
-func plannedRepeats(plans []HomePlan, from, until Date, threshold Cents) []plannedSlice {
+// occurrence before it.
+func plannedRepeats(plans []HomePlan, until Date, threshold Cents) []plannedSlice {
 	latest := map[string]HomePlan{}
 	var order []string
 	due := func(p HomePlan) Date {
@@ -520,7 +520,7 @@ func plannedRepeats(plans []HomePlan, from, until Date, threshold Cents) []plann
 			if p.EndsOn != nil && next > *p.EndsOn {
 				break
 			}
-			specs, err := Split(p.Plan.Total, next, min(max(prev.AddDays(1), from), next), threshold)
+			specs, err := Split(p.Plan.Total, next, prev.AddDays(1), threshold)
 			if err != nil {
 				break
 			}
@@ -559,7 +559,7 @@ func (m *Month) setPace(in MonthInput, firstMonth Date) {
 		m.Pace = p.withDollars()
 		return
 	}
-	dues := duesOf(in.Plans, in.Today, in.SplitThreshold)
+	dues := duesOf(in.Plans, in.Today)
 	month := m.StartsOn
 	if len(through(dues, month)) == 0 {
 		if first, ok := firstShort(dues); ok && m.Remaining > 0 {
