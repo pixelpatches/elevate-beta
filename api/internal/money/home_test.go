@@ -55,7 +55,7 @@ func TestBuildHome(t *testing.T) {
 		single("gone", "Old gym", 3000, 0, d(time.November, 1), d(time.December, 1)), // late
 	}
 	plans[3].Targets["couch"] = TargetMeta{Name: "Couch", AccountID: "acct", UserPriority: true}
-	h := BuildHome(plans, today, time.Sunday)
+	h := homeOf(plans, today, time.Sunday)
 
 	want := []struct {
 		name string
@@ -104,14 +104,11 @@ func TestBuildHome(t *testing.T) {
 	if h.AllFunded || h.NextUp != nil {
 		t.Fatalf("all funded %v next up %v", h.AllFunded, h.NextUp)
 	}
-	if h.Pace.Since != d(time.November, 1) {
-		t.Fatalf("pace since %s", h.Pace.Since)
-	}
 }
 
 func TestBuildHomeQuietWeekShowsNextUp(t *testing.T) {
 	today := d(time.December, 9)
-	h := BuildHome([]HomePlan{
+	h := homeOf([]HomePlan{
 		single("couch", "Couch", 60000, 0, d(time.December, 1), DateOf(2027, time.February, 1)),
 		single("tv", "TV", 30000, 0, d(time.December, 1), DateOf(2027, time.January, 10)),
 	}, today, time.Sunday)
@@ -125,7 +122,7 @@ func TestBuildHomeQuietWeekShowsNextUp(t *testing.T) {
 
 func TestBuildHomeAllFunded(t *testing.T) {
 	today := d(time.December, 9)
-	h := BuildHome([]HomePlan{
+	h := homeOf([]HomePlan{
 		single("geico", "Geico", 18000, 18000, d(time.December, 1), d(time.December, 11)),
 		single("tv", "TV", 30000, 0, d(time.December, 1), DateOf(2027, time.January, 10)),
 	}, today, time.Sunday)
@@ -138,7 +135,7 @@ func TestBuildHomeAllFunded(t *testing.T) {
 }
 
 func TestBuildHomeFundedWithOddCents(t *testing.T) {
-	h := BuildHome([]HomePlan{
+	h := homeOf([]HomePlan{
 		single("geico", "Geico", 19346, 19346, d(time.December, 1), d(time.December, 11)),
 	}, d(time.December, 9), time.Sunday)
 	if got := h.ComingUp[0].Dollars; got != (CardDollars{Goal: 194, Saved: 194}) {
@@ -153,7 +150,7 @@ func TestBuildHomeFlagEndsWhenFunded(t *testing.T) {
 	today := d(time.December, 9)
 	p := single("tv", "TV", 30000, 30000, d(time.December, 1), DateOf(2027, time.January, 10))
 	p.Targets["tv"] = TargetMeta{Name: "TV", UserPriority: true}
-	h := BuildHome([]HomePlan{p}, today, time.Sunday)
+	h := homeOf([]HomePlan{p}, today, time.Sunday)
 	if len(h.ComingUp) != 0 {
 		t.Fatalf("funded flagged target still in coming up: %v", names(h.ComingUp))
 	}
@@ -165,7 +162,7 @@ func TestBuildHomeFlagEndsWhenFunded(t *testing.T) {
 func TestBuildHomeFundedLater(t *testing.T) {
 	today := d(time.December, 9) // week is Dec 6..12; slices due Dec 6, 13, 20, 27
 	slices := meta("Mortgage", "a", "b", "c", "d")
-	home := func(plans ...HomePlan) Home { return BuildHome(plans, today, time.Sunday) }
+	home := func(plans ...HomePlan) Home { return homeOf(plans, today, time.Sunday) }
 
 	h := home(
 		single("tv", "TV", 30000, 30000, d(time.December, 1), DateOf(2027, time.January, 10)),
@@ -192,7 +189,7 @@ func TestBuildHomeFundedLater(t *testing.T) {
 		t.Fatalf("funded later = %v, shelf %v", names(h.FundedLater), names(h.Shelf))
 	}
 	// Nothing due this week and all funded: one card, for the next slice.
-	h = BuildHome([]HomePlan{{BillID: "m", Plan: fourSlices(25000, 25000, 25000, 25000), Targets: slices}}, d(time.December, 1), time.Sunday)
+	h = homeOf([]HomePlan{{BillID: "m", Plan: fourSlices(25000, 25000, 25000, 25000), Targets: slices}}, d(time.December, 1), time.Sunday)
 	if len(h.FundedLater) != 1 || h.FundedLater[0].SliceNumber != 1 || len(h.ComingUp) != 0 {
 		t.Fatalf("funded later = %+v", h.FundedLater)
 	}
@@ -203,12 +200,12 @@ func TestBuildHomeFundedLater(t *testing.T) {
 
 func TestBuildHomeDropsFinishedPlans(t *testing.T) {
 	today := d(time.December, 9)
-	h := BuildHome([]HomePlan{
+	h := homeOf([]HomePlan{
 		single("old", "Old", 5000, 5000, d(time.October, 1), d(time.November, 1)),
 		single("tv", "TV", 30000, 0, d(time.December, 1), DateOf(2027, time.January, 10)),
 	}, today, time.Sunday)
-	if len(h.Shelf) != 1 || h.Pace.Since != d(time.December, 1) {
-		t.Fatalf("shelf %v, pace since %s", names(h.Shelf), h.Pace.Since)
+	if len(h.Shelf) != 1 || h.MonthPace.Through != "2027-01" {
+		t.Fatalf("shelf %v, month pace %+v", names(h.Shelf), h.MonthPace)
 	}
 }
 

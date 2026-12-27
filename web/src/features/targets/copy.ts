@@ -117,17 +117,17 @@ export function historyWords(e: HistoryEntry, t: TargetDetails) {
   if (e.starting) return { icon: 'target' as const, title: 'Starting amount', meta: line(date, 'when you set it up', slices, funded), amount }
   if (e.kind === 'deduct') return { icon: 'minus' as const, title: e.note ? sentence(e.note) : 'Deduct', meta: line(date, t.account_name, slices), amount }
   const part = e.amount_cents !== e.change_cents ? `part of ${formatCents(e.amount_cents)}` : ''
-  return { icon: 'plus' as const, title: e.source || (e.from_adjustment ? 'Adjustment' : 'Added funds'), meta: line(date, part, slices, funded), amount }
+  return { icon: 'plus' as const, title: e.source || (e.from_account ? `From ${e.from_account}` : e.from_adjustment ? 'Adjustment' : 'Added funds'), meta: line(date, part, slices, funded), amount }
 }
 
-type EntryLike = Pick<EntryDetails, 'kind' | 'starting' | 'source' | 'note' | 'on' | 'amount_cents'>
+type EntryLike = Pick<EntryDetails, 'kind' | 'starting' | 'source' | 'note' | 'on' | 'amount_cents' | 'from_account'>
 
 /** The entry sheet's small line: "Added Sat, Dec 12 · Paycheck". */
 export function entryEyebrow(e: Omit<EntryLike, 'amount_cents'>): string {
   const day = weekdayMonthDay(e.on)
   if (e.starting) return `Set aside ${day} · Starting amount` // NEW
   if (e.kind === 'deduct') return `Deducted ${day}` // NEW
-  return [`Added ${day}`, e.source].filter(Boolean).join(' · ')
+  return [`Added ${day}`, e.source ?? (e.from_account ? `From ${e.from_account}` : undefined)].filter(Boolean).join(' · ')
 }
 
 /** "Removing it takes it off all 3 targets:" */

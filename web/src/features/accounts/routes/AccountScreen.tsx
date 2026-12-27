@@ -170,7 +170,7 @@ function History({ a }: { a: AccountDetails }) {
   const shown = all ? a.history : a.history.slice(0, FIRST)
   const open = (r: AccountRow) => {
     if (r.kind === 'paid' || r.kind === 'adjustment') openMoneySheet({ kind: 'account-row', accountId: a.id, rowId: r.id })
-    else openMoneySheet({ kind: 'entry', entry: { entryId: r.id, kind: r.kind, starting: r.starting, source: r.source, note: r.note, on: r.on } })
+    else openMoneySheet({ kind: 'entry', entry: { entryId: r.id, kind: r.kind === 'move' ? 'add' : r.kind, starting: r.starting, source: r.source, note: r.note, on: r.on } })
   }
   return (
     <section aria-labelledby="account-history" className="mt-8">
@@ -183,7 +183,7 @@ function History({ a }: { a: AccountDetails }) {
       {a.history.length === 0 ? <p className="m-0 mt-2 text-body text-muted-foreground">{copy.history.empty}</p> : null}
       <ul className="-mx-2 mt-2 mb-0 flex list-none flex-col gap-0.5 p-0">
         {shown.map((r) => (
-          <li key={r.id}>
+          <li key={`${r.id}-${r.kind}`}>
             <HistoryRow {...rowWords(r)} onClick={() => open(r)} />
           </li>
         ))}

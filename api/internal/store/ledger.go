@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"slices"
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/pixelpatches/elevate-beta/api/internal/money"
@@ -52,10 +53,11 @@ func ledgerEvents(ctx context.Context, q *sqlcdb.Queries, hh Household, accountI
 	for _, r := range flows {
 		list := out[r.AccountID]
 		if len(list) == 0 || list[len(list)-1].ID != r.EntryID {
-			rec := entryRecord(hh, r.EntryID, r.Kind, 0, r.Note, r.SourceName, r.OccurredAt.Time, r.AdjustmentID)
+			rec := entryRecord(hh, r.EntryID, r.Kind, 0, r.Note, r.SourceName, r.OccurredAt.Time, r.AdjustmentID, r.FromAccountName)
 			list = append(list, money.LedgerEvent{
 				ID: rec.ID, Kind: money.EventKind(rec.Kind), At: r.OccurredAt.Time, On: rec.On,
-				Starting: rec.Starting, Source: rec.Source, Note: rec.Note, AdjustmentID: deref(r.AdjustmentID),
+				Starting: rec.Starting, Source: rec.Source, Note: rec.Note,
+				AdjustmentID: deref(r.AdjustmentID), FromAccount: rec.FromAccount,
 			})
 		}
 		plan := "t:" + r.TargetID
@@ -65,6 +67,23 @@ func ledgerEvents(ctx context.Context, q *sqlcdb.Queries, hh Household, accountI
 		e := &list[len(list)-1]
 		e.Lines = append(e.Lines, money.LedgerLine{TargetID: r.TargetID, Name: r.TargetName, Plan: plan, Change: r.ChangeCents})
 		out[r.AccountID] = list
+	}
+	moves, err := q.LedgerMoves(ctx, sqlcdb.LedgerMovesParams{HouseholdID: hh.ID, AccountID: accountID})
+	if err != nil {
+		return nil, err
+	}
+	for i, r := range moves {
+		list := out[r.FromAccountID]
+		if i == 0 || moves[i-1].EntryID != r.EntryID {
+			list = append(list, money.LedgerEvent{ID: r.EntryID, Kind: money.EventMove, At: r.OccurredAt.Time, On: hh.day(r.OccurredAt.Time)})
+		}
+		e := &list[len(list)-1]
+		e.Total += r.AmountCents
+		e.Lines = append(e.Lines, money.LedgerLine{TargetID: r.TargetID, Name: r.TargetName, Change: r.AmountCents})
+		if !slices.Contains(e.ToAccounts, r.ToAccountName) {
+			e.ToAccounts = append(e.ToAccounts, r.ToAccountName)
+		}
+		out[r.FromAccountID] = list
 	}
 	payments, err := q.LedgerPayments(ctx, sqlcdb.LedgerPaymentsParams{HouseholdID: hh.ID, AccountID: accountID})
 	if err != nil {
@@ -245,7 +264,10 @@ func (s *Store) changeAdjustment(ctx context.Context, hh Household, id string, l
 			}
 			return &ConflictError{Msg: "that adjustment is already back"}
 		}
-		return change(q)
+		if err := change(q); err != nil {
+			return err
+		}
+		return checkNotOverdrawn(ctx, q, hh, a.AccountID, "some of that money is on targets in another account; remove that entry first")
 	})
 }
 

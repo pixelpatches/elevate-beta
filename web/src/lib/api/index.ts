@@ -52,4 +52,5 @@ export {
   type PaidQuestion,
   type Payment,
 } from './accounts'
+export { coverMonth, coverPreviewQuery, coverQuery, type CoverAccount, type CoverOffer, type CoverPreview, type CoverTarget } from './cover'
 export { targetQuery, type HistoryEntry, type Slice, type TargetDetails, type TargetProgress, type TargetView } from './targets'

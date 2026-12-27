@@ -115,6 +115,7 @@ export function MonthView({ month, offline, onOpen, onShow }: MonthViewProps) {
             needed={formatDollars(data.pace.dollars?.needed_per_day ?? 0)}
             actualLabel={labels.actual}
             neededLabel={labels.needed}
+            neededWords={labels.neededWords}
           />
           {data.when === 'current' ? <ThisMonth m={data} onOpen={onOpen} /> : <Listed title={listTitle(data)} items={data.items} m={data} onOpen={onOpen} />}
           {data.when === 'future' && data.items.some((it) => it.slices.some((s) => s.planned)) ? <PlannedNote /> : null}

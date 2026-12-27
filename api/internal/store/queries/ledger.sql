@@ -9,15 +9,31 @@ for update;
 -- the bill occurrence it belongs to. Oldest first.
 select
   e.id as entry_id, e.kind, e.note, e.occurred_at, e.adjustment_id,
-  s.name as source_name,
+  s.name as source_name, f.name as from_account_name,
   a.amount_cents as change_cents,
   t.id as target_id, t.name as target_name, t.account_id, t.bill_id, t.bill_due_on
 from allocations a
 join entries e on e.id = a.entry_id
 join targets t on t.id = a.target_id
 left join income_sources s on s.id = e.income_source_id
+left join accounts f on f.id = e.from_account_id
 where a.household_id = $1 and e.voided_at is null and t.archived_at is null
   and (sqlc.narg('account_id')::uuid is null or t.account_id = sqlc.narg('account_id')::uuid)
+order by e.occurred_at, e.created_at, e.id, t.due_on, t.id;
+
+-- name: LedgerMoves :many
+-- Every live line that took money no target had out of an account, for a
+-- target kept in another one. Oldest first.
+select
+  e.id as entry_id, e.occurred_at, e.from_account_id::uuid as from_account_id,
+  a.amount_cents, t.id as target_id, t.name as target_name, ac.name as to_account_name
+from entries e
+join allocations a on a.entry_id = e.id
+join targets t on t.id = a.target_id
+join accounts ac on ac.id = t.account_id
+where e.household_id = $1 and e.voided_at is null and e.from_account_id is not null
+  and t.account_id <> e.from_account_id
+  and (sqlc.narg('account_id')::uuid is null or e.from_account_id = sqlc.narg('account_id')::uuid)
 order by e.occurred_at, e.created_at, e.id, t.due_on, t.id;
 
 -- name: LedgerPayments :many

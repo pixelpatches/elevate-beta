@@ -106,7 +106,7 @@ func TestSuggestDeduct(t *testing.T) {
 func TestPreviewAdd(t *testing.T) {
 	today := d(time.December, 9)
 	lines := []Allocation{{"geico", 12000}, {"b", 2000}}
-	p := PreviewEntry(entryPlans(), KindAdd, 14000, lines, today, time.Sunday)
+	p := PreviewEntry(homeIn(entryPlans(), today, time.Sunday), KindAdd, 14000, lines)
 	if len(p.Targets) != 2 {
 		t.Fatalf("targets = %+v", p.Targets)
 	}
@@ -134,7 +134,7 @@ func TestPreviewDeductFromSlice(t *testing.T) {
 	// Fund slice 2 (due Dec 13) fully first.
 	plans := entryPlans()
 	plans[0].Plan.Slices[1].Funded = 25000
-	p := PreviewEntry(plans, KindDeduct, 10000, []Allocation{{"b", 10000}}, today, time.Sunday)
+	p := PreviewEntry(homeIn(plans, today, time.Sunday), KindDeduct, 10000, []Allocation{{"b", 10000}})
 	m := p.Targets[0]
 	if m.Change != -10000 || m.Before.Status != SliceFunded || m.After.Status != SliceOpen || m.After.Remaining != 10000 {
 		t.Fatalf("slice 2 = %+v", m)
@@ -155,7 +155,7 @@ func TestPreviewDeductFromSlice(t *testing.T) {
 
 func TestPreviewDeductLastSliceHasNoCatchUp(t *testing.T) {
 	today := d(time.December, 9)
-	p := PreviewEntry(entryPlans(), KindDeduct, 3000, []Allocation{{"gym", 3000}}, today, time.Sunday)
+	p := PreviewEntry(homeIn(entryPlans(), today, time.Sunday), KindDeduct, 3000, []Allocation{{"gym", 3000}})
 	if len(p.Targets[0].CatchUp) != 0 {
 		t.Fatalf("one-slice target has no catch-up: %+v", p.Targets[0].CatchUp)
 	}

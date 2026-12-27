@@ -133,3 +133,11 @@ func TestCheckDeduct(t *testing.T) {
 		t.Fatalf("message %q", od.Error())
 	}
 }
+
+func homeIn(plans []HomePlan, today Date, startsOn time.Weekday) HomeInput {
+	return HomeInput{Plans: plans, Today: today, WeekStartsOn: startsOn, SplitThreshold: DefaultSplitThreshold}
+}
+
+func homeOf(plans []HomePlan, today Date, startsOn time.Weekday) Home {
+	return BuildHome(homeIn(plans, today, startsOn))
+}

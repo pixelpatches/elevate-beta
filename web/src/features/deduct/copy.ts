@@ -2,7 +2,7 @@
 // Lines marked NEW weren't on a board; they're listed in the PR for Valmé.
 import type { AccountDetails, PreviewTarget } from '@/lib/api'
 import { formatCents, formatDollars } from '@/lib/money'
-import { namesList, shortName } from '@/lib/words'
+import { namesList, paceNeeded, shortName } from '@/lib/words'
 
 export const copy = {
   flow: 'Deduct',
@@ -43,7 +43,6 @@ export const copy = {
     catchUpTitle: (slice: number, by: string) => `If slice ${slice} isn’t topped up ${by}`,
     catchUpBody: (c: number) => `The ${formatCents(c)} spreads over the next slices, like any catch-up.`,
     slice: (n: number) => `Slice ${n}`,
-    pace: 'Pace to stay on track',
     perDay: '/day',
     for: 'For',
     spentFrom: 'Spent from',
@@ -63,19 +62,20 @@ export const copy = {
 }
 
 /** Undo toast words after a deduct (signed off: P4DeductToast, P4UndoDeduct). */
-export function toastWords(amountCents: number, p: { targets: PreviewTarget[]; pace: { before: PaceLike; after: PaceLike } }) {
+export function toastWords(amountCents: number, p: { targets: PreviewTarget[]; pace_through?: string; pace: { before: PaceLike; after: PaceLike } }) {
   const names = namesList(p.targets.map((t) => t.name))
   const one = p.targets.length === 1 ? p.targets[0] : undefined
   const after = p.pace.after.dollars?.needed_per_day
   const before = p.pace.before.dollars?.needed_per_day
+  const label = paceNeeded(p.pace_through)
   return {
     message: `Deducted ${formatCents(amountCents)} from ${names}.`,
-    detail: after !== undefined ? `Pace is now ${formatDollars(after)}/day.` : undefined,
+    detail: after !== undefined && p.pace_through ? `${label}: ${formatDollars(after)}/day.` : undefined,
     undone: {
       message: one
         ? `Undone. ${one.name} is back to ${formatDollars(one.before.dollars.saved)}.`
         : `Undone. ${names} are back to where they were.`, // NEW (the boards show one target)
-      detail: before !== undefined ? `Pace is back to ${formatDollars(before)}/day.` : undefined,
+      detail: before !== undefined && p.pace_through ? `${label}: back to ${formatDollars(before)}/day.` : undefined,
     },
   }
 }

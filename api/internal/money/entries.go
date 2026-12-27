@@ -267,10 +267,14 @@ type EntryPreview struct {
 		Before WeekState `json:"before"`
 		After  WeekState `json:"after"`
 	} `json:"week"`
+	// Pace is Home's month pace. Both numbers cover the same months, so they
+	// can be compared: through PaceThrough ("2027-02"), the later of the two
+	// Home would show. Empty when nothing needs money either way.
 	Pace struct {
 		Before Pace `json:"before"`
 		After  Pace `json:"after"`
 	} `json:"pace"`
+	PaceThrough string `json:"pace_through,omitempty"`
 	// AccountID is set when every target shares one account (a deduct is
 	// then "spent from" that account).
 	AccountID string `json:"account_id,omitempty"`
@@ -283,14 +287,17 @@ func weekState(h Home) WeekState {
 // PreviewEntry shows what an entry would change. Lines must already be
 // valid (ValidateAllocations, and CheckDeduct for a deduct); targets not
 // found in plans are skipped.
-func PreviewEntry(plans []HomePlan, kind EntryKind, amount Cents, lines []Allocation, today Date, weekStartsOn time.Weekday) EntryPreview {
+func PreviewEntry(in HomeInput, kind EntryKind, amount Cents, lines []Allocation) EntryPreview {
+	plans, today := in.Plans, in.Today
 	after := ApplyEntry(plans, kind, lines)
-	hb := BuildHome(plans, today, weekStartsOn)
-	ha := BuildHome(after, today, weekStartsOn)
+	hb := BuildHome(in)
+	in.Plans = after
+	ha := BuildHome(in)
 
 	out := EntryPreview{Kind: kind, Amount: amount, Targets: []PreviewTarget{}}
 	out.Week.Before, out.Week.After = weekState(hb), weekState(ha)
 	out.Pace.Before, out.Pace.After = hb.Pace, ha.Pace
+	out.setPace(plans, after, today, in.SplitThreshold)
 
 	sign := Cents(1)
 	if kind == KindDeduct {
@@ -341,6 +348,21 @@ func PreviewEntry(plans []HomePlan, kind EntryKind, amount Cents, lines []Alloca
 		}
 	}
 	return out
+}
+
+// setPace puts the month pace before and after on the same months.
+func (e *EntryPreview) setPace(before, after []HomePlan, today Date, threshold Cents) {
+	db, da := duesOf(before, today, threshold), duesOf(after, today, threshold)
+	mb, okb := paceMonth(db, today)
+	ma, oka := paceMonth(da, today)
+	e.Pace.Before.NeededPerDay, e.Pace.After.NeededPerDay = 0, 0
+	if okb || oka {
+		month := max(mb, ma)
+		e.PaceThrough = monthKey(month)
+		e.Pace.Before.NeededPerDay = steadyPace(through(db, month), today)
+		e.Pace.After.NeededPerDay = steadyPace(through(da, month), today)
+	}
+	e.Pace.Before, e.Pace.After = e.Pace.Before.withDollars(), e.Pace.After.withDollars()
 }
 
 func sliceIndex(v PlanView, id string) int {

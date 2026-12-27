@@ -4,7 +4,7 @@ import { ActionRow, Celebration, haptic, EmptyState, Gauge, PaceCard, RunwayCard
 import { householdQuery, markFirstWinSeen, type Home, type HomeCard } from '@/lib/api'
 import { addDays } from '@/lib/dates'
 import { formatDollars } from '@/lib/money'
-import { firstWinBody, fundedLaterLabel, gaugeLabel, headStartLine, headline, homeMode, isFresh, shortTitle, statusWords } from '../copy'
+import { coverWords, firstWinBody, fundedLaterLabel, gaugeLabel, headStartLine, headline, homeMode, isFresh, paceWords, shortTitle, statusWords } from '../copy'
 import { useCelebrated } from '../hooks/useCelebrated'
 import { ComingUp } from './ComingUp'
 
@@ -35,6 +35,8 @@ export type WeekViewProps = {
   /** Opens a target's details. */
   onOpen: (targetId: string) => void
   onAddFunds: () => void
+  /** Opens "Put it on January". */
+  onCover: () => void
 }
 
 /**
@@ -42,7 +44,7 @@ export type WeekViewProps = {
  * quiet week (runway), or no targets at all. Wins celebrate here only.
  * Headline D111, the line under the gauge D112.
  */
-export function WeekView({ data, offline, onOpen, onAddFunds }: WeekViewProps) {
+export function WeekView({ data, offline, onOpen, onAddFunds, onCover }: WeekViewProps) {
   const qc = useQueryClient()
   const household = useQuery(householdQuery)
   const { seen, remember, forget } = useCelebrated()
@@ -84,6 +86,7 @@ export function WeekView({ data, offline, onOpen, onAddFunds }: WeekViewProps) {
   const fresh = isFresh(data)
   const w = data.week
   const status = statusWords(data)
+  const pace = paceWords(data)
   const shelf = data.shelf ?? []
   const fundedLater = data.funded_later ?? []
   // Quiet week: the next three weeks go on the runway, the rest under "Later".
@@ -137,7 +140,28 @@ export function WeekView({ data, offline, onOpen, onAddFunds }: WeekViewProps) {
           />
         ) : null}
 
-        {mode !== 'empty' ? <PaceCard className="mt-1" actual={formatDollars(data.pace?.dollars?.actual_per_day ?? 0)} needed={formatDollars(data.pace?.dollars?.needed_per_day ?? 0)} /> : null}
+        {mode !== 'empty' ? (
+          <PaceCard
+            className="mt-1"
+            actual={formatDollars(data.pace?.dollars?.actual_per_day ?? 0)}
+            actualLabel={pace.actual}
+            actualWords={pace.actualWords}
+            needed={formatDollars(data.pace?.dollars?.needed_per_day ?? 0)}
+            neededLabel={pace.needed}
+            neededWords={pace.neededWords}
+            note={
+              pace.monthNote ? (
+                <>
+                  {pace.monthNote.through}: <span className="font-semibold text-needed">{pace.monthNote.pace}</span>/day
+                </>
+              ) : (
+                pace.fundedNote
+              )
+            }
+          />
+        ) : null}
+
+        {data.cover ? <ActionRow {...coverWords(data.cover)} onClick={onCover} /> : null}
 
         {mode === 'week' && fresh ? (
           <ActionRow title="Got paid? Start here." meta="Say how much, then pick where it goes." onClick={onAddFunds} />

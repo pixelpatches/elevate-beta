@@ -5,7 +5,7 @@
 import type { Month, MonthItem } from '@/lib/api'
 import { byLabel, dayOfMonth, monthAbbr, monthDay, monthName, monthOf } from '@/lib/dates'
 import { formatDollars } from '@/lib/money'
-import { repeatsWords } from '@/lib/words'
+import { paceCovered, paceNeeded, repeatsWords } from '@/lib/words'
 
 const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`
 const daysUntil = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)
@@ -67,11 +67,15 @@ export function monthStatus(m: Month): { lead?: string; rest: string } {
   return { lead: toGo, rest: 'Right on pace.' }
 }
 
-export function paceLabels(m: Month): { actual: string; needed: string } {
+/** The needed pace names the month it covers, like Home's. A past month's is an average. */
+export function paceLabels(m: Month): { actual: string; needed: string; neededWords?: string } {
   const name = monthName(m.month)
-  if (m.when === 'past') return { actual: `Your pace in ${name}`, needed: 'Pace it needed' }
-  if (m.when === 'future') return { actual: 'Your pace right now', needed: `${name} averages` }
-  return { actual: 'Your pace this month', needed: 'Pace to hit every date' }
+  if (m.when === 'past') return { actual: `Your pace in ${name}`, needed: 'Average it needed' } // NEW: "Average"
+  return {
+    actual: m.when === 'future' ? 'Your pace right now' : 'Your pace this month',
+    needed: paceNeeded(m.pace_through),
+    neededWords: m.pace_covered ? paceCovered : undefined,
+  }
 }
 
 export function listTitle(m: Month): string {

@@ -34,7 +34,7 @@ func add(target string, on Date, amount Cents) EntryRecord {
 
 func month(t *testing.T, today, m Date, saved Cents, entries []EntryRecord, plans ...HomePlan) Month {
 	t.Helper()
-	return BuildMonth(MonthInput{Plans: plans, Month: m, Today: today, WeekStartsOn: time.Sunday, SplitThreshold: DefaultSplitThreshold, Saved: saved, Entries: entries})
+	return BuildMonth(MonthInput{Plans: plans, Month: m, Today: today, WeekStartsOn: time.Sunday, SplitThreshold: DefaultSplitThreshold, Deposits: saved, Entries: entries})
 }
 
 func item(t *testing.T, list []MonthItem, name string) MonthItem {
@@ -104,15 +104,15 @@ func TestThisMonth(t *testing.T) {
 
 	// Today's mark: due before this week (2 slices, Geico, the late gym) plus
 	// the week's own mark, so Month and Week agree.
-	week := BuildHome(plans, today, time.Sunday).Week
+	week := homeOf(plans, today, time.Sunday).Week
 	if want := Cents(120000+19000) + week.IdealToday; m.IdealToday != want {
 		t.Fatalf("mark %d, want %d", m.IdealToday, want)
 	}
 
-	// $20 late now, +$400 by the 15th (3 days), +$600 by the 22nd (10 days),
-	// +$260 by the 21st (9 days), +$600 by the 29th (17 days).
-	if m.Pace.NeededPerDay != 14000 { // (2000+40000)/3
-		t.Fatalf("needed pace %d", m.Pace.NeededPerDay)
+	// $20 late now, +$260 by the 21st (9 days). The Mortgage is due Feb 5, so
+	// all of its slices count in February's pace.
+	if m.Pace.NeededPerDay != 3112 || m.PaceThrough != "2027-01" {
+		t.Fatalf("needed pace %d through %s", m.Pace.NeededPerDay, m.PaceThrough)
 	}
 	if m.Pace.ActualPerDay != 10000 || m.Pace.Days != 13 {
 		t.Fatalf("actual pace %+v", m.Pace)
@@ -227,7 +227,8 @@ func TestFutureMonthPlansRepeats(t *testing.T) {
 	if tr := item(t, m.Items, "Trip"); tr.Status != MonthItemOpen || tr.TargetID != "once" {
 		t.Fatalf("trip %+v", tr)
 	}
-	if m.Made != 4000 || m.Pace.NeededPerDay != ceilDiv(m.Needed, 28) || m.Pace.ActualPerDay != 1000 {
+	// The steepest stretch to the end of February is the first: $525 by Friday.
+	if m.Made != 4000 || m.Pace.NeededPerDay != 17500 || m.Pace.ActualPerDay != 1000 {
 		t.Fatalf("made %d pace %+v", m.Made, m.Pace)
 	}
 

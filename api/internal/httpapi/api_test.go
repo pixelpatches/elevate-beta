@@ -225,8 +225,9 @@ func TestMoneyFlow(t *testing.T) {
 	if home.Week.Needed != 9000+33333 || home.Week.Made != 2000+33333 {
 		t.Fatalf("week = %+v", home.Week)
 	}
-	// Starting amount counts toward actual pace: $520 saved today.
-	if home.Pace.ActualPerDay != 52000 || home.Pace.Days != 1 {
+	// Only deposits count, and these rows are stamped by the database's clock,
+	// after this test's pinned day (TestCoverFlow checks the pace itself).
+	if home.Pace.ActualPerDay != 0 || home.Pace.Days != 28 {
 		t.Fatalf("pace = %+v", home.Pace)
 	}
 
@@ -372,7 +373,7 @@ func TestMoneyFlow(t *testing.T) {
 	var mo money.Month
 	a.do("GET", "/api/month", nil, http.StatusOK, &mo)
 	if mo.Month != "2026-12" || mo.When != money.MonthCurrent || mo.FirstMonth != "2026-12" || len(mo.Items) != 2 ||
-		mo.Needed != 109000 || mo.Made != 40000 || mo.Pace.ActualPerDay != 40000 || mo.Items[1].TargetID != slice2 {
+		mo.Needed != 109000 || mo.Made != 40000 || mo.Pace.ActualPerDay != 0 || mo.Items[1].TargetID != slice2 {
 		t.Fatalf("month = %+v", mo)
 	}
 	a.do("GET", "/api/month?month=2027-01", nil, http.StatusOK, &mo)

@@ -94,6 +94,7 @@ type Entry struct {
 	VoidedBy       *string
 	CreatedAt      pgtype.Timestamptz
 	AdjustmentID   *string
+	FromAccountID  *string
 }
 
 type Household struct {

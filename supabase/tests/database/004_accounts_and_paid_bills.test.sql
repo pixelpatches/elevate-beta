@@ -1,7 +1,7 @@
 -- Account adjustments and paid bills: who can read them, and what the
 -- database itself refuses.
 begin;
-select plan(6);
+select plan(7);
 
 insert into auth.users (id) values ('00000000-0000-0000-0000-0000000000d1');
 insert into public.households (id, name) values
@@ -35,6 +35,11 @@ select throws_ok(
   $$ insert into public.bill_payments (household_id, bill_id, bill_due_on)
      values ('10000000-0000-0000-0000-0000000000d1', '50000000-0000-0000-0000-0000000000d1', '2027-01-15') $$,
   '23505', null, 'a bill occurrence is paid once'
+);
+select throws_ok(
+  $$ insert into public.entries (household_id, kind, amount_cents, from_account_id)
+     values ('10000000-0000-0000-0000-0000000000d1', 'add', 100, '20000000-0000-0000-0000-0000000000d1') $$,
+  '23514', null, 'money can only come from an account through its adjustment'
 );
 
 set local role authenticated;

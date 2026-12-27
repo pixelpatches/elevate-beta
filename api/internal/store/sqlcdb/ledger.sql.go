@@ -216,13 +216,14 @@ func (q *Queries) LedgerAdjustments(ctx context.Context, arg LedgerAdjustmentsPa
 const ledgerFlows = `-- name: LedgerFlows :many
 select
   e.id as entry_id, e.kind, e.note, e.occurred_at, e.adjustment_id,
-  s.name as source_name,
+  s.name as source_name, f.name as from_account_name,
   a.amount_cents as change_cents,
   t.id as target_id, t.name as target_name, t.account_id, t.bill_id, t.bill_due_on
 from allocations a
 join entries e on e.id = a.entry_id
 join targets t on t.id = a.target_id
 left join income_sources s on s.id = e.income_source_id
+left join accounts f on f.id = e.from_account_id
 where a.household_id = $1 and e.voided_at is null and t.archived_at is null
   and ($2::uuid is null or t.account_id = $2::uuid)
 order by e.occurred_at, e.created_at, e.id, t.due_on, t.id
@@ -234,18 +235,19 @@ type LedgerFlowsParams struct {
 }
 
 type LedgerFlowsRow struct {
-	EntryID      string
-	Kind         string
-	Note         *string
-	OccurredAt   pgtype.Timestamptz
-	AdjustmentID *string
-	SourceName   *string
-	ChangeCents  money.Cents
-	TargetID     string
-	TargetName   string
-	AccountID    string
-	BillID       *string
-	BillDueOn    *money.Date
+	EntryID         string
+	Kind            string
+	Note            *string
+	OccurredAt      pgtype.Timestamptz
+	AdjustmentID    *string
+	SourceName      *string
+	FromAccountName *string
+	ChangeCents     money.Cents
+	TargetID        string
+	TargetName      string
+	AccountID       string
+	BillID          *string
+	BillDueOn       *money.Date
 }
 
 // Every live line of money in or out of active targets, with its account and
@@ -266,12 +268,72 @@ func (q *Queries) LedgerFlows(ctx context.Context, arg LedgerFlowsParams) ([]Led
 			&i.OccurredAt,
 			&i.AdjustmentID,
 			&i.SourceName,
+			&i.FromAccountName,
 			&i.ChangeCents,
 			&i.TargetID,
 			&i.TargetName,
 			&i.AccountID,
 			&i.BillID,
 			&i.BillDueOn,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ledgerMoves = `-- name: LedgerMoves :many
+select
+  e.id as entry_id, e.occurred_at, e.from_account_id::uuid as from_account_id,
+  a.amount_cents, t.id as target_id, t.name as target_name, ac.name as to_account_name
+from entries e
+join allocations a on a.entry_id = e.id
+join targets t on t.id = a.target_id
+join accounts ac on ac.id = t.account_id
+where e.household_id = $1 and e.voided_at is null and e.from_account_id is not null
+  and t.account_id <> e.from_account_id
+  and ($2::uuid is null or e.from_account_id = $2::uuid)
+order by e.occurred_at, e.created_at, e.id, t.due_on, t.id
+`
+
+type LedgerMovesParams struct {
+	HouseholdID string
+	AccountID   *string
+}
+
+type LedgerMovesRow struct {
+	EntryID       string
+	OccurredAt    pgtype.Timestamptz
+	FromAccountID string
+	AmountCents   money.Cents
+	TargetID      string
+	TargetName    string
+	ToAccountName string
+}
+
+// Every live line that took money no target had out of an account, for a
+// target kept in another one. Oldest first.
+func (q *Queries) LedgerMoves(ctx context.Context, arg LedgerMovesParams) ([]LedgerMovesRow, error) {
+	rows, err := q.db.Query(ctx, ledgerMoves, arg.HouseholdID, arg.AccountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LedgerMovesRow{}
+	for rows.Next() {
+		var i LedgerMovesRow
+		if err := rows.Scan(
+			&i.EntryID,
+			&i.OccurredAt,
+			&i.FromAccountID,
+			&i.AmountCents,
+			&i.TargetID,
+			&i.TargetName,
+			&i.ToAccountName,
 		); err != nil {
 			return nil, err
 		}

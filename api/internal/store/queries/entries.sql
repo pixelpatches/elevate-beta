@@ -11,8 +11,8 @@ select target_id, funded_cents from target_balances
 where household_id = $1 and target_id = any(sqlc.arg('ids')::uuid[]);
 
 -- name: CreateEntry :one
-insert into entries (household_id, kind, amount_cents, income_source_id, note, occurred_at, created_by, adjustment_id)
-values ($1, $2, $3, $4, $5, coalesce(sqlc.narg('occurred_at')::timestamptz, now()), $6, $7)
+insert into entries (household_id, kind, amount_cents, income_source_id, note, occurred_at, created_by, adjustment_id, from_account_id)
+values ($1, $2, $3, $4, $5, coalesce(sqlc.narg('occurred_at')::timestamptz, now()), $6, $7, $8)
 returning id, kind, amount_cents, income_source_id, note, occurred_at;
 
 -- name: CreateAllocation :exec
@@ -20,9 +20,11 @@ insert into allocations (household_id, entry_id, target_id, amount_cents)
 values ($1, $2, $3, $4);
 
 -- name: GetEntryForUpdate :one
-select id, kind, voided_at from entries
-where household_id = $1 and id = $2
-for update;
+select e.id, e.kind, e.voided_at, d.account_id as adjusted_account_id
+from entries e
+left join account_adjustments d on d.id = e.adjustment_id
+where e.household_id = $1 and e.id = $2
+for update of e;
 
 -- name: VoidEntry :exec
 update entries set voided_at = now(), voided_by = $3
@@ -61,12 +63,13 @@ limit 1;
 -- first. One row per allocation.
 select
   e.id, e.kind, e.amount_cents, e.note, e.occurred_at, e.adjustment_id,
-  s.name as source_name,
+  s.name as source_name, f.name as from_account_name,
   a.target_id,
   a.amount_cents as change_cents
 from allocations a
 join entries e on e.id = a.entry_id
 left join income_sources s on s.id = e.income_source_id
+left join accounts f on f.id = e.from_account_id
 where a.household_id = $1 and a.target_id = any(sqlc.arg('ids')::uuid[]) and e.voided_at is null
 order by e.occurred_at, e.created_at, e.id, a.target_id;
 
@@ -74,13 +77,14 @@ order by e.occurred_at, e.created_at, e.id, a.target_id;
 -- One live entry with its allocations, soonest due target first.
 select
   e.id, e.kind, e.amount_cents, e.note, e.occurred_at, e.adjustment_id,
-  s.name as source_name,
+  s.name as source_name, f.name as from_account_name,
   a.target_id,
   a.amount_cents as change_cents
 from entries e
 join allocations a on a.entry_id = e.id
 join targets t on t.id = a.target_id
 left join income_sources s on s.id = e.income_source_id
+left join accounts f on f.id = e.from_account_id
 where e.household_id = $1 and e.id = $2 and e.voided_at is null
 order by t.due_on, t.name, t.id;
 
@@ -88,14 +92,14 @@ order by t.due_on, t.name, t.id;
 update entries set voided_at = null, voided_by = null
 where household_id = $1 and id = $2;
 
--- name: SavedBetween :one
--- Net money saved on active targets from one calendar day through another, in
--- the household's time zone: adds and starting amounts minus deducts.
-select coalesce(sum(a.amount_cents), 0)::bigint as saved_cents
-from allocations a
-join entries e on e.id = a.entry_id
-join targets t on t.id = a.target_id
-join households h on h.id = a.household_id
-where a.household_id = $1 and e.voided_at is null and t.archived_at is null
+-- name: DepositedBetween :one
+-- Money logged as coming in from one calendar day through another, in the
+-- household's time zone. Money already had doesn't count: starting amounts,
+-- and what an account held that went to a target.
+select coalesce(sum(e.amount_cents), 0)::bigint as deposited_cents
+from entries e
+join households h on h.id = e.household_id
+where e.household_id = $1 and e.kind = 'add' and e.voided_at is null
+  and e.note is distinct from 'Starting amount' and e.adjustment_id is null
   and (e.occurred_at at time zone h.time_zone)::date
       between sqlc.arg('from_day')::date and sqlc.arg('to_day')::date;

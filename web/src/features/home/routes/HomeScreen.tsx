@@ -40,7 +40,7 @@ export function HomeScreen() {
   // Switching replaces the address, so Back leaves Home instead of undoing taps.
   const showMonth = (m?: string) => void navigate({ to: '/', search: { view: 'month', ...(m ? { month: m } : {}) }, replace: true, resetScroll: false })
 
-  const go = (to: '/add-funds' | '/deduct', what: string) => {
+  const go = (to: '/add-funds' | '/deduct' | '/cover', what: string) => {
     if (!online) {
       setOfflineToast(`${what} needs a connection. We’ll be ready when you’re back online.`)
       return
@@ -62,7 +62,7 @@ export function HomeScreen() {
     body = <MonthView month={month} offline={month.data ? offline('this month', month.updatedAt) : null} onOpen={open} onShow={showMonth} />
   } else if (home.data) {
     lead = <p className="m-0 text-meta text-muted-foreground">{weekLabel(home.data)}</p>
-    body = <WeekView data={home.data} offline={offline('your week', home.dataUpdatedAt)} onOpen={open} onAddFunds={() => go('/add-funds', 'Adding funds')} />
+    body = <WeekView data={home.data} offline={offline('your week', home.dataUpdatedAt)} onOpen={open} onAddFunds={() => go('/add-funds', 'Adding funds')} onCover={() => go('/cover', 'Moving money onto targets')} />
   } else if (home.isError) {
     body = <HomeFailed onRetry={() => void home.refetch()} retrying={home.isFetching} />
   } else if (showBones) {

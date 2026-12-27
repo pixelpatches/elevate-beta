@@ -101,6 +101,58 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Month" }
         "422": { $ref: "#/components/responses/Error" }
+  /api/cover:
+    get:
+      summary: "Money no target has, offered to the first month that's short"
+      responses:
+        "200":
+          description: The offer
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cover]
+                properties:
+                  cover:
+                    oneOf: [{ $ref: "#/components/schemas/CoverOffer" }, { type: "null" }]
+                    description: null once there's nothing left to offer
+    post:
+      summary: Put one account's free money on that month, as one entry
+      description: |
+        Send back the month and amount from the preview. If either changed since
+        (someone else moved money), nothing is saved and it answers 409. Undo it
+        like any entry.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [account_id, month, amount_cents]
+              properties:
+                account_id: { type: string, format: uuid }
+                month: { type: string, example: 2027-01 }
+                amount_cents: { type: integer, minimum: 1 }
+      responses:
+        "201": { $ref: "#/components/responses/Entry" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/cover/preview:
+    get:
+      summary: What putting one account's free money on that month would change
+      parameters:
+        - name: account_id
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Preview
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoverPreview" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
   /api/accounts:
     get:
       summary: Accounts with balances derived from their targets
@@ -566,7 +618,7 @@ components:
       required: [id, kind, starting, "on", change_cents, names, from_adjustment]
       properties:
         id: { type: string, format: uuid }
-        kind: { type: string, enum: [add, deduct, paid, adjustment] }
+        kind: { type: string, enum: [add, deduct, paid, adjustment, move], description: "move: money no target had went to targets in other accounts; id is the entry's" }
         starting: { type: boolean }
         source: { type: string }
         note: { type: string }
@@ -574,6 +626,8 @@ components:
         change_cents: { type: integer, description: "its part on this account; for an adjustment, what isn't assigned yet" }
         names: { type: array, description: "targets it touched here, or the bill that was paid", items: { type: string } }
         from_adjustment: { type: boolean }
+        from_account: { type: string, description: the other account the money came from }
+        to_accounts: { type: array, description: "a move: where its targets are kept", items: { type: string } }
         balance_without_cents: { type: integer, description: the balance if this were taken back; paid bills and adjustments only }
     AdjustmentPreview:
       type: object
@@ -755,6 +809,7 @@ components:
         slice_numbers: { type: array, items: { type: integer } }
         funded_it: { type: boolean, description: this entry got the target to its goal }
         from_adjustment: { type: boolean, description: "assigned an account adjustment's gap" }
+        from_account: { type: string, description: "the account it took money from that no target had" }
     EntryDetails:
       type: object
       required: [id, kind, starting, "on", amount_cents, removable, removal]
@@ -766,6 +821,7 @@ components:
         note: { type: string }
         "on": { $ref: "#/components/schemas/Date" }
         amount_cents: { type: integer }
+        from_account: { type: string, description: "the account it took money from that no target had" }
         removable: { type: boolean, description: false when some of its money was already deducted }
         removal: { $ref: "#/components/schemas/EntryPreview" }
     TargetDetails:
@@ -948,6 +1004,7 @@ components:
           properties:
             before: { $ref: "#/components/schemas/Pace" }
             after: { $ref: "#/components/schemas/Pace" }
+        pace_through: { type: string, example: 2027-02, description: "the month both needed paces cover; missing when nothing needs money" }
         account_id: { type: string, format: uuid, description: set when every target shares one account }
     MonthSlice:
       type: object
@@ -1006,7 +1063,7 @@ components:
             moved: { type: integer }
     Month:
       type: object
-      required: [month, when, today, this_month, first_month, last_month, starts_on, ends_on, needed_cents, made_cents, remaining_cents, ideal_today_cents, to_todays_mark_cents, standing, dollars, all_funded, pace, items, funded_count, funded_dollars, planned, peek]
+      required: [month, when, today, this_month, first_month, last_month, starts_on, ends_on, needed_cents, made_cents, remaining_cents, ideal_today_cents, to_todays_mark_cents, standing, dollars, all_funded, pace, pace_covered, items, funded_count, funded_dollars, planned, peek]
       properties:
         month: { type: string, example: 2027-01 }
         when: { type: string, enum: [past, current, future] }
@@ -1034,15 +1091,87 @@ components:
         moved_to: { type: string, description: "the month that took over what's left; missing when nothing moved or it went to several" }
         pace:
           allOf: [{ $ref: "#/components/schemas/Pace" }]
-          description: "actual: saved in the month / its days so far (a future month shows this month's). needed: the lowest steady amount per day that meets every due date left; other months: total / days"
+          description: "actual: deposited in the month / its days so far (a future month shows this month's). needed: the lowest steady amount per day that covers everything due through pace_through; a past month: its total / days"
+        pace_through: { type: string, description: "the month the needed pace covers: this one, or a later one when only slices of its bills are left here; missing for a past month" }
+        pace_covered: { type: boolean, description: nothing needs money through the end of this month }
         items: { type: array, items: { $ref: "#/components/schemas/MonthItem" } }
         funded_count: { type: integer }
         funded_dollars: { type: integer, description: the funded items' goals added up, whole dollars }
         planned: { type: array, description: "repeats due later this month that haven't started; not in the totals", items: { $ref: "#/components/schemas/MonthItem" } }
         peek: { type: array, description: "this month only: the first 7 days of the next one", items: { $ref: "#/components/schemas/MonthItem" } }
+    MonthPace:
+      type: object
+      description: the pace that covers everything due through the end of a month
+      required: [needed_per_day_cents, dollars, funded_months]
+      properties:
+        through: { type: string, example: 2027-02, description: "the first month that still needs money (the next one too in a month's last two weeks); missing when none does" }
+        needed_per_day_cents: { type: integer }
+        dollars:
+          type: object
+          required: [needed_per_day]
+          properties:
+            needed_per_day: { type: integer }
+        funded_months: { type: array, description: months from today's on that had something due and need nothing more, items: { type: string } }
+    CoverOffer:
+      type: object
+      description: "\"$1,400 isn't in a target. Put $1,125 of it on January?\""
+      required: [month, needed_cents, free_cents, amount_cents, accounts]
+      properties:
+        month: { type: string, example: 2027-01 }
+        needed_cents: { type: integer, description: what the month's targets still need }
+        free_cents: { type: integer, description: money no target has, in every account }
+        amount_cents: { type: integer, description: the smaller of the two }
+        accounts:
+          type: array
+          items:
+            type: object
+            required: [account_id, name, free_cents, covers_all]
+            properties:
+              account_id: { type: string, format: uuid }
+              name: { type: string }
+              free_cents: { type: integer }
+              covers_all: { type: boolean }
+    CoverPreview:
+      type: object
+      required: [month, account_id, account_name, amount_cents, left_cents, free_before_cents, free_after_cents, targets, moves, pace]
+      properties:
+        month: { type: string, example: 2027-01 }
+        account_id: { type: string, format: uuid }
+        account_name: { type: string }
+        amount_cents: { type: integer }
+        left_cents: { type: integer, description: what the month still needs after it; 0 is fully funded }
+        free_before_cents: { type: integer }
+        free_after_cents: { type: integer }
+        targets:
+          type: array
+          description: soonest due first; a split bill is one row with the whole bill's numbers
+          items:
+            type: object
+            required: [target_id, name, whole_bill, change_cents, before, after]
+            properties:
+              target_id: { type: string, format: uuid }
+              name: { type: string }
+              whole_bill: { type: boolean }
+              change_cents: { type: integer }
+              before: { $ref: "#/components/schemas/TargetState" }
+              after: { $ref: "#/components/schemas/TargetState" }
+        moves:
+          type: array
+          description: money to move at the bank too, by the account the targets are kept in
+          items:
+            type: object
+            required: [account_id, name, amount_cents]
+            properties:
+              account_id: { type: string, format: uuid }
+              name: { type: string }
+              amount_cents: { type: integer }
+        pace: { $ref: "#/components/schemas/MonthPace" }
     Home:
       type: object
       properties:
+        cover:
+          oneOf: [{ $ref: "#/components/schemas/CoverOffer" }, { type: "null" }]
+          description: money no target has, offered to the first month that's short
         last_add_cents:
           oneOf: [{ type: integer }, { type: "null" }]
           description: newest add's amount for the "Last added" chip (setup starting amounts don't count)
@@ -1068,7 +1197,11 @@ components:
                 made: { type: integer }
                 remaining: { type: integer, description: rounded up }
                 to_todays_mark: { type: integer, description: "rounded up; 0 at or past the mark" }
-        pace: { $ref: "#/components/schemas/Pace" }
+        pace:
+          allOf: [{ $ref: "#/components/schemas/Pace" }]
+          description: "actual: the last 28 days' deposits per day. needed: this week's while the week still needs money, month_pace's once it doesn't"
+        pace_for: { type: string, enum: [week, month], description: what pace's needed number covers }
+        month_pace: { $ref: "#/components/schemas/MonthPace" }
         coming_up: { type: array, items: { $ref: "#/components/schemas/Card" } }
         shelf: { type: array, items: { $ref: "#/components/schemas/Card" } }
         funded_later:

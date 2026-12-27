@@ -98,15 +98,15 @@ func TestHistory(t *testing.T) {
 func TestRemoval(t *testing.T) {
 	today := day("2026-12-22")
 	plans := []HomePlan{splitPlan(5000, 0)}
-	got, ok := Removal(plans, rec("a", KindAdd, "2026-12-20", 5000, EntryLine{"s1", 5000}), today, time.Sunday)
+	got, ok := Removal(homeIn(plans, today, time.Sunday), rec("a", KindAdd, "2026-12-20", 5000, EntryLine{"s1", 5000}))
 	if !ok || got.Kind != KindDeduct || got.Targets[0].Before.Credited != 5000 || got.Targets[0].After.Credited != 0 {
 		t.Errorf("remove an add = %+v, %v", got, ok)
 	}
-	got, ok = Removal(plans, rec("b", KindDeduct, "2026-12-20", 1000, EntryLine{"s1", -1000}), today, time.Sunday)
+	got, ok = Removal(homeIn(plans, today, time.Sunday), rec("b", KindDeduct, "2026-12-20", 1000, EntryLine{"s1", -1000}))
 	if !ok || got.Kind != KindAdd || got.Targets[0].After.Credited != 6000 {
 		t.Errorf("remove a deduct = %+v, %v", got, ok)
 	}
-	if _, ok = Removal(plans, rec("c", KindAdd, "2026-12-20", 9000, EntryLine{"s1", 9000}), today, time.Sunday); ok {
+	if _, ok = Removal(homeIn(plans, today, time.Sunday), rec("c", KindAdd, "2026-12-20", 9000, EntryLine{"s1", 9000})); ok {
 		t.Error("removed money that was already deducted")
 	}
 }

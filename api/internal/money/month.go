@@ -159,8 +159,14 @@ type Month struct {
 	// when nothing moved, or when it went to more than one.
 	MovedTo string `json:"moved_to,omitempty"`
 
-	// Pace: the month's own (see BuildMonth).
+	// Pace: see monthPace.
 	Pace Pace `json:"pace"`
+	// PaceThrough is the month the needed pace covers: the shown one, or a
+	// later one when only slices of its bills are left here. Empty for a past
+	// month, whose needed pace is an average.
+	PaceThrough string `json:"pace_through,omitempty"`
+	// PaceCovered: nothing needs money through the end of this month.
+	PaceCovered bool `json:"pace_covered"`
 
 	// Items is everything due in the month, soonest first, one per name.
 	Items       []MonthItem `json:"items"`
@@ -181,9 +187,9 @@ type MonthInput struct {
 	Today          Date
 	WeekStartsOn   time.Weekday
 	SplitThreshold Cents
-	// Saved is the net money saved in the shown month, or in today's month
+	// Deposits is the money logged in the shown month, or in today's month
 	// when the shown one is still ahead.
-	Saved Cents
+	Deposits Cents
 	// Entries are the live entries on TargetsDueIn, oldest first. Only past
 	// months need them.
 	Entries []EntryRecord
@@ -209,9 +215,9 @@ type monthGroup struct {
 //     already in goals of this month. A past month whose shortfall went to a
 //     later month keeps it in the total, as moved.
 //   - Future months include repeats that haven't started, at the bill's amount.
-//   - Pace: actual is money saved this month / days so far. Needed is the
-//     lowest steady amount per day that meets every due date left; for other
-//     months, the month's total / its days.
+//   - Pace: actual is money deposited this month / days so far. Needed is the
+//     same steady pace Home shows, through the end of the shown month; for a
+//     month that's over, its total / its days.
 func BuildMonth(in MonthInput) Month {
 	start, end, today := in.Month.MonthStart(), in.Month.MonthEnd(), in.Today
 	first, last := MonthRange(in.Plans, today)
@@ -316,7 +322,7 @@ func BuildMonth(in MonthInput) Month {
 	}
 
 	if m.When != MonthPast {
-		for _, r := range plannedRepeats(in.Plans, end.AddDays(7), in.SplitThreshold) {
+		for _, r := range plannedRepeats(in.Plans, 0, end.AddDays(7), in.SplitThreshold) {
 			switch {
 			case r.slice.DueOn < max(start, today):
 			case r.slice.DueOn > end:
@@ -376,7 +382,7 @@ func BuildMonth(in MonthInput) Month {
 		Remaining:    RoundUpDollars(m.Remaining),
 		ToTodaysMark: RoundUpDollars(max(m.ToTodaysMark, 0)),
 	}
-	m.Pace = monthPace(m, in, first)
+	m.setPace(in, first)
 	return m
 }
 
@@ -476,8 +482,8 @@ type plannedSlice struct {
 // plannedRepeats lists the slices, due through until, of every repeating
 // bill's occurrences that haven't started. Each occurrence costs what the bill
 // does now and is split the usual way, counting back to the day after the
-// occurrence before it.
-func plannedRepeats(plans []HomePlan, until Date, threshold Cents) []plannedSlice {
+// occurrence before it, or to from when that's later.
+func plannedRepeats(plans []HomePlan, from, until Date, threshold Cents) []plannedSlice {
 	latest := map[string]HomePlan{}
 	var order []string
 	due := func(p HomePlan) Date {
@@ -514,7 +520,7 @@ func plannedRepeats(plans []HomePlan, until Date, threshold Cents) []plannedSlic
 			if p.EndsOn != nil && next > *p.EndsOn {
 				break
 			}
-			specs, err := Split(p.Plan.Total, next, prev.AddDays(1), threshold)
+			specs, err := Split(p.Plan.Total, next, min(max(prev.AddDays(1), from), next), threshold)
 			if err != nil {
 				break
 			}
@@ -531,9 +537,9 @@ func plannedRepeats(plans []HomePlan, until Date, threshold Cents) []plannedSlic
 	return out
 }
 
-// monthPace compares the month's saving with what it asks for. A month still
+// setPace compares the month's deposits with what it asks for. A month still
 // ahead shows today's month for the actual pace.
-func monthPace(m Month, in MonthInput, firstMonth Date) Pace {
+func (m *Month) setPace(in MonthInput, firstMonth Date) {
 	var p Pace
 	paced := min(m.StartsOn, in.Today.MonthStart())
 	since := paced
@@ -546,32 +552,25 @@ func monthPace(m Month, in MonthInput, firstMonth Date) Pace {
 		since = max(paced, min(started, in.Today))
 	}
 	p.Since = since
-	p.ActualPerDay, p.Days = actualPerDay(in.Saved, since, min(paced.MonthEnd(), in.Today))
+	p.ActualPerDay, p.Days = actualPerDay(in.Deposits, since, min(paced.MonthEnd(), in.Today))
 
-	if m.When != MonthCurrent {
+	if m.When == MonthPast {
 		p.NeededPerDay = ceilDiv(m.Needed, m.StartsOn.DaysUntil(m.EndsOn)+1)
-		return p.withDollars()
+		m.Pace = p.withDollars()
+		return
 	}
-	// Walk the due dates in order: by each one, everything due so far has to
-	// be there. The steepest of those paces meets them all.
-	left := map[Date]Cents{}
-	var days []Date
-	for _, pl := range in.Plans {
-		for _, s := range Resolve(pl.settled(in.Today), in.Today).Slices {
-			if s.Status != SliceLate && (s.Status != SliceOpen || s.DueOn > m.EndsOn) {
-				continue
-			}
-			if _, ok := left[s.DueOn]; !ok {
-				days = append(days, s.DueOn)
-			}
-			left[s.DueOn] += s.Remaining
+	dues := duesOf(in.Plans, in.Today, in.SplitThreshold)
+	month := m.StartsOn
+	if len(through(dues, month)) == 0 {
+		if first, ok := firstShort(dues); ok && m.Remaining > 0 {
+			// Its own bills are covered. What's left here is slices of a bill
+			// due later, so the pace is that bill's month.
+			month = first
+		} else {
+			m.PaceCovered = true
 		}
 	}
-	slices.Sort(days)
-	var sum Cents
-	for _, d := range days {
-		sum += left[d]
-		p.NeededPerDay = max(p.NeededPerDay, neededPerDay(sum, d, in.Today))
-	}
-	return p.withDollars()
+	mp := monthPaceThrough(dues, month, in.Today)
+	p.NeededPerDay, m.PaceThrough = mp.NeededPerDay, mp.Through
+	m.Pace = p.withDollars()
 }
