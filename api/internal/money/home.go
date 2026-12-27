@@ -236,6 +236,9 @@ type HomeInput struct {
 	WeekStartsOn time.Weekday
 	// Deposits is the money logged from RecentFrom(Today) through today.
 	Deposits Cents
+	// FirstDeposit is the day of the first deposit ever. Any day up to
+	// RecentFrom(Today) means a full window.
+	FirstDeposit Date
 }
 
 // BuildHome resolves every plan and sorts its targets onto Home.
@@ -342,7 +345,7 @@ func BuildHome(in HomeInput) Home {
 
 	slices.SortFunc(week, func(a, b due) int { return cmp.Compare(a.on, b.on) })
 	h.MonthPace = homeMonthPace(plans, duesOf(plans, today), today)
-	h.Pace, h.PaceFor = recentPace(in.Deposits, today), PaceForMonth
+	h.Pace, h.PaceFor = recentPace(in.Deposits, in.FirstDeposit, today), PaceForMonth
 	h.Pace.NeededPerDay = h.MonthPace.NeededPerDay
 	if len(week) > 0 {
 		h.PaceFor, h.Pace.NeededPerDay = PaceForWeek, steadyPace(week, today)

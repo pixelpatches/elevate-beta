@@ -70,8 +70,9 @@ func TestCoverFlow(t *testing.T) {
 	// doesn't change by itself.
 	var adjusted AdjustResponse
 	a.do("POST", "/api/accounts/"+savings.ID+"/adjustments", map[string]any{"balance_cents": 30000}, http.StatusCreated, &adjusted)
+	// One deposit today counts over a week, not four.
 	home := getHome()
-	if home.Pace.ActualPerDay != 100 || home.Pace.NeededPerDay != 12200 {
+	if home.Pace.ActualPerDay != 400 || home.Pace.NeededPerDay != 12200 {
 		t.Fatalf("pace = %+v", home.Pace)
 	}
 	if c := home.Cover; c == nil || c.Month != month || c.Amount != 12200 || c.Free != 30000 || len(c.Accounts) != 1 || !c.Accounts[0].CoversAll {
@@ -113,7 +114,7 @@ func TestCoverFlow(t *testing.T) {
 			t.Fatalf("checking's row = %+v", r)
 		}
 		h := getHome()
-		if h.Cover != nil || h.Pace.NeededPerDay != 0 || !h.AllFunded || h.Pace.ActualPerDay != 100 || h.MonthPace.Through != "" {
+		if h.Cover != nil || h.Pace.NeededPerDay != 0 || !h.AllFunded || h.Pace.ActualPerDay != 400 || h.MonthPace.Through != "" {
 			t.Fatalf("home after = %+v, cover %+v", h.Pace, h.Cover)
 		}
 	}

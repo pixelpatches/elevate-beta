@@ -482,6 +482,12 @@ func (s *Store) DepositedBetween(ctx context.Context, hh string, from, to money.
 	return money.Cents(c), err
 }
 
+// FirstDepositDay is the day of the first deposit up to a day, counted like
+// DepositedBetween, or the day in or when there is none.
+func (s *Store) FirstDepositDay(ctx context.Context, hh string, to, or money.Date) (money.Date, error) {
+	return s.q().FirstDepositDay(ctx, sqlcdb.FirstDepositDayParams{HouseholdID: hh, ToDay: to, OrDay: or})
+}
+
 // SetTargetPriority flags or unflags a target as a priority.
 func (s *Store) SetTargetPriority(ctx context.Context, hh, id string, flag bool) error {
 	_, err := s.q().SetTargetPriority(ctx, sqlcdb.SetTargetPriorityParams{HouseholdID: hh, ID: id, UserPriority: flag})

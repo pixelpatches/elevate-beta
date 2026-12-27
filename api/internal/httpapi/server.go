@@ -218,7 +218,11 @@ func (s *server) homeInput(ctx context.Context, hh store.Household) (money.HomeI
 	if in.Plans, err = s.db.LoadPlans(ctx, hh); err != nil {
 		return in, err
 	}
-	in.Deposits, err = s.db.DepositedBetween(ctx, hh.ID, money.RecentFrom(in.Today), in.Today)
+	from := money.RecentFrom(in.Today)
+	if in.Deposits, err = s.db.DepositedBetween(ctx, hh.ID, from, in.Today); err != nil {
+		return in, err
+	}
+	in.FirstDeposit, err = s.db.FirstDepositDay(ctx, hh.ID, in.Today, from)
 	return in, err
 }
 

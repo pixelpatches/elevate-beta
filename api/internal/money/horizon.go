@@ -12,6 +12,10 @@ import (
 // PaceWindow is how many days "Your pace, last 4 weeks" looks back over.
 const PaceWindow = 28
 
+// paceMinDays is the fewest days it divides by, so one deposit doesn't make
+// the pace jump.
+const paceMinDays = 7
+
 // lookAheadDays: once a month has this many days left or fewer, today
 // included, the pace counts the next month too, so a bill due on the 1st is
 // never a surprise.
@@ -142,9 +146,11 @@ func homeMonthPace(plans []HomePlan, dues []due, today Date) MonthPace {
 }
 
 // recentPace is "Your pace, last 4 weeks": what was deposited in the last
-// PaceWindow days, today included, per day.
-func recentPace(deposits Cents, today Date) Pace {
-	p := Pace{Since: RecentFrom(today)}
+// PaceWindow days, today included, per day. Until the first deposit is that
+// old, only the days since it count, and never fewer than paceMinDays.
+func recentPace(deposits Cents, first, today Date) Pace {
+	since := min(max(RecentFrom(today), first), today.AddDays(1-paceMinDays))
+	p := Pace{Since: since}
 	p.ActualPerDay, p.Days = actualPerDay(deposits, p.Since, today)
 	return p
 }

@@ -136,9 +136,23 @@ func TestHomePaceCountsPlannedRepeats(t *testing.T) {
 }
 
 func TestRecentPace(t *testing.T) {
-	h := BuildHome(HomeInput{Today: jan(31), Deposits: 56000})
-	if h.Pace.Since != jan(4) || h.Pace.Days != 28 || h.Pace.ActualPerDay != 2000 || h.Pace.Dollars.ActualPerDay != 20 {
-		t.Fatalf("pace = %+v", h.Pace)
+	for _, c := range []struct {
+		name         string
+		first, since Date
+		days         int
+		perDay       Cents
+	}{
+		{"four full weeks", DateOf(2026, time.November, 2), jan(4), 28, 2000},
+		{"first deposit 28 days ago", jan(4), jan(4), 28, 2000},
+		{"27 days ago", jan(5), jan(5), 27, 56000 / 27},
+		{"10 days ago", jan(22), jan(22), 10, 5600},
+		{"a week ago", jan(25), jan(25), 7, 8000},
+		{"today: still a week", jan(31), jan(25), 7, 8000},
+	} {
+		h := BuildHome(HomeInput{Today: jan(31), Deposits: 56000, FirstDeposit: c.first})
+		if h.Pace.Since != c.since || h.Pace.Days != c.days || h.Pace.ActualPerDay != c.perDay {
+			t.Errorf("%s: pace = %+v", c.name, h.Pace)
+		}
 	}
 	if RecentFrom(jan(31)) != jan(4) {
 		t.Fatal(RecentFrom(jan(31)))

@@ -2038,7 +2038,7 @@ export interface components {
                     to_todays_mark?: number;
                 };
             };
-            /** @description actual: the last 28 days' deposits per day. needed: this week's while the week still needs money, month_pace's once it doesn't */
+            /** @description actual: the last 28 days' deposits per day, over the days since the first deposit (at least 7) while that's fewer. needed: this week's while the week still needs money, month_pace's once it doesn't */
             pace?: components["schemas"]["Pace"];
             /**
              * @description what pace's needed number covers

@@ -158,6 +158,30 @@ func (q *Queries) EntryTargetIDs(ctx context.Context, entryID string) ([]string,
 	return items, nil
 }
 
+const firstDepositDay = `-- name: FirstDepositDay :one
+select coalesce(min((e.occurred_at at time zone h.time_zone)::date), $2::date)::date as first_day
+from entries e
+join households h on h.id = e.household_id
+where e.household_id = $1 and e.kind = 'add' and e.voided_at is null
+  and e.note is distinct from 'Starting amount' and e.adjustment_id is null
+  and (e.occurred_at at time zone h.time_zone)::date <= $3::date
+`
+
+type FirstDepositDayParams struct {
+	HouseholdID string
+	OrDay       money.Date
+	ToDay       money.Date
+}
+
+// The day of the household's first deposit up to a day, by the same rules as
+// DepositedBetween, or the given day when there is none.
+func (q *Queries) FirstDepositDay(ctx context.Context, arg FirstDepositDayParams) (money.Date, error) {
+	row := q.db.QueryRow(ctx, firstDepositDay, arg.HouseholdID, arg.OrDay, arg.ToDay)
+	var first_day money.Date
+	err := row.Scan(&first_day)
+	return first_day, err
+}
+
 const getEntryForUpdate = `-- name: GetEntryForUpdate :one
 select e.id, e.kind, e.voided_at, d.account_id as adjusted_account_id
 from entries e

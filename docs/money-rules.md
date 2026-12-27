@@ -80,6 +80,8 @@ for it ÷ days since the bill started. Starting amounts count; deducts lower it.
   The month pace is the note under it. Once the week is funded, or has nothing
   due, the month pace is the main number.
 - **Your pace, last 4 weeks** = money deposited in the last 28 days ÷ 28.
+  Until the first deposit is 28 days old, it divides by the days since that
+  deposit instead (today included), and never by fewer than 7 (D170).
   Starting amounts and money an account already held aren't deposits. Deducts
   don't lower it. (Replaces D51.)
 

@@ -1199,7 +1199,7 @@ components:
                 to_todays_mark: { type: integer, description: "rounded up; 0 at or past the mark" }
         pace:
           allOf: [{ $ref: "#/components/schemas/Pace" }]
-          description: "actual: the last 28 days' deposits per day. needed: this week's while the week still needs money, month_pace's once it doesn't"
+          description: "actual: the last 28 days' deposits per day, over the days since the first deposit (at least 7) while that's fewer. needed: this week's while the week still needs money, month_pace's once it doesn't"
         pace_for: { type: string, enum: [week, month], description: what pace's needed number covers }
         month_pace: { $ref: "#/components/schemas/MonthPace" }
         coming_up: { type: array, items: { $ref: "#/components/schemas/Card" } }

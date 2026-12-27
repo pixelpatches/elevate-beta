@@ -103,3 +103,13 @@ where e.household_id = $1 and e.kind = 'add' and e.voided_at is null
   and e.note is distinct from 'Starting amount' and e.adjustment_id is null
   and (e.occurred_at at time zone h.time_zone)::date
       between sqlc.arg('from_day')::date and sqlc.arg('to_day')::date;
+
+-- name: FirstDepositDay :one
+-- The day of the household's first deposit up to a day, by the same rules as
+-- DepositedBetween, or the given day when there is none.
+select coalesce(min((e.occurred_at at time zone h.time_zone)::date), sqlc.arg('or_day')::date)::date as first_day
+from entries e
+join households h on h.id = e.household_id
+where e.household_id = $1 and e.kind = 'add' and e.voided_at is null
+  and e.note is distinct from 'Starting amount' and e.adjustment_id is null
+  and (e.occurred_at at time zone h.time_zone)::date <= sqlc.arg('to_day')::date;
