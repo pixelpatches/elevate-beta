@@ -24,6 +24,14 @@ export const copy = {
   offline: { title: 'You’re offline.', body: 'Showing what we last loaded. Adjusting needs a connection.' }, // NEW
   offlineEmpty: 'We haven’t loaded this one yet. It’ll show up when you’re back online.',
   offlineToast: (what: string) => `${what} needs a connection. We’ll be ready when you’re back online.`,
+  list: {
+    title: 'Accounts',
+    empty: 'No accounts yet.', // NEW
+    loading: 'Loading your accounts', // NEW
+    loadFailed: 'We couldn’t load your accounts.', // NEW
+    offline: 'Showing what we last loaded.', // NEW
+    offlineEmpty: 'We haven’t loaded these yet. They’ll show up when you’re back online.', // NEW
+  },
   targets: {
     title: 'Targets here',
     count,
