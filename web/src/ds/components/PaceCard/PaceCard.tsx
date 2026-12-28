@@ -86,7 +86,7 @@ function PaceStat({ label, value, words, tone }: { label: string; value: string;
     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
       <span className="text-meta text-muted-foreground">{label}</span>
       {words ? (
-        <span className="text-body font-medium text-balance text-foreground">{words}</span>
+        <span className="text-body leading-5 font-medium text-balance text-foreground">{words}</span>
       ) : (
         <span className={cx('font-display text-title-sm font-semibold', tone)}>
           {value}
