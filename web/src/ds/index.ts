@@ -48,6 +48,7 @@ export { ViewToggle, type ViewToggleProps, type ViewToggleOption } from './compo
 export { MonthSwitcher, type MonthSwitcherProps } from './components/MonthSwitcher/MonthSwitcher'
 export { DatedList, type DatedListProps, type DatedListItem } from './components/DatedList/DatedList'
 export { Dropdown, type DropdownProps, type DropdownOption } from './components/Dropdown/Dropdown'
+export { MenuPopover, type MenuPopoverProps, type MenuPopoverItem } from './components/MenuPopover/MenuPopover'
 export { Tag, type TagProps } from './components/Tag/Tag'
 export { ForecastChart, type ForecastChartProps } from './components/ForecastChart/ForecastChart'
 export { BarChart, type BarChartProps } from './components/BarChart/BarChart'

@@ -16,8 +16,9 @@ export function createHousehold(name: string, timeZone: string) {
   return unwrap(api.POST('/api/household', { body: { name, time_zone: timeZone } }))
 }
 
-export function createAccount(name: string) {
-  return unwrap(api.POST('/api/accounts', { body: { name } }))
+/** balanceCents: what it already holds, saved as its first adjustment. */
+export function createAccount(name: string, balanceCents?: number) {
+  return unwrap(api.POST('/api/accounts', { body: { name, ...(balanceCents ? { balance_cents: balanceCents } : {}) } }))
 }
 
 export function renameAccount(id: string, name: string) {

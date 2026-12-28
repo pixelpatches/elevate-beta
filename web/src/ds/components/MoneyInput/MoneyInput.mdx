@@ -22,7 +22,7 @@ import * as Stories from './MoneyInput.stories'
 - **lg**: the amount step of Add funds and Deduct ("How much came in?").
 - **sm**: an amount that shares the screen with other fields: setup's name and
   amount step, and "Already set aside?".
-- **inline**: the amount for one target in the Add funds / Deduct picker.
+- **inline**: the amount for one target in the Add funds / Deduct picker. With `align="end"`, one of several amounts in a column (Edit balances).
 
 ## Don't use when
 
@@ -52,7 +52,7 @@ import * as Stories from './MoneyInput.stories'
 - Always has a label; inline's label is read by screen readers only ("Amount for Geico").
 - Opens the number pad with a dot (`inputMode="decimal"`).
 - The hint or error is tied to the field with `aria-describedby`; an error sets `aria-invalid`.
-- Inline is 36px tall with a 44px tap area around it.
+- Inline is 36px tall with a 44px tap area around it; with `align="end"` the box itself is 44px.
 
 ## Code
 
