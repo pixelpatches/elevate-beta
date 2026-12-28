@@ -4,18 +4,21 @@ import { cx } from '../../utils/cx'
 export type ForecastChartProps = {
   /** How many days the chart covers, from today. */
   days: number
-  /** Money there today, and on the last day, in cents. The line between them is dashed: it's an estimate. */
-  haveCents: [today: number, end: number]
+  /** Money there today, in cents: a flat line, since nothing more is counted. */
+  haveCents: number
+  /** The same on the last day with expected income, in cents. Its line is dashed: it's an estimate. Leave it out when today's money is enough. */
+  withIncomeCents?: number
   /** Everything due through each due date, in cents, soonest first. `day` counts from today. */
   due: Array<{ day: number; cents: number }>
-  /** The due date to point at: the closest call, or the first one that's short. */
+  /** The due date to point at: where today's money runs out, or the first date still short. */
   mark?: { day: number; cents: number; label: string; short?: boolean; date: string }
   /** "Today" and "Feb 28". */
   startLabel?: string
   endLabel: string
-  /** The chart in one sentence, for screen readers: "Short $360 on Feb 1." */
+  /** The chart in one sentence, for screen readers: "$1,450 short for February." */
   label: string
   haveLegend?: string
+  withIncomeLegend?: string
   dueLegend?: string
   className?: string
 }
@@ -27,26 +30,29 @@ const SIDE = 6
 const NEAR = 64 // a date this close to the mark's would run into it
 
 /**
- * Will the money be there in time? What you should have (dashed, progress)
- * against everything due so far (stepped, needed). Where the step is above
- * the dashed line, you're short. Drawing only: every number comes in ready.
+ * Is the money there? What you have now (flat, progress) against everything due
+ * so far (stepped, needed), with what expected income adds (dashed, progress).
+ * Where the step is above a line, that money comes up short. Drawing only:
+ * every number comes in ready.
  */
 export function ForecastChart({
   days,
   haveCents,
+  withIncomeCents,
   due,
   mark,
   startLabel = 'Today',
   endLabel,
   label,
-  haveLegend = 'Money you’ll have',
+  haveLegend = 'Money you have now',
+  withIncomeLegend = 'With expected income',
   dueLegend = 'Bills due',
   className,
 }: ForecastChartProps) {
   const [box, width] = useWidth(320)
   const span = Math.max(days, 1)
-  const low = Math.min(0, ...haveCents)
-  const high = Math.max(1, ...haveCents, ...due.map((d) => d.cents))
+  const low = Math.min(0, haveCents)
+  const high = Math.max(1, haveCents, withIncomeCents ?? 0, ...due.map((d) => d.cents))
   const right = width - SIDE
   const floor = HEIGHT - BOTTOM
   const x = (day: number) => SIDE + (Math.min(day, span) / span) * (right - SIDE)
@@ -62,8 +68,11 @@ export function ForecastChart({
           <line x1={SIDE} x2={right} y1={y(0)} y2={y(0)} className="stroke-border" />
           {mark ? <line x1={at} x2={at} y1={TOP - 8} y2={floor} className="stroke-input" /> : null}
           <path d={`M ${x(0)} ${y(0)}${steps} H ${right}`} fill="none" strokeWidth="2" strokeLinejoin="round" className="stroke-needed" />
-          <line x1={x(0)} y1={y(haveCents[0])} x2={right} y2={y(haveCents[1])} strokeWidth="2" strokeDasharray="5 5" strokeLinecap="round" className="stroke-progress" />
-          <circle cx={x(0)} cy={y(haveCents[0])} r="5" strokeWidth="2" className="fill-progress stroke-card" />
+          {withIncomeCents === undefined ? null : (
+            <line x1={x(0)} y1={y(haveCents)} x2={right} y2={y(withIncomeCents)} strokeWidth="2" strokeDasharray="5 5" strokeLinecap="round" className="stroke-progress" />
+          )}
+          <line x1={x(0)} y1={y(haveCents)} x2={right} y2={y(haveCents)} strokeWidth="2" strokeLinecap="round" className="stroke-progress" />
+          <circle cx={x(0)} cy={y(haveCents)} r="5" strokeWidth="2" className="fill-progress stroke-card" />
           {mark ? (
             <>
               <circle cx={at} cy={y(mark.cents)} r="5" strokeWidth="2" className={cx('stroke-card', mark.short ? 'fill-attention' : 'fill-foreground')} />
@@ -90,11 +99,17 @@ export function ForecastChart({
       <figcaption>
         <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-meta text-soft-foreground">
           <li className="flex items-center gap-2">
-            <Swatch dashed />
+            <Swatch className="stroke-progress" />
             {haveLegend}
           </li>
+          {withIncomeCents === undefined ? null : (
+            <li className="flex items-center gap-2">
+              <Swatch dashed className="stroke-progress" />
+              {withIncomeLegend}
+            </li>
+          )}
           <li className="flex items-center gap-2">
-            <Swatch />
+            <Swatch className="stroke-needed" />
             {dueLegend}
           </li>
         </ul>
@@ -103,10 +118,10 @@ export function ForecastChart({
   )
 }
 
-function Swatch({ dashed = false }: { dashed?: boolean }) {
+function Swatch({ dashed = false, className }: { dashed?: boolean; className: string }) {
   return (
     <svg width="20" height="4" aria-hidden="true">
-      <line x1="1" x2="19" y1="2" y2="2" strokeWidth="2" strokeDasharray={dashed ? '5 4' : undefined} className={dashed ? 'stroke-progress' : 'stroke-needed'} />
+      <line x1="1" x2="19" y1="2" y2="2" strokeWidth="2" strokeDasharray={dashed ? '5 4' : undefined} className={className} />
     </svg>
   )
 }

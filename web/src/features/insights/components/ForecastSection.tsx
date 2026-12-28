@@ -3,7 +3,7 @@ import { Button, Card, cx, Dropdown, ForecastChart, Icon, Tag } from '@/ds'
 import type { Insights } from '@/lib/api'
 import { daysBetween, monthDay } from '@/lib/dates'
 import { formatCents } from '@/lib/money'
-import { accountsMenu, addsUp, billsBy, chartMark, copy, verdict } from '../copy'
+import { accountsMenu, billsBy, chartMark, copy, keepUp, resultOn, verdict } from '../copy'
 
 type ForecastSectionProps = {
   data: Insights
@@ -15,11 +15,11 @@ type ForecastSectionProps = {
   onAddFunds: () => void
 }
 
-/** Will the money be there by every due date through the month? */
+/** Does today's money cover the month and, if not, does your pace make up the difference? */
 export function ForecastSection({ data, without, busy, onToggleAccount, onAddFunds }: ForecastSectionProps) {
   const f = data.forecast
   const menu = accountsMenu({ ...data, forecast: { ...f, accounts: f.accounts.map((a) => ({ ...a, counted: !without.includes(a.account_id) })) } })
-  const open = f.status === 'covered' || f.status === 'short'
+  const open = f.status !== 'funded'
   return (
     <section aria-labelledby="forecast" className="mt-3 flex flex-col gap-3">
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
@@ -30,45 +30,59 @@ export function ForecastSection({ data, without, busy, onToggleAccount, onAddFun
           <Dropdown multiple name={copy.forecast.accounts} display={menu.display} options={menu.options} selected={menu.selected} onSelect={onToggleAccount} foot={copy.forecast.accountsFoot} />
         ) : null}
       </div>
-      {f.status === 'funded' ? <Funded data={data} /> : f.status === 'no_deposits' ? <NoForecast data={data} onAddFunds={onAddFunds} /> : <Forecast data={data} busy={busy} />}
+      {f.status === 'funded' ? <Funded data={data} /> : <Forecast data={data} busy={busy} onAddFunds={onAddFunds} />}
     </section>
   )
 }
 
-function Forecast({ data, busy }: { data: Insights; busy: boolean }) {
+function Forecast({ data, busy, onAddFunds }: { data: Insights; busy: boolean; onAddFunds: () => void }) {
   const f = data.forecast
-  const c = f.closest
+  const w = f.with_income
   const words = verdict(data)
-  const mark = chartMark(data)
-  const short = f.status === 'short'
-  if (!c || !mark) return null
+  const { on, ...mark } = chartMark(data)
+  const covered = f.status === 'covered'
+  const tone = covered ? 'text-funded-soft' : w?.in_time ? 'text-foreground' : 'text-attention'
   return (
     <Card aria-busy={busy || undefined} className={cx(busy && 'opacity-60')}>
       <div aria-live="polite" className="flex flex-col gap-1">
-        <p className={cx('m-0 flex items-center gap-2 text-body font-semibold', short ? 'text-attention' : 'text-funded-soft')}>
-          <Icon name={short ? 'alert' : 'check'} size={18} strokeWidth={2.5} />
+        <p className={cx('m-0 flex items-center gap-2 text-body font-semibold', tone)}>
+          {covered || !w?.in_time ? <Icon name={covered ? 'check' : 'alert'} size={18} strokeWidth={2.5} /> : null}
           {words.title}
         </p>
         <p className="m-0 text-meta text-muted-foreground">{words.body}</p>
       </div>
+      {data.has_deposits ? null : (
+        <Button variant="secondary" onClick={onAddFunds}>
+          {copy.forecast.addFunds}
+        </Button>
+      )}
       <ForecastChart
         days={daysBetween(data.today, f.ends_on)}
-        haveCents={[f.free_cents - f.missing_cents, f.have_at_end_cents]}
+        haveCents={f.have_cents}
+        withIncomeCents={w ? f.have_at_end_cents : undefined}
         due={f.points.map((p) => ({ day: daysBetween(data.today, p.on), cents: p.due_cents }))}
-        mark={{ ...mark, day: daysBetween(data.today, c.on) }}
+        mark={{ ...mark, day: daysBetween(data.today, on) }}
         endLabel={monthDay(f.ends_on)}
         label={`${words.title}. ${mark.label}, ${mark.date}.`}
       />
-      <div className="border-t border-border pt-4">
-        <h3 className="m-0 text-meta font-normal text-muted-foreground">{addsUp(c.on, data.today)}</h3>
-        <dl className="m-0 mt-2 flex flex-col gap-2">
-          <Row label={copy.forecast.free} value={formatCents(f.free_cents)} />
-          {f.missing_cents > 0 ? <Row label={copy.forecast.missing} value={formatCents(-f.missing_cents)} /> : null}
-          <Row label={copy.forecast.expected} tag={<Tag>{copy.forecast.estimate}</Tag>} value={formatCents(c.expected_cents, { signed: true })} />
-          <Row label={copy.forecast.due} value={formatCents(-c.due_cents)} />
-          <Row total label={short ? copy.forecast.short : copy.forecast.spare} value={formatCents(Math.abs(c.spare_cents))} />
-        </dl>
-      </div>
+      <dl className="m-0 flex flex-col gap-2 border-t border-border pt-4">
+        <Row label={copy.forecast.free} value={formatCents(f.free_cents)} />
+        {f.missing_cents > 0 ? <Row label={copy.forecast.missing} value={formatCents(-f.missing_cents)} /> : null}
+        <Row label={billsBy(f.ends_on)} value={formatCents(-f.bills_cents)} />
+        <Row total label={covered ? copy.forecast.spare : copy.forecast.short} value={formatCents(Math.abs(f.spare_cents))} />
+      </dl>
+      {w ? (
+        <div className="border-t border-border pt-4">
+          <h3 className="m-0 text-meta font-normal text-muted-foreground">{keepUp(data)}</h3>
+          <dl className="m-0 mt-2 flex flex-col gap-2">
+            {/* An earlier date has its own bills, so it adds up from the start. */}
+            {w.on === f.ends_on ? null : <Row label={copy.forecast.have} value={formatCents(f.have_cents)} />}
+            <Row label={copy.forecast.expected} tag={<Tag>{copy.forecast.estimate}</Tag>} value={formatCents(w.expected_cents, { signed: true })} />
+            {w.on === f.ends_on ? null : <Row label={billsBy(w.on)} value={formatCents(-w.due_cents)} />}
+            <Row total label={resultOn(w.spare_cents, w.on, data.today)} value={formatCents(Math.abs(w.spare_cents))} />
+          </dl>
+        </div>
+      ) : null}
     </Card>
   )
 }
@@ -82,25 +96,6 @@ function Row({ label, value, tag, total = false }: { label: string; value: strin
       </dt>
       <dd className={cx('m-0 tabular-nums', !total && 'font-medium')}>{value}</dd>
     </div>
-  )
-}
-
-function NoForecast({ data, onAddFunds }: { data: Insights; onAddFunds: () => void }) {
-  const { title, body, action } = copy.forecast.none
-  return (
-    <Card>
-      <div className="flex flex-col gap-1">
-        <p className="m-0 text-body font-semibold">{title}</p>
-        <p className="m-0 text-meta text-muted-foreground">{body}</p>
-      </div>
-      <dl className="m-0 flex flex-col gap-2 border-t border-border pt-4">
-        <Row label={billsBy(data.forecast.ends_on)} value={formatCents(data.forecast.bills_cents)} />
-        <Row label={copy.forecast.free} value={formatCents(data.forecast.free_cents)} />
-      </dl>
-      <Button variant="secondary" onClick={onAddFunds}>
-        {action}
-      </Button>
-    </Card>
   )
 }
 
