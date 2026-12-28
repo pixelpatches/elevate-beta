@@ -58,4 +58,5 @@ export {
 } from './accounts'
 export { coverMonth, coverPreviewQuery, coverQuery, type CoverAccount, type CoverOffer, type CoverPreview, type CoverTarget } from './cover'
 export { insightsQuery, setPaceThrough, type DepositPeriod, type Insights, type InsightsFilters } from './insights'
+export { demoLook, demoPreview, demoPropose, type DemoLooked, type DemoMove, type DemoProposal } from './demo'
 export { targetQuery, type HistoryEntry, type Slice, type TargetDetails, type TargetProgress, type TargetView } from './targets'

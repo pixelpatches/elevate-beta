@@ -29,9 +29,13 @@ export type Split = {
 
 const empty: SplitLine = { selected: false, value: '', capped: false }
 
-export function useSplit(totalCents: number, order: string[]): Split {
-  const [lines, setLines] = useState<Record<string, SplitLine>>({})
-  const [suggested, setSuggested] = useState(false)
+const filled = (from: SplitAllocation[]): Record<string, SplitLine> =>
+  Object.fromEntries(from.map((a) => [a.target_id, { selected: true, value: centsToInput(a.amount_cents), capped: false }]))
+
+/** Pass `start` to open with a suggested split already filled in. */
+export function useSplit(totalCents: number, order: string[], start: SplitAllocation[] = []): Split {
+  const [lines, setLines] = useState<Record<string, SplitLine>>(() => filled(start))
+  const [suggested, setSuggested] = useState(start.length > 0)
 
   // Picker order first; a line whose target left the list (say, it just got
   // funded on the other phone) keeps its place at the end rather than vanish.
@@ -70,9 +74,7 @@ export function useSplit(totalCents: number, order: string[]): Split {
       }))
     },
     applySuggestion: (next) => {
-      const fresh: Record<string, SplitLine> = {}
-      for (const a of next) fresh[a.target_id] = { selected: true, value: centsToInput(a.amount_cents), capped: false }
-      setLines(fresh)
+      setLines(filled(next))
       setSuggested(next.length > 0)
     },
     clear: () => {

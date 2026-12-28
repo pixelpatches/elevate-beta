@@ -10,7 +10,8 @@
 //	SUPABASE_JWT_SECRET  optional, local CLI stack only (HS256 tokens)
 //	PORT                 default 8080
 //
-// Without DATABASE_URL and SUPABASE_URL only /api/health answers.
+// Without DATABASE_URL and SUPABASE_URL only /api/health and
+// the demo (/api/demo) answer.
 package main
 
 import (
@@ -59,7 +60,7 @@ func main() {
 		cfg.Auth = v
 	}
 	if cfg.Store == nil || cfg.Auth == nil {
-		logger.Warn("DATABASE_URL or SUPABASE_URL not set: only /api/health will answer")
+		logger.Warn("DATABASE_URL or SUPABASE_URL not set: only /api/health and /api/demo will answer")
 	}
 
 	srv := &http.Server{

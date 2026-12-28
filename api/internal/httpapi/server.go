@@ -2,7 +2,8 @@
 //
 // All public routes live under /api, because Vercel forwards the original
 // request path to this service (see vercel.json). Every route except
-// /api/health needs a Supabase access token ("Authorization: Bearer ...").
+// /api/health and /api/demo needs a Supabase access token
+// ("Authorization: Bearer ...").
 // The routes are described in api/openapi.yaml.
 package httpapi
 
@@ -31,7 +32,8 @@ type TokenVerifier interface {
 type Config struct {
 	Version string
 	// Store and Auth are nil when the database or Supabase isn't
-	// configured; then only /api/health answers and the rest return 503.
+	// configured; then only /api/health and /api/demo answer and the rest
+	// return 503.
 	Store  *store.Store
 	Auth   TokenVerifier
 	Now    func() time.Time // defaults to time.Now; tests pin it
@@ -56,6 +58,11 @@ func NewServer(cfg Config) http.Handler {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", s.health)
+
+	// The public assistant demo: made-up numbers, no sign-in, no database.
+	mux.HandleFunc("POST /api/demo/assistant/look", s.demoLook)
+	mux.HandleFunc("POST /api/demo/assistant/propose", s.demoPropose)
+	mux.HandleFunc("POST /api/demo/assistant/preview", s.demoPreview)
 
 	// Signed in, household may not exist yet (first run).
 	mux.Handle("GET /api/household", s.user(s.getHousehold))
