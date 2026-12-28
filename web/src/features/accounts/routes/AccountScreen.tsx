@@ -16,7 +16,7 @@ import {
 } from '@/ds'
 import { ApiError, type AccountDetails, type AccountRow } from '@/lib/api'
 import { useGoBack } from '@/lib/nav'
-import { useOnline } from '@/lib/online'
+import { useOfflineMessage, useOnline } from '@/lib/online'
 import { openMoneySheet } from '@/lib/sheets'
 import { clearEntryToast } from '@/lib/toast'
 import { AccountSkeleton } from '../components/AccountSkeleton'
@@ -45,7 +45,7 @@ function Account({ id }: { id: string }) {
   const [adjusting, setAdjusting] = useState(false)
   // A fresh sheet each time it opens: nothing typed, no question showing.
   const [round, setRound] = useState(0)
-  const [offlineToast, setOfflineToast] = useState<string | null>(null)
+  const [offlineToast, setOfflineToast] = useOfflineMessage()
   const a = account.data
   const missing = account.error instanceof ApiError && account.error.status === 404
   const whenOnline = (what: string, then: () => void) => () => (online ? then() : setOfflineToast(copy.offlineToast(what)))
@@ -97,7 +97,7 @@ function Account({ id }: { id: string }) {
       {offlineToast ? (
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-safe pb-safe">
           <div className="pointer-events-auto mx-auto mb-4 max-w-120">
-            <Toast key={offlineToast} message={offlineToast} onTimeout={() => setOfflineToast(null)} />
+            <Toast key={offlineToast} icon="offline" message={offlineToast} onTimeout={() => setOfflineToast(null)} />
           </div>
         </div>
       ) : null}

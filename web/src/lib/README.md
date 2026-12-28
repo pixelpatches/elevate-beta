@@ -22,4 +22,5 @@ opens; `app/MoneySheets` shows them. `toast/`: the undo toast's hand-off.
 `nav/`: `useGoBack`, back to the screen this one was opened from, or Home.
 `useFlowSteps`, a flow's steps kept in the URL so the phone's back gesture
 goes back one step.
-`online/`: `useOnline`.
+`online/`: `useOnline`, and `useOfflineMessage`, a message that clears itself
+once the phone is back online.

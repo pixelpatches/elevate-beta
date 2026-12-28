@@ -42,7 +42,8 @@ whether it does something (law of similarity).
   respond to a tap.
 - Everything tappable gets `press` or `press-sm` and a 44px touch area.
 - Exceptions: things that float over the page (Toast, BottomSheet, the bottom
-  bar) keep an edge so they stand apart from what's behind them. Icons inside
+  bar) keep an edge so they stand apart from what's behind them. A Toast with
+  nothing to tap gets the fainter `border-border`. Icons inside
   a field, and the close on a tip, stay bare.
 - In a list of rows that all open something, the chevron alone is enough:
   ShelfList's rows and HistoryRow. A box around each would be noise.

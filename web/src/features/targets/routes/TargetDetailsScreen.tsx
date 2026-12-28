@@ -1,5 +1,4 @@
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
-import { useState } from 'react'
 import {
   ActionRow,
   Button,
@@ -20,7 +19,7 @@ import {
 import { ApiError, type HistoryEntry, type TargetDetails } from '@/lib/api'
 import { formatDollars } from '@/lib/money'
 import { useGoBack } from '@/lib/nav'
-import { useOnline } from '@/lib/online'
+import { useOfflineMessage, useOnline } from '@/lib/online'
 import { useMarkPaid } from '@/lib/paid'
 import { openMoneySheet } from '@/lib/sheets'
 import { DetailsSkeleton } from '../components/DetailsSkeleton'
@@ -48,7 +47,7 @@ function Details({ id, view }: { id: string; view: 'target' | 'bill' }) {
   const target = useTarget(id, view)
   const showBones = useDelayedFlag(target.isPending)
   const paying = useMarkPaid()
-  const [offlineToast, setOfflineToast] = useState<string | null>(null)
+  const [offlineToast, setOfflineToast] = useOfflineMessage()
   const t = target.data
   const missing = target.error instanceof ApiError && target.error.status === 404
 
@@ -147,7 +146,7 @@ function Details({ id, view }: { id: string; view: 'target' | 'bill' }) {
       {offlineToast ? (
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-safe pb-safe">
           <div className="pointer-events-auto mx-auto mb-20 max-w-120">
-            <Toast key={offlineToast} message={offlineToast} onTimeout={() => setOfflineToast(null)} />
+            <Toast key={offlineToast} icon="offline" message={offlineToast} onTimeout={() => setOfflineToast(null)} />
           </div>
         </div>
       ) : null}

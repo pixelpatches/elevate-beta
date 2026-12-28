@@ -3,7 +3,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
 import { BottomBar, InlineMessage, Toast, useDelayedFlag, ViewToggle } from '@/ds'
 import { homeQuery } from '@/lib/api'
-import { useOnline } from '@/lib/online'
+import { useOfflineMessage, useOnline } from '@/lib/online'
 import { HomeFailed } from '../components/HomeFailed'
 import { HomeSkeleton } from '../components/HomeSkeleton'
 import { HomeMenu } from '../components/HomeMenu'
@@ -34,7 +34,7 @@ export function HomeScreen() {
   const online = useOnline()
   const showBones = useDelayedFlag(view === 'week' && home.isPending)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [offlineToast, setOfflineToast] = useState<string | null>(null)
+  const [offlineToast, setOfflineToast] = useOfflineMessage()
 
   const open = (id: string, wholeBill = false) => void navigate({ to: '/targets/$id', params: { id }, search: wholeBill ? { view: 'bill' } : {} })
   // Switching replaces the address, so Back leaves Home instead of undoing taps.
@@ -82,7 +82,7 @@ export function HomeScreen() {
       {offlineToast ? (
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-safe pb-safe">
           <div className="pointer-events-auto mx-auto mb-20 max-w-120">
-            <Toast key={offlineToast} message={offlineToast} onTimeout={() => setOfflineToast(null)} />
+            <Toast key={offlineToast} icon="offline" message={offlineToast} onTimeout={() => setOfflineToast(null)} />
           </div>
         </div>
       ) : null}

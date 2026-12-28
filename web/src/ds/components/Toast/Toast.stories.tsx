@@ -29,5 +29,5 @@ export const Undone: Story = {
 }
 
 export const Offline: Story = {
-  args: { message: 'You’re offline. Reconnect to add funds.', detail: undefined, action: undefined },
+  args: { message: 'You’re offline. Reconnect to add funds.', icon: 'offline', detail: undefined, action: undefined },
 }
