@@ -38,3 +38,9 @@ where id = $1;
 update households
 set setup_done_at = coalesce(setup_done_at, now())
 where id = $1;
+
+-- name: SetPaceThrough :exec
+-- The month Insights and Home's month pace look through; null is Automatic.
+update households
+set pace_through = sqlc.narg('month')::date
+where id = sqlc.arg('id');

@@ -113,8 +113,11 @@ type Household struct {
 	FirstWinSeen bool `json:"first_win_seen"`
 	// SetupDone: someone finished Setup ("Take me Home", D114). Until then
 	// the app sends you back to Setup.
-	SetupDone bool           `json:"setup_done"`
-	Location  *time.Location `json:"-"`
+	SetupDone bool `json:"setup_done"`
+	// PaceThrough is the month (its first day) picked on Insights for the pace
+	// and forecast; 0 is Automatic. Insights sends it, with what it means.
+	PaceThrough money.Date     `json:"-"`
+	Location    *time.Location `json:"-"`
 }
 
 // Today is the household's current calendar day in its time zone.
@@ -127,10 +130,14 @@ func toHousehold(r sqlcdb.Household) Household {
 	if err != nil {
 		loc = time.UTC
 	}
+	var through money.Date
+	if r.PaceThrough != nil {
+		through = *r.PaceThrough
+	}
 	return Household{
 		ID: r.ID, Name: r.Name, TimeZone: r.TimeZone,
 		WeekStartsOn: time.Weekday(r.WeekStartsOn), SplitThreshold: r.SplitThresholdCents,
-		FirstWinSeen: r.FirstWinSeenAt.Valid, SetupDone: r.SetupDoneAt.Valid, Location: loc,
+		FirstWinSeen: r.FirstWinSeenAt.Valid, SetupDone: r.SetupDoneAt.Valid, PaceThrough: through, Location: loc,
 	}
 }
 
@@ -196,6 +203,12 @@ func (s *Store) MarkSetupDone(ctx context.Context, id string) error {
 // MarkFirstWinSeen records that the first win was shown (D113).
 func (s *Store) MarkFirstWinSeen(ctx context.Context, id string) error {
 	return s.q().MarkFirstWinSeen(ctx, id)
+}
+
+// SetPaceThrough picks the month the pace and forecast look through, for the
+// whole household; nil is Automatic.
+func (s *Store) SetPaceThrough(ctx context.Context, id string, month *money.Date) error {
+	return s.q().SetPaceThrough(ctx, sqlcdb.SetPaceThroughParams{ID: id, Month: month})
 }
 
 // UpdateHousehold changes the name and/or time zone (household-wide).
@@ -486,6 +499,20 @@ func (s *Store) DepositedBetween(ctx context.Context, hh string, from, to money.
 // DepositedBetween, or the day in or when there is none.
 func (s *Store) FirstDepositDay(ctx context.Context, hh string, to, or money.Date) (money.Date, error) {
 	return s.q().FirstDepositDay(ctx, sqlcdb.FirstDepositDayParams{HouseholdID: hh, ToDay: to, OrDay: or})
+}
+
+// Deposits lists what came in from one calendar day through another, by day
+// and source, counted like DepositedBetween.
+func (s *Store) Deposits(ctx context.Context, hh string, from, to money.Date) ([]money.Deposit, error) {
+	rows, err := s.q().ListDeposits(ctx, sqlcdb.ListDepositsParams{HouseholdID: hh, FromDay: from, ToDay: to})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]money.Deposit, len(rows))
+	for i, r := range rows {
+		out[i] = money.Deposit{On: r.DepositedOn, SourceID: deref(r.IncomeSourceID), Source: deref(r.SourceName), Amount: money.Cents(r.DepositedCents)}
+	}
+	return out, nil
 }
 
 // SetTargetPriority flags or unflags a target as a priority.

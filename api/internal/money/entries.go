@@ -297,7 +297,7 @@ func PreviewEntry(in HomeInput, kind EntryKind, amount Cents, lines []Allocation
 	out := EntryPreview{Kind: kind, Amount: amount, Targets: []PreviewTarget{}}
 	out.Week.Before, out.Week.After = weekState(hb), weekState(ha)
 	out.Pace.Before, out.Pace.After = hb.Pace, ha.Pace
-	out.setPace(plans, after, today)
+	out.setPace(plans, after, in.PickedMonth, today)
 
 	sign := Cents(1)
 	if kind == KindDeduct {
@@ -351,13 +351,14 @@ func PreviewEntry(in HomeInput, kind EntryKind, amount Cents, lines []Allocation
 }
 
 // setPace puts the month pace before and after on the same months.
-func (e *EntryPreview) setPace(before, after []HomePlan, today Date) {
+func (e *EntryPreview) setPace(before, after []HomePlan, picked, today Date) {
 	db, da := duesOf(before, today), duesOf(after, today)
-	mb, okb := paceMonth(db, today)
-	ma, oka := paceMonth(da, today)
+	mb, okb := paceMonth(db, picked, today)
+	ma, oka := paceMonth(da, picked, today)
 	e.Pace.Before.NeededPerDay, e.Pace.After.NeededPerDay = 0, 0
-	if okb || oka {
-		month := max(mb, ma)
+	month := max(mb, ma)
+	// A picked month that's covered before and after has no pace to compare.
+	if (okb || oka) && len(through(db, month))+len(through(da, month)) > 0 {
 		e.PaceThrough = monthKey(month)
 		e.Pace.Before.NeededPerDay = steadyPace(through(db, month), today)
 		e.Pace.After.NeededPerDay = steadyPace(through(da, month), today)

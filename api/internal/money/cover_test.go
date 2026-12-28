@@ -28,7 +28,7 @@ func shortJanuary() []HomePlan {
 
 func TestCoverOffer(t *testing.T) {
 	today := jan(6)
-	accounts := []FreeAccount{{"chk", "Checking", 20000}, {"cash", "Cash", 0}, {"sav", "Savings", 120000}}
+	accounts := []FreeAccount{{ID: "chk", Name: "Checking", Free: 20000}, {ID: "cash", Name: "Cash", Free: 0}, {ID: "sav", Name: "Savings", Free: 120000}}
 	o := Cover(shortJanuary(), accounts, today)
 	if o == nil || o.Month != "2027-01" || o.Needed != 112500 || o.Free != 140000 || o.Amount != 112500 {
 		t.Fatalf("offer = %+v", o)
@@ -56,7 +56,7 @@ func TestCoverOffer(t *testing.T) {
 
 func TestPreviewCover(t *testing.T) {
 	home := homeIn(shortJanuary(), jan(6), time.Sunday)
-	p, ok := PreviewCover(home, FreeAccount{"sav", "Savings", 120000})
+	p, ok := PreviewCover(home, FreeAccount{ID: "sav", Name: "Savings", Free: 120000})
 	if !ok || p.Amount != 112500 || p.Left != 0 || p.FreeBefore != 120000 || p.FreeAfter != 7500 {
 		t.Fatalf("preview = %+v", p)
 	}
@@ -83,7 +83,7 @@ func TestPreviewCover(t *testing.T) {
 	}
 
 	// Not enough for all of it: soonest due first.
-	p, ok = PreviewCover(home, FreeAccount{"chk", "Checking", 20000})
+	p, ok = PreviewCover(home, FreeAccount{ID: "chk", Name: "Checking", Free: 20000})
 	if !ok || p.Amount != 20000 || p.Left != 92500 || p.FreeAfter != 0 || p.Pace.Through != "2027-01" {
 		t.Fatalf("part = %+v", p)
 	}
@@ -91,7 +91,7 @@ func TestPreviewCover(t *testing.T) {
 		p.Allocations[1] != (Allocation{"tax2", 8000}) {
 		t.Fatalf("part goes to %+v", p.Allocations)
 	}
-	if _, ok = PreviewCover(home, FreeAccount{"x", "X", 0}); ok {
+	if _, ok = PreviewCover(home, FreeAccount{ID: "x", Name: "X", Free: 0}); ok {
 		t.Fatal("nothing free still previews")
 	}
 }

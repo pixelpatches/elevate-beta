@@ -70,6 +70,11 @@ for it ÷ days since the bill started. Starting amounts count; deducts lower it.
   days the next month counts too, so rent on the 1st is never a surprise.
   Months before it with something due and nothing left are `funded_months`
   ("January is fully funded.").
+- **A month can be picked** on Insights (`pace_through` on the household, so
+  both people see it). It replaces "which month" everywhere the month pace shows:
+  Home, Insights and previews. It holds even when that month is covered, and
+  goes back to Automatic once the month is over. The Month view keeps its own
+  month, and the week still comes first.
 - **A split bill counts in the month the whole bill is due**, so a March 1 bill
   stays out of February's pace. Late money counts in today's month.
 - **Repeats that haven't started** count at the bill's current amount, whole on
@@ -110,6 +115,36 @@ like it lowers the pace.
 - **Quiet week**: nothing due this week, so `next_up` holds the soonest shelf
   target for the runway view. **All funded**: `all_funded` is true and
   `next_week` lists next week's open slices to offer first.
+
+## Insights
+
+`GET /api/insights`, opened from Home's pace card. Everything on it looks
+through one month: the picked one, or the one Automatic chose.
+
+- **Pace**: Home's "Your pace", and the month pace through that month, never the
+  week's. `gap_dollars` is the difference between the two numbers shown.
+  `set_by` is the due date the needed pace comes from. If several bills are due
+  that day, it names the one that needs the most.
+- **Months to pick**: from the first that needs money to six months ahead, each
+  with everything still needed through it, earlier months included.
+- **Forecast**: for every due date through the month,
+  `free - missing + expected - due`.
+  - `free` is money no target has, in the accounts that count. Leaving an
+    account out leaves out only that. Its bills still count.
+  - `missing` is how much accounts hold less than their targets count on. It
+    counts even for an account that's left out.
+  - `expected` is an estimate: your pace × the days from tomorrow through that
+    date, rounded down to whole dollars.
+  - `due` is what's still needed by then. Late bills count today. A split bill
+    counts in the month the whole bill is due, by its weekly dates.
+- **Verdict**: `short` when any date comes up short, and the first one leads.
+  Otherwise `covered`, and the date with the least to spare leads. `funded` when
+  nothing through the month needs money. `no_deposits` before the first deposit,
+  since there's nothing to estimate from.
+- **Pace and forecast can disagree**: the forecast counts money that isn't in a
+  target, the pace doesn't.
+- **Deposits**: the same ones "Your pace" counts, per day: the last four 7-day
+  weeks, or calendar months. This month divides by its days so far.
 
 ## Month view
 

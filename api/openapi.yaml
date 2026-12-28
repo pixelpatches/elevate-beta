@@ -77,6 +77,23 @@ paths:
       summary: Record that Setup was finished (Take me Home)
       responses:
         "204": { description: Saved }
+  /api/household/pace-through:
+    put:
+      summary: Pick the month Insights and Home's month pace look through, for the whole household
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [month]
+              properties:
+                month:
+                  oneOf: [{ type: string, pattern: '^\d{4}-\d{2}$', example: 2027-02 }, { type: "null" }]
+                  description: "this month or up to 12 ahead; null is Automatic. Once the month is over, it's Automatic again"
+      responses:
+        "204": { description: Saved }
+        "422": { $ref: "#/components/responses/Error" }
   /api/home:
     get:
       summary: Everything the Home screen shows
@@ -100,6 +117,29 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Month" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/insights:
+    get:
+      summary: "The Insights page: pace and forecast through one month, and your deposits"
+      parameters:
+        - name: show
+          in: query
+          description: how far back the deposits go; 4w (by week) when left out, the others by month
+          schema: { type: string, enum: [4w, 3m, 6m, year] }
+        - name: source
+          in: query
+          description: 'only this income source''s deposits ("none": the ones without a source); all when left out'
+          schema: { type: string }
+        - name: without
+          in: query
+          description: accounts whose free money the forecast leaves out, separated by commas
+          schema: { type: string }
+      responses:
+        "200":
+          description: Insights
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Insights" }
         "422": { $ref: "#/components/responses/Error" }
   /api/cover:
     get:
@@ -740,6 +780,7 @@ components:
         status: { type: string, enum: [funded, open, rolled_over, late] }
     Pace:
       type: object
+      required: [needed_per_day_cents, actual_per_day_cents, since, days, dollars]
       properties:
         needed_per_day_cents: { type: integer }
         actual_per_day_cents: { type: integer }
@@ -1104,7 +1145,7 @@ components:
       description: the pace that covers everything due through the end of a month
       required: [needed_per_day_cents, dollars, funded_months]
       properties:
-        through: { type: string, example: 2027-02, description: "the first month that still needs money (the next one too in a month's last two weeks); missing when none does" }
+        through: { type: string, example: 2027-02, description: "the month picked on Insights, or the first one that still needs money (the next one too in a month's last two weeks); missing when none does" }
         needed_per_day_cents: { type: integer }
         dollars:
           type: object
@@ -1212,3 +1253,129 @@ components:
         paid_questions: { type: array, description: "past-due bills nobody marked paid, oldest first", items: { $ref: "#/components/schemas/PaidQuestion" } }
         next_up: { oneOf: [{ $ref: "#/components/schemas/Card" }, { type: "null" }] }
         all_funded: { type: boolean }
+    Insights:
+      type: object
+      required: [today, month, picked, automatic_on, months, has_deposits, pace, gap_dollars, set_by, funded_months, cover, cover_pace_dollars, forecast, deposits]
+      properties:
+        today: { $ref: "#/components/schemas/Date" }
+        month: { type: string, example: 2027-02, description: "what the pace and forecast look through: the picked month, or the one Automatic chose" }
+        picked: { type: boolean, description: false is Automatic }
+        automatic_on:
+          oneOf: [{ $ref: "#/components/schemas/Date" }, { type: "null" }]
+          description: the day a picked month goes back to Automatic
+        months: { type: array, description: the months to pick from, items: { $ref: "#/components/schemas/MonthOption" } }
+        has_deposits: { type: boolean, description: "something came in at least once, so there's a pace" }
+        pace:
+          allOf: [{ $ref: "#/components/schemas/Pace" }]
+          description: "actual: the same as Home's. needed: through month, never the week's"
+        gap_dollars: { type: integer, description: "needed - actual per day, as shown: positive is to go, negative is ahead" }
+        set_by:
+          oneOf: [{ $ref: "#/components/schemas/PaceMark" }, { type: "null" }]
+          description: the due date the needed pace comes from; null when nothing needs money
+        funded_months: { type: array, description: months through this one that had something due and need nothing more, items: { type: string } }
+        cover:
+          oneOf: [{ $ref: "#/components/schemas/CoverOffer" }, { type: "null" }]
+          description: Home's offer; null too when month needs nothing
+        cover_pace_dollars:
+          oneOf: [{ type: integer }, { type: "null" }]
+          description: the needed pace per day once cover is taken; null when it wouldn't drop
+        forecast: { $ref: "#/components/schemas/Forecast" }
+        deposits: { $ref: "#/components/schemas/DepositHistory" }
+    MonthOption:
+      type: object
+      required: [month, to_go_cents, needed_per_day_cents, dollars]
+      properties:
+        month: { type: string, example: 2027-02 }
+        to_go_cents: { type: integer, description: "everything still needed through its end, earlier months included" }
+        needed_per_day_cents: { type: integer }
+        dollars:
+          type: object
+          required: [to_go, needed_per_day]
+          properties:
+            to_go: { type: integer }
+            needed_per_day: { type: integer }
+    PaceMark:
+      type: object
+      description: "a bill on a day: Rent on Feb 1"
+      required: [name, on, late]
+      properties:
+        name: { type: string }
+        on: { $ref: "#/components/schemas/Date" }
+        late: { type: boolean }
+    Forecast:
+      type: object
+      description: "will the money be there by every due date? free - missing + expected - due"
+      required: [status, ends_on, free_cents, missing_cents, accounts, bills_cents, have_at_end_cents, points, closest, short_after]
+      properties:
+        status: { type: string, enum: [funded, no_deposits, covered, short], description: "funded: nothing through the month needs money. no_deposits: nothing to estimate from yet" }
+        ends_on: { $ref: "#/components/schemas/Date" }
+        free_cents: { type: integer, description: money no target has in the accounts that count }
+        missing_cents: { type: integer, description: how much accounts hold less than their targets count on }
+        accounts:
+          type: array
+          items:
+            type: object
+            required: [account_id, name, free_cents, counted]
+            properties:
+              account_id: { type: string, format: uuid }
+              name: { type: string }
+              free_cents: { type: integer }
+              counted: { type: boolean }
+        bills_cents: { type: integer, description: everything due through the month }
+        have_at_end_cents: { type: integer, description: free - missing + what's expected by ends_on }
+        points:
+          type: array
+          description: "everything due through each due date, soonest first; late ones count today"
+          items:
+            type: object
+            required: [on, due_cents]
+            properties:
+              on: { $ref: "#/components/schemas/Date" }
+              due_cents: { type: integer }
+        closest:
+          oneOf: [{ $ref: "#/components/schemas/ForecastDay" }, { type: "null" }]
+          description: the first due date that comes up short, or the one with the least to spare
+        short_after: { type: boolean, description: later due dates come up short too }
+    ForecastDay:
+      type: object
+      required: [name, on, late, expected_cents, due_cents, have_cents, spare_cents, short_dollars, spare_dollars]
+      properties:
+        name: { type: string }
+        on: { $ref: "#/components/schemas/Date" }
+        late: { type: boolean }
+        expected_cents: { type: integer, description: "estimate: your pace x the days from tomorrow, in whole dollars" }
+        due_cents: { type: integer, description: everything due through this day }
+        have_cents: { type: integer }
+        spare_cents: { type: integer, description: negative is short }
+        short_dollars: { type: integer, description: rounded up; 0 when covered }
+        spare_dollars: { type: integer, description: rounded down }
+    DepositHistory:
+      type: object
+      required: [show, source, total_cents, all_sources_cents, sources, bars]
+      properties:
+        show: { type: string, enum: [4w, 3m, 6m, year] }
+        source: { type: string, description: the income source shown; empty for all (also when the one asked for has nothing in the period) }
+        total_cents: { type: integer }
+        all_sources_cents: { type: integer }
+        sources:
+          type: array
+          description: every source with deposits in the period, the most first
+          items:
+            type: object
+            required: [id, name, total_cents]
+            properties:
+              id: { type: string, description: '"none" for deposits without a source' }
+              name: { type: string }
+              total_cents: { type: integer }
+        bars:
+          type: array
+          description: "weeks or months, oldest first"
+          items:
+            type: object
+            required: [from, to, total_cents, per_day_cents, per_day_dollars]
+            properties:
+              from: { $ref: "#/components/schemas/Date" }
+              to: { $ref: "#/components/schemas/Date" }
+              total_cents: { type: integer }
+              per_day_cents: { type: integer }
+              per_day_dollars: { type: integer, description: rounded down }

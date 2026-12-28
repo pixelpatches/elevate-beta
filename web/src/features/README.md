@@ -1,7 +1,8 @@
 # features/
 
 One folder per user flow, named in the product's words:
-`auth`, `setup`, `home`, `add-funds`, `deduct`, `targets`, `accounts`, `cover`.
+`auth`, `setup`, `home`, `add-funds`, `deduct`, `targets`, `accounts`, `cover`,
+`insights`.
 
 ```
 features/<name>/

@@ -11,6 +11,7 @@
 //   /deduct         Deduct flow (same rule as Home)
 //                   both: ?adjust=<account> starts from that account's adjustment (D151)
 //   /cover          Put money no target has on the month that's short; ?from=<account> = step 2
+//   /insights       Pace and forecast through a month, and your deposits; ?show=3m&source=<id> filter those
 //   /accounts/$id   One account: its balance, Adjust, targets and history
 //   /targets/$id    Target details (same rule as Home); ?view=bill = the whole split bill
 
@@ -22,9 +23,10 @@ import { CoverScreen } from '@/features/cover'
 import { DeductScreen } from '@/features/deduct'
 import { NewPasswordScreen, ResetExpiredScreen, ResetSentScreen, SignInScreen } from '@/features/auth'
 import { HomeScreen } from '@/features/home'
+import { InsightsScreen } from '@/features/insights'
 import { SetupScreen } from '@/features/setup'
 import { TargetDetailsScreen } from '@/features/targets'
-import { accountQuery, accountsQuery, householdQuery, type AccountDetails, type AccountGap } from '@/lib/api'
+import { accountQuery, accountsQuery, householdQuery, type AccountDetails, type AccountGap, type DepositPeriod } from '@/lib/api'
 import { getSession, startedFromExpiredLink } from '@/lib/auth'
 import { EntryToastHost } from './EntryToastHost'
 import { LoadFailed } from './LoadFailed'
@@ -173,6 +175,24 @@ const coverRoute = createRoute({
   component: CoverScreen,
 })
 
+const periods: DepositPeriod[] = ['4w', '3m', '6m', 'year']
+
+const insightsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/insights',
+  // The deposit filters live in the URL, so they're still set after a trip to
+  // Add funds and back.
+  validateSearch: (search: Record<string, unknown>): { show?: DepositPeriod; source?: string } => ({
+    ...(periods.includes(search.show as DepositPeriod) ? { show: search.show as DepositPeriod } : {}),
+    ...(typeof search.source === 'string' && search.source ? { source: search.source } : {}),
+  }),
+  beforeLoad: async ({ context }) => {
+    await requireSession()
+    if (!(await setupDone(context.queryClient))) throw redirect({ to: '/setup', replace: true })
+  },
+  component: InsightsScreen,
+})
+
 const accountRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/accounts/$id',
@@ -204,6 +224,7 @@ const routeTree = rootRoute.addChildren([
   addFundsRoute,
   deductRoute,
   coverRoute,
+  insightsRoute,
   accountRoute,
   targetRoute,
 ])

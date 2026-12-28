@@ -13,6 +13,8 @@ type FreeAccount struct {
 	ID   string
 	Name string
 	Free Cents
+	// Short is how much less it holds than its targets count on.
+	Short Cents
 }
 
 // CoverAccount is one account to choose from.
@@ -125,7 +127,7 @@ func PreviewCover(in HomeInput, from FreeAccount) (CoverPreview, bool) {
 	out.FreeAfter = free
 
 	after := ApplyEntry(in.Plans, KindAdd, out.Allocations)
-	out.Pace = homeMonthPace(after, duesOf(after, in.Today), in.Today)
+	out.Pace = homeMonthPace(after, duesOf(after, in.Today), in.PickedMonth, in.Today)
 
 	type row struct {
 		CoverTarget

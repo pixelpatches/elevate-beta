@@ -1,0 +1,47 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './Tag.stories'
+
+<Meta of={Stories} />
+
+# Tag
+
+**Status: beta** · A small label for a number that isn’t certain yet.
+
+<Canvas of={Stories.InARow} />
+
+## Use when
+
+- A number Elevate worked out ahead of time: “Expected income · Estimate”.
+
+## Don't use when
+
+- A status like funded or late: use FundedMark or the attention color with words.
+- Something to tap: Chip.
+
+## Anatomy
+
+`muted` fill, 14px soft text, 8px corners. No outline and no dashes: those mean you can tap it (Foundations, Tappable or not).
+
+## States
+
+One look.
+
+## Accessibility
+
+Plain text, read with the label beside it.
+
+## Code
+
+```tsx
+import { Tag } from '@/ds'
+
+<Tag>Estimate</Tag>
+```
+
+## Related
+
+ForecastChart, Chip
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />

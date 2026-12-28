@@ -113,3 +113,19 @@ join households h on h.id = e.household_id
 where e.household_id = $1 and e.kind = 'add' and e.voided_at is null
   and e.note is distinct from 'Starting amount' and e.adjustment_id is null
   and (e.occurred_at at time zone h.time_zone)::date <= sqlc.arg('to_day')::date;
+
+-- name: ListDeposits :many
+-- What came in per day and source, by the same rules as DepositedBetween.
+select
+  (e.occurred_at at time zone h.time_zone)::date as deposited_on,
+  e.income_source_id, s.name as source_name,
+  sum(e.amount_cents)::bigint as deposited_cents
+from entries e
+join households h on h.id = e.household_id
+left join income_sources s on s.id = e.income_source_id
+where e.household_id = $1 and e.kind = 'add' and e.voided_at is null
+  and e.note is distinct from 'Starting amount' and e.adjustment_id is null
+  and (e.occurred_at at time zone h.time_zone)::date
+      between sqlc.arg('from_day')::date and sqlc.arg('to_day')::date
+group by 1, 2, 3
+order by 1, 3;

@@ -182,6 +182,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/household/pace-through": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Pick the month Insights and Home's month pace look through, for the whole household */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description this month or up to 12 ahead; null is Automatic. Once the month is over, it's Automatic again */
+                        month: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Saved */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                422: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/home": {
         parameters: {
             query?: never;
@@ -245,6 +287,50 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["Month"];
+                    };
+                };
+                422: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The Insights page: pace and forecast through one month, and your deposits */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description how far back the deposits go; 4w (by week) when left out, the others by month */
+                    show?: "4w" | "3m" | "6m" | "year";
+                    /** @description only this income source's deposits ("none": the ones without a source); all when left out */
+                    source?: string;
+                    /** @description accounts whose free money the forecast leaves out, separated by commas */
+                    without?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Insights */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Insights"];
                     };
                 };
                 422: components["responses"]["Error"];
@@ -1552,12 +1638,12 @@ export interface components {
             status?: "funded" | "open" | "rolled_over" | "late";
         };
         Pace: {
-            needed_per_day_cents?: number;
-            actual_per_day_cents?: number;
-            since?: components["schemas"]["Date"];
-            days?: number;
+            needed_per_day_cents: number;
+            actual_per_day_cents: number;
+            since: components["schemas"]["Date"];
+            days: number;
             /** @description whole dollars per day (needed rounds up, actual rounds down) */
-            dollars?: {
+            dollars: {
                 needed_per_day: number;
                 actual_per_day: number;
             };
@@ -1949,7 +2035,7 @@ export interface components {
         /** @description the pace that covers everything due through the end of a month */
         MonthPace: {
             /**
-             * @description the first month that still needs money (the next one too in a month's last two weeks); missing when none does
+             * @description the month picked on Insights, or the first one that still needs money (the next one too in a month's last two weeks); missing when none does
              * @example 2027-02
              */
             through?: string;
@@ -2055,6 +2141,126 @@ export interface components {
             paid_questions?: components["schemas"]["PaidQuestion"][];
             next_up?: components["schemas"]["Card"] | null;
             all_funded?: boolean;
+        };
+        Insights: {
+            today: components["schemas"]["Date"];
+            /**
+             * @description what the pace and forecast look through: the picked month, or the one Automatic chose
+             * @example 2027-02
+             */
+            month: string;
+            /** @description false is Automatic */
+            picked: boolean;
+            /** @description the day a picked month goes back to Automatic */
+            automatic_on: components["schemas"]["Date"] | null;
+            /** @description the months to pick from */
+            months: components["schemas"]["MonthOption"][];
+            /** @description something came in at least once, so there's a pace */
+            has_deposits: boolean;
+            /** @description actual: the same as Home's. needed: through month, never the week's */
+            pace: components["schemas"]["Pace"];
+            /** @description needed - actual per day, as shown: positive is to go, negative is ahead */
+            gap_dollars: number;
+            /** @description the due date the needed pace comes from; null when nothing needs money */
+            set_by: components["schemas"]["PaceMark"] | null;
+            /** @description months through this one that had something due and need nothing more */
+            funded_months: string[];
+            /** @description Home's offer; null too when month needs nothing */
+            cover: components["schemas"]["CoverOffer"] | null;
+            /** @description the needed pace per day once cover is taken; null when it wouldn't drop */
+            cover_pace_dollars: number | null;
+            forecast: components["schemas"]["Forecast"];
+            deposits: components["schemas"]["DepositHistory"];
+        };
+        MonthOption: {
+            /** @example 2027-02 */
+            month: string;
+            /** @description everything still needed through its end, earlier months included */
+            to_go_cents: number;
+            needed_per_day_cents: number;
+            dollars: {
+                to_go: number;
+                needed_per_day: number;
+            };
+        };
+        /** @description a bill on a day: Rent on Feb 1 */
+        PaceMark: {
+            name: string;
+            on: components["schemas"]["Date"];
+            late: boolean;
+        };
+        /** @description will the money be there by every due date? free - missing + expected - due */
+        Forecast: {
+            /**
+             * @description funded: nothing through the month needs money. no_deposits: nothing to estimate from yet
+             * @enum {string}
+             */
+            status: "funded" | "no_deposits" | "covered" | "short";
+            ends_on: components["schemas"]["Date"];
+            /** @description money no target has in the accounts that count */
+            free_cents: number;
+            /** @description how much accounts hold less than their targets count on */
+            missing_cents: number;
+            accounts: {
+                /** Format: uuid */
+                account_id: string;
+                name: string;
+                free_cents: number;
+                counted: boolean;
+            }[];
+            /** @description everything due through the month */
+            bills_cents: number;
+            /** @description free - missing + what's expected by ends_on */
+            have_at_end_cents: number;
+            /** @description everything due through each due date, soonest first; late ones count today */
+            points: {
+                on: components["schemas"]["Date"];
+                due_cents: number;
+            }[];
+            /** @description the first due date that comes up short, or the one with the least to spare */
+            closest: components["schemas"]["ForecastDay"] | null;
+            /** @description later due dates come up short too */
+            short_after: boolean;
+        };
+        ForecastDay: {
+            name: string;
+            on: components["schemas"]["Date"];
+            late: boolean;
+            /** @description estimate: your pace x the days from tomorrow, in whole dollars */
+            expected_cents: number;
+            /** @description everything due through this day */
+            due_cents: number;
+            have_cents: number;
+            /** @description negative is short */
+            spare_cents: number;
+            /** @description rounded up; 0 when covered */
+            short_dollars: number;
+            /** @description rounded down */
+            spare_dollars: number;
+        };
+        DepositHistory: {
+            /** @enum {string} */
+            show: "4w" | "3m" | "6m" | "year";
+            /** @description the income source shown; empty for all (also when the one asked for has nothing in the period) */
+            source: string;
+            total_cents: number;
+            all_sources_cents: number;
+            /** @description every source with deposits in the period, the most first */
+            sources: {
+                /** @description "none" for deposits without a source */
+                id: string;
+                name: string;
+                total_cents: number;
+            }[];
+            /** @description weeks or months, oldest first */
+            bars: {
+                from: components["schemas"]["Date"];
+                to: components["schemas"]["Date"];
+                total_cents: number;
+                per_day_cents: number;
+                /** @description rounded down */
+                per_day_dollars: number;
+            }[];
         };
     };
     responses: {

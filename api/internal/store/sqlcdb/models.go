@@ -107,6 +107,7 @@ type Household struct {
 	UpdatedAt           pgtype.Timestamptz
 	FirstWinSeenAt      pgtype.Timestamptz
 	SetupDoneAt         pgtype.Timestamptz
+	PaceThrough         *money.Date
 }
 
 type HouseholdMember struct {

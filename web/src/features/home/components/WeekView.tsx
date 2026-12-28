@@ -4,7 +4,8 @@ import { ActionRow, Celebration, haptic, EmptyState, Gauge, PaceCard, RunwayCard
 import { householdQuery, markFirstWinSeen, type Home, type HomeCard } from '@/lib/api'
 import { addDays } from '@/lib/dates'
 import { formatDollars } from '@/lib/money'
-import { coverWords, firstWinBody, fundedLaterLabel, gaugeLabel, headStartLine, headline, homeMode, isFresh, paceWords, shortTitle, statusWords } from '../copy'
+import { coverWords } from '@/lib/words'
+import { firstWinBody, fundedLaterLabel, gaugeLabel, headStartLine, headline, homeMode, isFresh, paceWords, shortTitle, statusWords } from '../copy'
 import { useCelebrated } from '../hooks/useCelebrated'
 import { ComingUp } from './ComingUp'
 
@@ -35,6 +36,8 @@ export type WeekViewProps = {
   /** Opens a target's details. */
   onOpen: (targetId: string) => void
   onAddFunds: () => void
+  /** Opens Insights, from the pace card. */
+  onInsights: () => void
   /** Opens "Put it on January". */
   onCover: () => void
 }
@@ -44,7 +47,7 @@ export type WeekViewProps = {
  * quiet week (runway), or no targets at all. Wins celebrate here only.
  * Headline D111, the line under the gauge D112.
  */
-export function WeekView({ data, offline, onOpen, onAddFunds, onCover }: WeekViewProps) {
+export function WeekView({ data, offline, onOpen, onAddFunds, onInsights, onCover }: WeekViewProps) {
   const qc = useQueryClient()
   const household = useQuery(householdQuery)
   const { seen, remember, forget } = useCelebrated()
@@ -143,6 +146,8 @@ export function WeekView({ data, offline, onOpen, onAddFunds, onCover }: WeekVie
         {mode !== 'empty' ? (
           <PaceCard
             className="mt-1"
+            onOpen={onInsights}
+            openLabel="Open Insights"
             actual={formatDollars(data.pace?.dollars?.actual_per_day ?? 0)}
             actualLabel={pace.actual}
             actualWords={pace.actualWords}

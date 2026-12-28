@@ -15,7 +15,7 @@ func (s *Store) FreeAccounts(ctx context.Context, hh Household) ([]money.FreeAcc
 	}
 	out := make([]money.FreeAccount, len(accounts))
 	for i, a := range accounts {
-		out[i] = money.FreeAccount{ID: a.ID, Name: a.Name, Free: max(a.Balance-a.InTargets, 0)}
+		out[i] = money.FreeAccount{ID: a.ID, Name: a.Name, Free: max(a.Balance-a.InTargets, 0), Short: max(a.InTargets-a.Balance, 0)}
 	}
 	return out, nil
 }

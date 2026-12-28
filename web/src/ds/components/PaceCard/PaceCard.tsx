@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Icon } from '../../primitives/Icon/Icon'
 import { cx } from '../../utils/cx'
 
 export type PaceCardProps = {
@@ -16,6 +17,12 @@ export type PaceCardProps = {
   neededWords?: string
   /** One short line under both numbers, below a divider: "January is fully funded." Put a pace in it in `text-needed`. */
   note?: ReactNode
+  /** A MarkBar under the numbers, to see how close they are (Insights). Home's gauge is its one big visual, so not there. */
+  bar?: ReactNode
+  /** Makes the whole card open something: it gets an outline and a chevron. */
+  onOpen?: () => void
+  /** Where onOpen goes, for screen readers: "Open Insights". */
+  openLabel?: string
   className?: string
 }
 
@@ -32,23 +39,51 @@ export function PaceCard({
   actualWords,
   neededWords,
   note,
+  bar,
+  onOpen,
+  openLabel,
   className,
 }: PaceCardProps) {
-  return (
-    <section aria-label="Pace" className={cx('flex flex-col gap-3 rounded-lg bg-card p-4', className)}>
-      <div className={cx('flex gap-4', actualWords || neededWords ? 'items-start' : 'items-end')}>
+  const body = (
+    <>
+      <span className={cx('flex gap-4', actualWords || neededWords ? 'items-start' : 'items-end')}>
         <PaceStat label={actualLabel} value={actual} words={actualWords} tone="text-progress" />
         <span aria-hidden="true" className="h-10 w-px self-center bg-border" />
         <PaceStat label={neededLabel} value={needed} words={neededWords} tone="text-needed" />
-      </div>
-      {note ? <p className="m-0 border-t border-border pt-3 text-meta text-muted-foreground">{note}</p> : null}
-    </section>
+      </span>
+      {bar}
+      {note ? <span className={cx('text-meta text-muted-foreground', !bar && 'border-t border-border pt-3')}>{note}</span> : null}
+    </>
+  )
+  if (!onOpen) {
+    return (
+      <section aria-label="Pace" className={cx('flex flex-col gap-3 rounded-lg bg-card p-4', className)}>
+        {body}
+      </section>
+    )
+  }
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={cx(
+        'flex w-full items-center gap-3 rounded-lg border border-input bg-card py-4 pr-3 pl-4 text-left press-sm',
+        'hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+        className,
+      )}
+    >
+      <span className="flex min-w-0 flex-1 flex-col gap-3">{body}</span>
+      {openLabel ? <span className="sr-only">{openLabel}</span> : null}
+      <span aria-hidden="true" className="shrink-0 text-foreground">
+        <Icon name="chevron" size={18} />
+      </span>
+    </button>
   )
 }
 
 function PaceStat({ label, value, words, tone }: { label: string; value: string; words?: string; tone: string }) {
   return (
-    <p className="m-0 flex min-w-0 flex-1 flex-col gap-0.5">
+    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
       <span className="text-meta text-muted-foreground">{label}</span>
       {words ? (
         <span className="text-body font-medium text-balance text-foreground">{words}</span>
@@ -58,6 +93,6 @@ function PaceStat({ label, value, words, tone }: { label: string; value: string;
           <span className="font-sans text-meta font-normal text-muted-foreground">/day</span>
         </span>
       )}
-    </p>
+    </span>
   )
 }
