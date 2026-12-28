@@ -35,7 +35,7 @@ func options(in Insights) map[string][2]int64 {
 	return out
 }
 
-func TestInsightsCovered(t *testing.T) {
+func TestInsights(t *testing.T) {
 	in := insightsHousehold()
 	in.PickedMonth = feb(1)
 	got := BuildInsights(in)
@@ -46,11 +46,8 @@ func TestInsightsCovered(t *testing.T) {
 	if want := map[string][2]int64{"2027-01": {210, 9}, "2027-02": {1700, 37}, "2027-03": {3700, 46}}; !reflect.DeepEqual(options(got), want) {
 		t.Fatalf("months = %v, want %v", options(got), want)
 	}
-	if got.Pace.Dollars != (PaceDollars{NeededPerDay: 37, ActualPerDay: 32}) || got.GapDollars != 5 {
-		t.Fatalf("pace = %+v, gap %d", got.Pace.Dollars, got.GapDollars)
-	}
-	if got.SetBy == nil || *got.SetBy != (PaceMark{Name: "Rent", On: feb(1)}) {
-		t.Fatalf("set by %+v", got.SetBy)
+	if got.Pace.Dollars != (PaceDollars{NeededPerDay: 37, ActualPerDay: 32}) {
+		t.Fatalf("pace = %+v", got.Pace.Dollars)
 	}
 	if !reflect.DeepEqual(got.Funded, []string{"2026-12"}) {
 		t.Fatalf("funded = %v", got.Funded)
@@ -60,12 +57,13 @@ func TestInsightsCovered(t *testing.T) {
 		t.Fatalf("cover = %+v, pace after %v", got.Cover, got.CoverPace)
 	}
 	f := got.Forecast
-	if f.Status != ForecastCovered || f.EndsOn != feb(28) || f.Free != 25000 || f.Bills != 170000 {
+	// $250 now against $1,700: it pays Jan 14 and Jan 20, not Feb 1's rent.
+	if f.Status != ForecastShort || f.EndsOn != feb(28) || f.Free != 25000 || f.Have != 25000 || f.Bills != 170000 || f.Spare != -145000 || f.ShortDollars != 1450 || f.RunsOutOn == nil || *f.RunsOutOn != feb(1) {
 		t.Fatalf("forecast = %+v", f)
 	}
-	// $250 + 35 days of $32 - $1,310 due by then.
-	if c := f.Closest; c.Name != "Rent" || c.On != feb(1) || c.Expected != 112000 || c.Due != 131000 || c.Have != 137000 || c.Spare != 6000 || c.SpareDollars != 60 {
-		t.Fatalf("closest = %+v", c)
+	// 62 days of $32 keep every date covered: $60 to spare on Feb 1, $534 at the end.
+	if w := f.WithIncome; w == nil || !w.InTime || w.On != feb(28) || w.Expected != 62*3200 || w.Due != 170000 || w.Spare != 53400 || w.SpareDollars != 534 || w.ShortDollars != 0 {
+		t.Fatalf("with income = %+v", w)
 	}
 	if f.HaveAtEnd != 25000+62*3200 {
 		t.Fatalf("at the end = %d", f.HaveAtEnd)
@@ -79,8 +77,8 @@ func TestInsightsAutomatic(t *testing.T) {
 	in := insightsHousehold()
 	// Four days left in December: the next month counts, which is January.
 	got := BuildInsights(in)
-	if got.Month != "2027-01" || got.Picked || got.AutomaticOn != nil || got.Pace.Dollars.NeededPerDay != 9 || got.GapDollars != 9-32 {
-		t.Fatalf("got %s, picked %v, pace %+v, gap %d", got.Month, got.Picked, got.Pace.Dollars, got.GapDollars)
+	if got.Month != "2027-01" || got.Picked || got.AutomaticOn != nil || got.Pace.Dollars.NeededPerDay != 9 {
+		t.Fatalf("got %s, picked %v, pace %+v", got.Month, got.Picked, got.Pace.Dollars)
 	}
 	// A pick that's over is Automatic again, and so is Home.
 	in.PickedMonth = DateOf(2026, time.November, 1)
@@ -116,37 +114,59 @@ func TestPickedMonthOnHome(t *testing.T) {
 	}
 }
 
-func TestInsightsShort(t *testing.T) {
+// Only money that's already there makes a month covered (D122).
+func TestForecastCovered(t *testing.T) {
+	in := insightsHousehold()
+	in.PickedMonth, in.Accounts[1].Free = feb(1), 155000
+	f := BuildInsights(in).Forecast
+	if f.Status != ForecastCovered || f.Spare != 0 || f.RunsOutOn != nil || f.WithIncome != nil {
+		t.Fatalf("exactly enough = %+v", f)
+	}
+	// It needs no deposits to say so.
+	in.HasDeposits, in.Deposits = false, 0
+	if f := BuildInsights(in).Forecast; f.Status != ForecastCovered {
+		t.Fatalf("no deposits = %+v", f)
+	}
+	// A cent less isn't, however fast your pace is.
+	in = insightsHousehold()
+	in.PickedMonth, in.Deposits, in.Accounts[1].Free = feb(1), 28000000, 154999
+	if f := BuildInsights(in).Forecast; f.Status != ForecastShort || f.ShortDollars != 1 || *f.RunsOutOn != feb(20) || !f.WithIncome.InTime {
+		t.Fatalf("a cent short = %+v, with income %+v", f, f.WithIncome)
+	}
+}
+
+func TestForecastShortWithIncome(t *testing.T) {
 	in := insightsHousehold()
 	in.PickedMonth, in.Deposits = feb(1), 56000 // $20 a day
 	f := BuildInsights(in).Forecast
-	if c := f.Closest; f.Status != ForecastShort || c.Name != "Rent" || c.Spare != -36000 || c.ShortDollars != 360 || !f.ShortAfter {
-		t.Fatalf("forecast = %+v, closest %+v", f, c)
+	// $250 + 35 days of $20 - $1,310 due by then.
+	if w := f.WithIncome; f.ShortDollars != 1450 || w.InTime || w.On != feb(1) || w.Expected != 70000 || w.Due != 131000 || w.Spare != -36000 || w.ShortDollars != 360 {
+		t.Fatalf("forecast = %+v, with income %+v", f, w)
 	}
 
 	// Leaving Savings out takes its free money, not its bills.
 	in.LeftOut = []string{"sav", "gone"}
 	f = BuildInsights(in).Forecast
-	if f.Free != 15000 || f.Closest.ShortDollars != 460 || f.Accounts[1].Counted || !f.Accounts[0].Counted || f.Bills != 170000 {
-		t.Fatalf("without savings = %+v, closest %+v", f, f.Closest)
+	if f.Free != 15000 || f.ShortDollars != 1550 || f.WithIncome.ShortDollars != 460 || f.Accounts[1].Counted || !f.Accounts[0].Counted || f.Bills != 170000 {
+		t.Fatalf("without savings = %+v, with income %+v", f, f.WithIncome)
 	}
 
 	// Money missing from an account counts, left out or not.
 	in.Accounts[1] = FreeAccount{ID: "sav", Name: "Savings", Short: 4000}
 	f = BuildInsights(in).Forecast
-	if f.Missing != 4000 || f.Closest.ShortDollars != 500 {
-		t.Fatalf("with an account short = %+v, closest %+v", f, f.Closest)
+	if f.Missing != 4000 || f.Have != 11000 || f.WithIncome.ShortDollars != 500 {
+		t.Fatalf("with an account short = %+v, with income %+v", f, f.WithIncome)
 	}
 }
 
-// The first bill that comes up short leads, even when a later one is shorter.
+// The first date still short leads, even when a later one is shorter.
 func TestForecastFirstShort(t *testing.T) {
 	in := insightsHousehold()
 	in.PickedMonth, in.Deposits, in.Accounts = feb(1), 2800, nil // $1 a day
 	f := BuildInsights(in).Forecast
 	// 17 days at $1 against $90.
-	if c := f.Closest; c.Name != "Car" || c.On != jan(14) || c.ShortDollars != 73 || !f.ShortAfter {
-		t.Fatalf("closest %+v, after %v", c, f.ShortAfter)
+	if w := f.WithIncome; w.On != jan(14) || w.ShortDollars != 73 || *f.RunsOutOn != jan(14) {
+		t.Fatalf("with income %+v, runs out %v", w, f.RunsOutOn)
 	}
 }
 
@@ -154,12 +174,12 @@ func TestInsightsLateBill(t *testing.T) {
 	in := insightsHousehold()
 	in.Plans = []HomePlan{single("l", "Fine", 30000, 0, dec(1), dec(20))}
 	got := BuildInsights(in)
-	if got.Month != "2026-12" || got.SetBy == nil || !got.SetBy.Late || got.SetBy.On != dec(20) {
-		t.Fatalf("got %s, set by %+v", got.Month, got.SetBy)
+	if got.Month != "2026-12" {
+		t.Fatalf("got %s", got.Month)
 	}
 	// Needed today, so nothing that comes in later helps.
-	if c := got.Forecast.Closest; c.On != dec(28) || !c.Late || c.Expected != 0 || c.Spare != -5000 {
-		t.Fatalf("closest = %+v", c)
+	if w := got.Forecast.WithIncome; w.InTime || w.On != dec(28) || w.Expected != 0 || w.Spare != -5000 || *got.Forecast.RunsOutOn != dec(28) {
+		t.Fatalf("with income = %+v", w)
 	}
 }
 
@@ -168,7 +188,7 @@ func TestInsightsNothingToCover(t *testing.T) {
 	in.PickedMonth = jan(1)
 	in.Plans = []HomePlan{single("a", "Car", 9000, 9000, dec(1), jan(14)), single("g", "Trip", 200000, 0, dec(1), mar(18))}
 	got := BuildInsights(in)
-	if got.Pace.NeededPerDay != 0 || got.SetBy != nil || got.Cover != nil || got.Forecast.Status != ForecastFunded || !reflect.DeepEqual(got.Funded, []string{"2027-01"}) {
+	if got.Pace.NeededPerDay != 0 || got.Cover != nil || got.Forecast.Status != ForecastFunded || !reflect.DeepEqual(got.Funded, []string{"2027-01"}) {
 		t.Fatalf("funded = %+v", got)
 	}
 	// The picked month stays in the menu, funded.
@@ -177,13 +197,13 @@ func TestInsightsNothingToCover(t *testing.T) {
 	}
 
 	in.PickedMonth, in.Plans = 0, nil
-	if got := BuildInsights(in); got.Month != "2026-12" || got.Picked || got.Forecast.Status != ForecastFunded || got.Forecast.Closest != nil {
+	if got := BuildInsights(in); got.Month != "2026-12" || got.Picked || got.Forecast.Status != ForecastFunded || got.Forecast.RunsOutOn != nil {
 		t.Fatalf("empty = %+v", got)
 	}
 
 	in = insightsHousehold()
 	in.HasDeposits, in.Deposits, in.FirstDeposit = false, 0, dec(1)
-	if f := BuildInsights(in).Forecast; f.Status != ForecastNone || f.Bills != 21000 || f.Free != 25000 {
+	if f := BuildInsights(in).Forecast; f.Status != ForecastCovered || f.SpareDollars != 40 || f.WithIncome != nil {
 		t.Fatalf("no deposits = %+v", f)
 	}
 }

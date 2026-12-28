@@ -2159,10 +2159,6 @@ export interface components {
             has_deposits: boolean;
             /** @description actual: the same as Home's. needed: through month, never the week's */
             pace: components["schemas"]["Pace"];
-            /** @description needed - actual per day, as shown: positive is to go, negative is ahead */
-            gap_dollars: number;
-            /** @description the due date the needed pace comes from; null when nothing needs money */
-            set_by: components["schemas"]["PaceMark"] | null;
             /** @description months through this one that had something due and need nothing more */
             funded_months: string[];
             /** @description Home's offer; null too when month needs nothing */
@@ -2183,19 +2179,13 @@ export interface components {
                 needed_per_day: number;
             };
         };
-        /** @description a bill on a day: Rent on Feb 1 */
-        PaceMark: {
-            name: string;
-            on: components["schemas"]["Date"];
-            late: boolean;
-        };
-        /** @description will the money be there by every due date? free - missing + expected - due */
+        /** @description does today's money cover everything due through the month? free - missing - bills = spare */
         Forecast: {
             /**
-             * @description funded: nothing through the month needs money. no_deposits: nothing to estimate from yet
+             * @description funded: nothing through the month needs money. covered: today's money is enough, with nothing more coming in
              * @enum {string}
              */
-            status: "funded" | "no_deposits" | "covered" | "short";
+            status: "funded" | "covered" | "short";
             ends_on: components["schemas"]["Date"];
             /** @description money no target has in the accounts that count */
             free_cents: number;
@@ -2210,27 +2200,35 @@ export interface components {
             }[];
             /** @description everything due through the month */
             bills_cents: number;
-            /** @description free - missing + what's expected by ends_on */
+            /** @description free - missing */
+            have_cents: number;
+            /** @description have - bills; negative is short */
+            spare_cents: number;
+            /** @description rounded up; 0 when covered */
+            short_dollars: number;
+            /** @description rounded down */
+            spare_dollars: number;
+            /** @description the first due date today's money doesn't reach; null when it covers them all */
+            runs_out_on: components["schemas"]["Date"] | null;
+            /** @description have + what's expected by ends_on */
             have_at_end_cents: number;
             /** @description everything due through each due date, soonest first; late ones count today */
             points: {
                 on: components["schemas"]["Date"];
                 due_cents: number;
             }[];
-            /** @description the first due date that comes up short, or the one with the least to spare */
-            closest: components["schemas"]["ForecastDay"] | null;
-            /** @description later due dates come up short too */
-            short_after: boolean;
+            /** @description the same with expected income; null when today's money is enough, or before the first deposit */
+            with_income: components["schemas"]["ForecastIncome"] | null;
         };
-        ForecastDay: {
-            name: string;
+        /** @description have + expected - due = spare, on the first due date still short, or on the month's last day when none is */
+        ForecastIncome: {
+            /** @description every due date is covered */
+            in_time: boolean;
             on: components["schemas"]["Date"];
-            late: boolean;
             /** @description estimate: your pace x the days from tomorrow, in whole dollars */
             expected_cents: number;
             /** @description everything due through this day */
             due_cents: number;
-            have_cents: number;
             /** @description negative is short */
             spare_cents: number;
             /** @description rounded up; 0 when covered */

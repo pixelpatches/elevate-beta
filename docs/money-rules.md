@@ -122,25 +122,27 @@ like it lowers the pace.
 through one month: the picked one, or the one Automatic chose.
 
 - **Pace**: Home's "Your pace", and the month pace through that month, never the
-  week's. `gap_dollars` is the difference between the two numbers shown.
-  `set_by` is the due date the needed pace comes from. If several bills are due
-  that day, it names the one that needs the most.
+  week's.
 - **Months to pick**: from the first that needs money to six months ahead, each
   with everything still needed through it, earlier months included.
-- **Forecast**: for every due date through the month,
-  `free - missing + expected - due`.
+- **Forecast**: does today's money cover everything due through the month?
+  `free - missing - bills`. Income that hasn't come in never makes a month
+  covered.
   - `free` is money no target has, in the accounts that count. Leaving an
     account out leaves out only that. Its bills still count.
   - `missing` is how much accounts hold less than their targets count on. It
     counts even for an account that's left out.
-  - `expected` is an estimate: your pace × the days from tomorrow through that
-    date, rounded down to whole dollars.
-  - `due` is what's still needed by then. Late bills count today. A split bill
-    counts in the month the whole bill is due, by its weekly dates.
-- **Verdict**: `short` when any date comes up short, and the first one leads.
-  Otherwise `covered`, and the date with the least to spare leads. `funded` when
-  nothing through the month needs money. `no_deposits` before the first deposit,
-  since there's nothing to estimate from.
+  - `bills` is what's still needed through the month's end. Late bills count
+    today. A split bill counts in the month the whole bill is due, by its weekly
+    dates.
+- **Verdict**: `covered` when today's money is enough, else `short`. `funded`
+  when nothing through the month needs money. `runs_out_on` is the first due
+  date today's money doesn't reach.
+- **With expected income** (`with_income`), only when it's short: the same sum
+  on every due date, plus your pace × the days from tomorrow through that date,
+  rounded down to whole dollars. `in_time` when every date is covered, and it
+  shows the month's last day. Otherwise it shows the first date still short.
+  Before the first deposit there's nothing to estimate from.
 - **Pace and forecast can disagree**: the forecast counts money that isn't in a
   target, the pace doesn't.
 - **Deposits**: the same ones "Your pace" counts, per day: the last four 7-day
