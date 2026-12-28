@@ -7,7 +7,7 @@ Root rules in [../CLAUDE.md](../CLAUDE.md) apply too.
 ```
 src/
   app/        start-up, router, app shell, bottom bar, pwa/
-  features/   one folder per flow: auth, setup, home, add-funds, deduct, targets, accounts
+  features/   one folder per flow: auth, setup, home, add-funds, deduct, targets, accounts, settings
   ds/         design system (Storybook documents it)
   lib/        API client, money/date formatting, Supabase client, storage/
 ```

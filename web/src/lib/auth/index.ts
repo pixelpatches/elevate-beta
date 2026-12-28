@@ -117,7 +117,7 @@ export function setNewPassword(password: string): Promise<Result> {
 /**
  * Changes the signed-in login's password, once the current one checks out.
  * `wrong_login` = the current password is wrong. Signs in again to check it,
- * which Supabase asks for anyway when a session is old. Supabase then ends
+ * which also gives Supabase the fresh session it can ask for. Supabase then ends
  * every other phone's session.
  */
 export async function changePassword(email: string, currentPassword: string, newPassword: string): Promise<Result> {

@@ -1,18 +1,18 @@
-import { useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { Button, CtaFooter, IconButton, InlineMessage, PageHeading, PasswordField, Screen } from '@/ds'
 import { changePassword, useSession, type AuthProblem } from '@/lib/auth'
+import { useGoBack } from '@/lib/nav'
 import { showEntryToast } from '@/lib/toast'
 import { focusField, PASSWORD_MIN, problemMessage } from '../copy'
 
 const CURRENT_ID = 'current-password'
 const NEW_ID = 'new-password'
 
-// Reached from Menu while signed in. Asks for the current password, so a
+// Reached from Settings while signed in. Asks for the current password, so a
 // phone left unlocked can't be used to change it. Like Sign in, nothing is
 // flagged until the button is pressed.
 export function ChangePasswordScreen() {
-  const navigate = useNavigate()
+  const goBack = useGoBack()
   const email = useSession()?.user.email ?? ''
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
@@ -22,7 +22,6 @@ export function ChangePasswordScreen() {
   const [nextError, setNextError] = useState<string | undefined>()
   const [problem, setProblem] = useState<AuthProblem | null>(null)
   const longEnough = next.length >= PASSWORD_MIN
-  const home = () => void navigate({ to: '/', replace: true })
 
   function showErrors(forCurrent: string | undefined, forNext: string | undefined) {
     setCurrentError(forCurrent)
@@ -45,7 +44,7 @@ export function ChangePasswordScreen() {
       setDone(true)
       setTimeout(() => {
         showEntryToast({ id: `password-${Date.now()}`, message: 'Password changed.', detail: 'Other phones need it to sign in.' })
-        home()
+        goBack()
       }, 600)
     } else if (result.problem === 'wrong_login') {
       showErrors('That’s not your current password.', undefined)
@@ -63,7 +62,7 @@ export function ChangePasswordScreen() {
   return (
     <form onSubmit={(e) => void onSubmit(e)} noValidate className="contents">
       <Screen
-        topLeft={<IconButton icon="back" label="Back to Home" unavailable={pending} onClick={home} />}
+        topLeft={<IconButton icon="back" label="Back" unavailable={pending} onClick={goBack} />}
         footer={
           <CtaFooter
             note={message ? <InlineMessage tone="attention" live="assertive" title={message.title}>{message.body}</InlineMessage> : undefined}
