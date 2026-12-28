@@ -1336,7 +1336,7 @@ components:
         all_funded: { type: boolean }
     Insights:
       type: object
-      required: [today, month, picked, automatic_on, months, has_deposits, pace, gap_dollars, set_by, funded_months, cover, cover_pace_dollars, forecast, deposits]
+      required: [today, month, picked, automatic_on, months, has_deposits, pace, funded_months, cover, cover_pace_dollars, forecast, deposits]
       properties:
         today: { $ref: "#/components/schemas/Date" }
         month: { type: string, example: 2027-02, description: "what the pace and forecast look through: the picked month, or the one Automatic chose" }
@@ -1349,10 +1349,6 @@ components:
         pace:
           allOf: [{ $ref: "#/components/schemas/Pace" }]
           description: "actual: the same as Home's. needed: through month, never the week's"
-        gap_dollars: { type: integer, description: "needed - actual per day, as shown: positive is to go, negative is ahead" }
-        set_by:
-          oneOf: [{ $ref: "#/components/schemas/PaceMark" }, { type: "null" }]
-          description: the due date the needed pace comes from; null when nothing needs money
         funded_months: { type: array, description: months through this one that had something due and need nothing more, items: { type: string } }
         cover:
           oneOf: [{ $ref: "#/components/schemas/CoverOffer" }, { type: "null" }]
@@ -1375,20 +1371,12 @@ components:
           properties:
             to_go: { type: integer }
             needed_per_day: { type: integer }
-    PaceMark:
-      type: object
-      description: "a bill on a day: Rent on Feb 1"
-      required: [name, on, late]
-      properties:
-        name: { type: string }
-        on: { $ref: "#/components/schemas/Date" }
-        late: { type: boolean }
     Forecast:
       type: object
-      description: "will the money be there by every due date? free - missing + expected - due"
-      required: [status, ends_on, free_cents, missing_cents, accounts, bills_cents, have_at_end_cents, points, closest, short_after]
+      description: "does today's money cover everything due through the month? free - missing - bills = spare"
+      required: [status, ends_on, free_cents, missing_cents, accounts, bills_cents, have_cents, spare_cents, short_dollars, spare_dollars, runs_out_on, have_at_end_cents, points, with_income]
       properties:
-        status: { type: string, enum: [funded, no_deposits, covered, short], description: "funded: nothing through the month needs money. no_deposits: nothing to estimate from yet" }
+        status: { type: string, enum: [funded, covered, short], description: "funded: nothing through the month needs money. covered: today's money is enough, with nothing more coming in" }
         ends_on: { $ref: "#/components/schemas/Date" }
         free_cents: { type: integer, description: money no target has in the accounts that count }
         missing_cents: { type: integer, description: how much accounts hold less than their targets count on }
@@ -1403,7 +1391,14 @@ components:
               free_cents: { type: integer }
               counted: { type: boolean }
         bills_cents: { type: integer, description: everything due through the month }
-        have_at_end_cents: { type: integer, description: free - missing + what's expected by ends_on }
+        have_cents: { type: integer, description: free - missing }
+        spare_cents: { type: integer, description: have - bills; negative is short }
+        short_dollars: { type: integer, description: rounded up; 0 when covered }
+        spare_dollars: { type: integer, description: rounded down }
+        runs_out_on:
+          oneOf: [{ $ref: "#/components/schemas/Date" }, { type: "null" }]
+          description: the first due date today's money doesn't reach; null when it covers them all
+        have_at_end_cents: { type: integer, description: have + what's expected by ends_on }
         points:
           type: array
           description: "everything due through each due date, soonest first; late ones count today"
@@ -1413,20 +1408,18 @@ components:
             properties:
               on: { $ref: "#/components/schemas/Date" }
               due_cents: { type: integer }
-        closest:
-          oneOf: [{ $ref: "#/components/schemas/ForecastDay" }, { type: "null" }]
-          description: the first due date that comes up short, or the one with the least to spare
-        short_after: { type: boolean, description: later due dates come up short too }
-    ForecastDay:
+        with_income:
+          oneOf: [{ $ref: "#/components/schemas/ForecastIncome" }, { type: "null" }]
+          description: "the same with expected income; null when today's money is enough, or before the first deposit"
+    ForecastIncome:
       type: object
-      required: [name, on, late, expected_cents, due_cents, have_cents, spare_cents, short_dollars, spare_dollars]
+      description: "have + expected - due = spare, on the first due date still short, or on the month's last day when none is"
+      required: [in_time, on, expected_cents, due_cents, spare_cents, short_dollars, spare_dollars]
       properties:
-        name: { type: string }
+        in_time: { type: boolean, description: every due date is covered }
         on: { $ref: "#/components/schemas/Date" }
-        late: { type: boolean }
         expected_cents: { type: integer, description: "estimate: your pace x the days from tomorrow, in whole dollars" }
         due_cents: { type: integer, description: everything due through this day }
-        have_cents: { type: integer }
         spare_cents: { type: integer, description: negative is short }
         short_dollars: { type: integer, description: rounded up; 0 when covered }
         spare_dollars: { type: integer, description: rounded down }

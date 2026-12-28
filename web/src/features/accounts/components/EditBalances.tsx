@@ -33,7 +33,7 @@ export function EditBalances({ accounts, onClose }: { accounts: Account[]; onClo
   const settled = useSettled(JSON.stringify(changes))
   const preview = useBalancesPreview(JSON.parse(settled) as typeof changes)
 
-  const blocked = rows.some((r) => r.cents === null) ? copy.editAll.empty : changes.length === 0 ? copy.editAll.nothing : !online ? copy.form.offline : undefined
+  const blocked = rows.some((r) => r.cents === null) ? copy.editAll.empty : changes.length === 0 ? copy.editAll.nothing : !online ? copy.editAll.offline : undefined
 
   function submit(e: FormEvent) {
     e.preventDefault()

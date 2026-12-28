@@ -25,13 +25,15 @@ export const copy = {
     title: 'Forecast',
     accounts: 'Accounts',
     accountsFoot: 'Turning one off leaves out its money that isn’t in a target. Its bills still count.',
-    none: { title: 'No forecast yet', body: 'Log a deposit, and Elevate can estimate what’s coming in.', action: 'Add funds' },
+    noDeposits: 'Log a deposit to see whether your pace gets you there.',
+    addFunds: 'Add funds',
     funded: 'Nothing left to cover',
     free: 'Not in a target yet',
     missing: 'Missing from accounts',
     expected: 'Expected income',
     estimate: 'Estimate',
-    due: 'Bills due by then',
+    have: 'Money you have now',
+    runsOut: 'Today’s money runs out',
     spare: 'To spare',
     short: 'Short',
   },
@@ -67,23 +69,14 @@ export function monthMenu(i: Insights) {
 
 export function paceWords(i: Insights) {
   const covered = i.pace.needed_per_day_cents === 0
-  const by = i.set_by
-  const mark = i.has_deposits ? 'the mark' : 'the pace needed'
   return {
     actual: 'Your pace, last 4 weeks',
     actualWords: i.has_deposits ? undefined : 'Log a deposit to see it',
     needed: paceNeeded(i.month),
     neededWords: covered ? paceCovered : undefined,
-    /** "$5 a day to go." */
-    gap:
-      covered || !i.has_deposits
-        ? undefined
-        : i.gap_dollars > 0
-          ? `${formatDollars(i.gap_dollars)} a day to go.`
-          : i.gap_dollars < 0
-            ? `${formatDollars(-i.gap_dollars)} a day ahead.`
-            : 'Right on pace.',
-    note: covered ? fundedMonths(i.funded_months) : by ? (by.late ? `${by.name} was due ${monthDay(by.on)}, so it sets ${mark}.` : `${by.name} on ${monthDay(by.on)} sets ${mark}.`) : undefined,
+    note: covered ? fundedMonths(i.funded_months) : undefined,
+    /** Nothing to compare before the first deposit, or once nothing is needed. */
+    hasBar: !covered && i.has_deposits,
     bar: `${formatDollars(i.pace.dollars.actual_per_day)} a day; ${formatDollars(i.pace.dollars.needed_per_day)} needed`,
   }
 }
@@ -107,37 +100,43 @@ export function accountsMenu(i: Insights) {
   }
 }
 
-/** The forecast in words: its verdict, then why. */
+/** The forecast in words. "Covered" is only ever about money that's already there (D122). */
 export function verdict(i: Insights): { title: string; body: string } {
   const f = i.forecast
-  const c = f.closest
-  const pace = `${formatDollars(i.pace.dollars.actual_per_day)}/day`
-  if (f.status === 'funded' || !c) {
+  const month = monthName(i.month)
+  if (f.status === 'funded') {
     const next = i.months.find((m) => m.month > i.month)
     return { title: copy.forecast.funded, body: `Every bill through ${monthDay(f.ends_on)} has its money.${next ? ` Pick ${monthName(next.month)} to look further.` : ''}` }
   }
-  const day = dayWords(c.on, i.today)
-  if (f.status === 'short') {
-    const why = c.late ? `${c.name} is late and still needs money.` : `At ${pace}, ${c.name} comes up short.`
-    return { title: `Short ${formatDollars(c.short_dollars)} ${day === 'today' ? day : `on ${day}`}`, body: `${why}${f.short_after ? ' Later bills do too.' : ''}` }
-  }
-  return { title: `Covered through ${monthName(i.month)}`, body: `If you keep up ${pace}. ${c.name} ${day === 'today' ? day : `on ${day}`} is the closest call.` }
+  if (f.status === 'covered') return { title: `Covered through ${month}`, body: 'The money you have now is enough.' }
+  const title = `${formatDollars(f.short_dollars)} short for ${month}`
+  const w = f.with_income
+  if (!w) return { title, body: copy.forecast.noDeposits }
+  const day = dayWords(w.on, i.today)
+  const pace = `At ${formatDollars(i.pace.dollars.actual_per_day)}/day, you’d`
+  return { title, body: w.in_time ? `${pace} have it in time.` : `${pace} still be ${formatDollars(w.short_dollars)} short ${day === 'today' ? day : `on ${day}`}.` }
 }
 
+/** The date to look at: still short with income, else where today's money runs out, else the end. */
 export function chartMark(i: Insights) {
-  const c = i.forecast.closest
-  if (!c) return undefined
-  const short = c.spare_cents < 0
+  const f = i.forecast
+  const w = f.with_income
+  const on = w && !w.in_time ? w.on : (f.runs_out_on ?? f.ends_on)
+  const short = f.status === 'short'
   return {
-    // On the line that's higher: what's due when short, what you'll have when not.
-    cents: short ? c.due_cents : c.have_cents,
-    short,
-    label: short ? `Short ${formatDollars(c.short_dollars)}` : `${formatDollars(c.spare_dollars)} to spare`,
-    date: c.on === i.today ? 'Today' : monthDay(c.on),
+    on,
+    // On the step it can't reach when short, on the money when not.
+    cents: short ? (f.points.find((p) => p.on === on)?.due_cents ?? f.bills_cents) : f.have_cents,
+    short: w ? !w.in_time : short,
+    label: !short ? `${formatDollars(f.spare_dollars)} to spare` : w && !w.in_time ? `Short ${formatDollars(w.short_dollars)}` : copy.forecast.runsOut,
+    date: on === i.today ? 'Today' : monthDay(on),
   }
 }
 
-export const addsUp = (on: string, today: string) => `How ${dayWords(on, today)} adds up`
+export const keepUp = (i: Insights) => `If you keep up ${formatDollars(i.pace.dollars.actual_per_day)}/day`
+/** "To spare on Feb 28", "Short today". */
+export const resultOn = (cents: number, on: string, today: string) =>
+  `${cents < 0 ? copy.forecast.short : copy.forecast.spare} ${on === today ? 'today' : `on ${monthDay(on)}`}`
 export const billsBy = (on: string) => `Bills due by ${monthDay(on)}`
 
 const periods: Record<DepositPeriod, { display: string; label: string; meta: string }> = {

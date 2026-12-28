@@ -17,11 +17,12 @@ const meta = {
   tags: ['beta'],
   args: {
     days: 62,
-    haveCents: [25000, 223400],
+    haveCents: 25000,
+    withIncomeCents: 223400,
     due,
-    mark: { day: 35, cents: 137000, label: '$60 to spare', date: 'Feb 1' },
+    mark: { day: 35, cents: 131000, label: 'Today’s money runs out', date: 'Feb 1' },
     endLabel: 'Feb 28',
-    label: 'Covered through February. The closest call is Feb 1, with $60 to spare.',
+    label: '$1,450 short for February. Today’s money runs out, Feb 1.',
   },
   decorators: [(Story) => <Card className="w-88">{Story()}</Card>],
 } satisfies Meta<typeof ForecastChart>
@@ -29,19 +30,29 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** The dashed line stays above the steps, so every bill is covered. */
-export const Covered: Story = {}
+/** Today's money runs out on Feb 1, and expected income keeps every bill covered. */
+export const ShortForNow: Story = {}
 
-/** The steps climb over the dashed line on Feb 1. */
-export const Short: Story = {
+/** The steps climb over the dashed line too, on Feb 1. */
+export const StillShort: Story = {
   args: {
-    haveCents: [25000, 149000],
+    withIncomeCents: 149000,
     mark: { day: 35, cents: 131000, label: 'Short $360', short: true, date: 'Feb 1' },
-    label: 'Short $360 on Feb 1.',
+    label: '$1,450 short for February. Short $360, Feb 1.',
+  },
+}
+
+/** Today's money is enough, so there's no estimate to draw. */
+export const Covered: Story = {
+  args: {
+    haveCents: 185000,
+    withIncomeCents: undefined,
+    mark: { day: 62, cents: 185000, label: '$150 to spare', date: 'Feb 28' },
+    label: 'Covered through February. $150 to spare, Feb 28.',
   },
 }
 
 /** A tight date near an edge: its words move in, and that edge's own label steps aside. */
 export const NearTheStart: Story = {
-  args: { haveCents: [2000, 60000], due: [{ day: 3, cents: 9000 }, { day: 40, cents: 40000 }], mark: { day: 3, cents: 9000, label: 'Short $41', short: true, date: 'Dec 31' }, label: 'Short $41 on Dec 31.' },
+  args: { haveCents: 2000, withIncomeCents: 60000, due: [{ day: 3, cents: 9000 }, { day: 40, cents: 40000 }], mark: { day: 3, cents: 9000, label: 'Short $41', short: true, date: 'Dec 31' }, label: 'Short $41 on Dec 31.' },
 }

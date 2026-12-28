@@ -26,7 +26,6 @@ type due struct {
 	on     Date
 	left   Cents
 	target string // empty for a repeat that hasn't started
-	name   string
 	// month is the one it counts in: where the whole bill is due, or today's
 	// month once that's behind us.
 	month Date
@@ -44,14 +43,14 @@ func duesOf(plans []HomePlan, today Date) []due {
 		until = max(until, v.FinalDue.MonthEnd())
 		for _, s := range v.Slices {
 			if s.Remaining > 0 && (s.Status == SliceOpen || s.Status == SliceLate) {
-				out = append(out, due{on: s.DueOn, left: s.Remaining, target: s.ID, name: p.Targets[s.ID].Name, month: max(this, v.FinalDue.MonthStart())})
+				out = append(out, due{on: s.DueOn, left: s.Remaining, target: s.ID, month: max(this, v.FinalDue.MonthStart())})
 			}
 		}
 	}
 	// They have no weekly targets yet, so each counts whole on its due date.
 	for _, r := range plannedRepeats(plans, until, math.MaxInt64) {
 		if m := r.billDue.MonthStart(); m > this {
-			out = append(out, due{on: r.slice.DueOn, left: r.slice.Goal, name: r.name, month: m})
+			out = append(out, due{on: r.slice.DueOn, left: r.slice.Goal, month: m})
 		}
 	}
 	slices.SortStableFunc(out, func(a, b due) int { return cmp.Compare(a.on, b.on) })

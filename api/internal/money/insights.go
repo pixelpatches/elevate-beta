@@ -28,12 +28,6 @@ type Insights struct {
 	// Pace is the same "Your pace" as Home's, and the pace needed through
 	// Month (never the week's).
 	Pace Pace `json:"pace"`
-	// GapDollars is needed minus actual, in the whole dollars shown: positive
-	// is "$5 a day to go", negative is ahead.
-	GapDollars int64 `json:"gap_dollars"`
-	// SetBy is the bill whose due date asks for the needed pace; nil when
-	// nothing needs money.
-	SetBy *PaceMark `json:"set_by"`
 	// Funded are the months through Month that had something due and need
 	// nothing more.
 	Funded []string `json:"funded_months"`
@@ -57,13 +51,6 @@ type MonthOption struct {
 		ToGo         int64 `json:"to_go"`
 		NeededPerDay int64 `json:"needed_per_day"`
 	} `json:"dollars"`
-}
-
-// PaceMark is a bill on a day: "Rent on Feb 1".
-type PaceMark struct {
-	Name string `json:"name"`
-	On   Date   `json:"on"`
-	Late bool   `json:"late"`
 }
 
 // InsightsInput is what BuildInsights needs.
@@ -95,9 +82,9 @@ func BuildInsights(in InsightsInput) Insights {
 
 	out := Insights{
 		Today: today, Month: monthKey(month), Picked: picked, HasDeposits: in.HasDeposits,
-		Months: monthOptions(dues, month, today),
-		Pace:   recentPace(in.Deposits, in.FirstDeposit, today),
-		SetBy:  paceMark(due, today), Funded: mp.Funded,
+		Months:   monthOptions(dues, month, today),
+		Pace:     recentPace(in.Deposits, in.FirstDeposit, today),
+		Funded:   mp.Funded,
 		Forecast: forecast(in, due, month), Deposits: depositHistory(in),
 	}
 	if picked {
@@ -106,7 +93,6 @@ func BuildInsights(in InsightsInput) Insights {
 	}
 	out.Pace.NeededPerDay = mp.NeededPerDay
 	out.Pace = out.Pace.withDollars()
-	out.GapDollars = out.Pace.Dollars.NeededPerDay - out.Pace.Dollars.ActualPerDay
 
 	if len(due) == 0 {
 		return out
@@ -146,43 +132,17 @@ func monthOptions(dues []due, showing, today Date) []MonthOption {
 	return out
 }
 
-// dueDay is one day something is due, named after the bill that needs the most
-// on it.
-type dueDay struct {
-	on    Date
-	total Cents // everything due through this day
-	mark  PaceMark
-}
-
 // byDay adds dues up per day, soonest first. Late ones count on today.
-func byDay(dues []due, today Date) []dueDay {
-	var out []dueDay
-	var most, total Cents
+func byDay(dues []due, today Date) []ForecastStep {
+	out := []ForecastStep{}
+	var total Cents
 	for _, d := range dues {
 		on := max(d.on, today)
 		total += d.left
-		if len(out) == 0 || out[len(out)-1].on != on {
-			out, most = append(out, dueDay{on: on}), 0
+		if len(out) == 0 || out[len(out)-1].On != on {
+			out = append(out, ForecastStep{On: on})
 		}
-		day := &out[len(out)-1]
-		day.total = total
-		if d.left > most {
-			most = d.left
-			day.mark = PaceMark{Name: d.name, On: d.on, Late: d.on < today}
-		}
-	}
-	return out
-}
-
-// paceMark is the due date that steadyPace comes from, the soonest if two tie.
-func paceMark(dues []due, today Date) *PaceMark {
-	var out *PaceMark
-	var pace Cents
-	for _, d := range byDay(dues, today) {
-		if p := neededPerDay(d.total, d.on, today); p > pace {
-			pace = p
-			out = &d.mark
-		}
+		out[len(out)-1].Due = total
 	}
 	return out
 }
@@ -193,14 +153,13 @@ type ForecastStatus string
 const (
 	// ForecastFunded: nothing through the month needs money.
 	ForecastFunded ForecastStatus = "funded"
-	// ForecastNone: nothing came in yet, so there's nothing to estimate from.
-	ForecastNone    ForecastStatus = "no_deposits"
+	// ForecastCovered: today's money is enough, with nothing more coming in.
 	ForecastCovered ForecastStatus = "covered"
 	ForecastShort   ForecastStatus = "short"
 )
 
-// Forecast is whether the money will be there by every due date: what no
-// target has yet, plus what should come in at your pace, less what's due.
+// Forecast is whether today's money covers everything due through the month
+// (D122) and, when it doesn't, whether your pace makes up the difference.
 type Forecast struct {
 	Status ForecastStatus `json:"status"`
 	EndsOn Date           `json:"ends_on"` // the month's last day
@@ -210,14 +169,32 @@ type Forecast struct {
 	Missing  Cents             `json:"missing_cents"`
 	Accounts []ForecastAccount `json:"accounts"`
 	Bills    Cents             `json:"bills_cents"` // everything due through the month
-	// HaveAtEnd is Free less Missing plus what's expected by EndsOn.
+	Have     Cents             `json:"have_cents"`  // Free - Missing
+	ForecastSpare
+	// RunsOutOn is the first due date today's money doesn't reach; nil when
+	// it covers them all.
+	RunsOutOn *Date `json:"runs_out_on"`
+	// HaveAtEnd is Have plus what's expected by EndsOn.
 	HaveAtEnd Cents          `json:"have_at_end_cents"`
 	Points    []ForecastStep `json:"points"`
-	// Closest is the first due date that comes up short, or the one with the
-	// least to spare when none does.
-	Closest *ForecastDay `json:"closest"`
-	// ShortAfter: due dates past Closest come up short too.
-	ShortAfter bool `json:"short_after"`
+	// WithIncome adds what should come in at your pace; nil when today's money
+	// is enough, or before the first deposit.
+	WithIncome *ForecastIncome `json:"with_income"`
+}
+
+// ForecastSpare is what's left after the bills; negative is short.
+type ForecastSpare struct {
+	Spare Cents `json:"spare_cents"`
+	// ShortDollars is what's missing, rounded up; 0 when it's covered.
+	ShortDollars int64 `json:"short_dollars"`
+	SpareDollars int64 `json:"spare_dollars"` // rounded down
+}
+
+func spareOf(c Cents) ForecastSpare {
+	if c < 0 {
+		return ForecastSpare{Spare: c, ShortDollars: RoundUpDollars(-c)}
+	}
+	return ForecastSpare{Spare: c, SpareDollars: RoundDownDollars(c)}
 }
 
 // ForecastAccount is an account to count or leave out.
@@ -234,19 +211,15 @@ type ForecastStep struct {
 	Due Cents `json:"due_cents"`
 }
 
-// ForecastDay is how one due date adds up:
-// Free - Missing + Expected - Due = Spare.
-type ForecastDay struct {
-	PaceMark
-	// On is the day it's worked out for: today for a late bill.
+// ForecastIncome is how one day adds up with expected income:
+// Have + Expected - Due = Spare. It's the first due date that still comes up
+// short, or the month's last day when none does.
+type ForecastIncome struct {
+	InTime   bool  `json:"in_time"` // every due date is covered
 	On       Date  `json:"on"`
 	Expected Cents `json:"expected_cents"`
 	Due      Cents `json:"due_cents"`
-	Have     Cents `json:"have_cents"`
-	Spare    Cents `json:"spare_cents"` // negative is short
-	// ShortDollars is what's missing, rounded up; 0 when it's covered.
-	ShortDollars int64 `json:"short_dollars"`
-	SpareDollars int64 `json:"spare_dollars"` // rounded down
+	ForecastSpare
 }
 
 // expected is what should come in from tomorrow through a day at your pace,
@@ -261,7 +234,7 @@ func expected(deposits Cents, pace Pace, on, today Date) Cents {
 
 func forecast(in InsightsInput, dues []due, month Date) Forecast {
 	today := in.Today
-	f := Forecast{EndsOn: month.MonthEnd(), Accounts: []ForecastAccount{}, Points: []ForecastStep{}}
+	f := Forecast{Status: ForecastFunded, EndsOn: month.MonthEnd(), Accounts: []ForecastAccount{}, Points: byDay(dues, today)}
 	for _, a := range in.Accounts {
 		counted := !slices.Contains(in.LeftOut, a.ID)
 		f.Accounts = append(f.Accounts, ForecastAccount{AccountID: a.ID, Name: a.Name, Free: a.Free, Counted: counted})
@@ -271,36 +244,42 @@ func forecast(in InsightsInput, dues []due, month Date) Forecast {
 			f.Free += a.Free
 		}
 	}
+	for _, d := range dues {
+		f.Bills += d.left
+	}
 	pace := recentPace(in.Deposits, in.FirstDeposit, today)
-	have := f.Free - f.Missing
-	f.HaveAtEnd = have + expected(in.Deposits, pace, f.EndsOn, today)
+	f.Have = f.Free - f.Missing
+	f.HaveAtEnd = f.Have + expected(in.Deposits, pace, f.EndsOn, today)
+	f.ForecastSpare = spareOf(f.Have - f.Bills)
+	if len(dues) == 0 {
+		return f
+	}
+	if f.Spare >= 0 {
+		f.Status = ForecastCovered
+		return f
+	}
 
-	for _, d := range byDay(dues, today) {
-		f.Bills = d.total
-		f.Points = append(f.Points, ForecastStep{On: d.on, Due: d.total})
-		at := ForecastDay{PaceMark: d.mark, On: d.on, Due: d.total, Expected: expected(in.Deposits, pace, d.on, today)}
-		at.Have = have + at.Expected
-		at.Spare = at.Have - at.Due
-		if at.Spare < 0 {
-			at.ShortDollars = RoundUpDollars(-at.Spare)
-		} else {
-			at.SpareDollars = RoundDownDollars(at.Spare)
+	f.Status = ForecastShort
+	with := func(on Date, due Cents) *ForecastIncome {
+		e := expected(in.Deposits, pace, on, today)
+		return &ForecastIncome{On: on, Expected: e, Due: due, ForecastSpare: spareOf(f.Have + e - due)}
+	}
+	var short *ForecastIncome
+	for _, p := range f.Points {
+		if f.RunsOutOn == nil && f.Have < p.Due {
+			f.RunsOutOn = &p.On
 		}
-		if f.Closest != nil && f.Closest.Spare < 0 {
-			f.ShortAfter = f.ShortAfter || at.Spare < 0
-		} else if f.Closest == nil || at.Spare < f.Closest.Spare {
-			f.Closest = &at
+		if w := with(p.On, p.Due); short == nil && w.Spare < 0 {
+			short = w
 		}
 	}
 	switch {
-	case len(dues) == 0:
-		f.Status = ForecastFunded
 	case !in.HasDeposits:
-		f.Status = ForecastNone
-	case f.Closest.Spare < 0:
-		f.Status = ForecastShort
+	case short != nil:
+		f.WithIncome = short
 	default:
-		f.Status = ForecastCovered
+		f.WithIncome = with(f.EndsOn, f.Bills)
+		f.WithIncome.InTime = true
 	}
 	return f
 }

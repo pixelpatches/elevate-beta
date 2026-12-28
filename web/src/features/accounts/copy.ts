@@ -48,6 +48,7 @@ export const copy = {
     save: (n: number) => `Save ${balances(n)}`,
     nothing: 'Nothing changed yet', // NEW
     empty: 'Enter an amount',
+    offline: 'Reconnect to save',
   },
   add: {
     title: 'Add an account',
@@ -58,7 +59,7 @@ export const copy = {
     cta: (name: string) => `Add ${name}`,
     adding: 'Adding…', // NEW
     empty: 'Type a nickname first',
-    offline: 'Adding needs a connection', // NEW
+    offline: 'Reconnect to add',
   },
   targets: {
     title: 'Targets here',

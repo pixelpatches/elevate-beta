@@ -72,11 +72,6 @@ export const WithBar: Story = {
     actualLabel: 'Your pace, last 4 weeks',
     neededLabel: 'Pace needed through February',
     bar: <MarkBar goalCents={4440} savedCents={3200} markCents={3700} label="Your pace" valueText="$32 a day of the $37 needed" />,
-    note: (
-      <>
-        <span className="text-body font-semibold text-foreground">$5 a day to go.</span> Rent on Feb 1 sets the mark.
-      </>
-    ),
   },
 }
 
