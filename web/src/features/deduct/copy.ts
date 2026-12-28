@@ -60,9 +60,9 @@ export const copy = {
   },
   offline: {
     title: 'You’re offline.',
-    body: 'What you typed is still here. Deducting needs a connection.', // NEW
-    save: 'Deducting needs a connection', // NEW
-    suggest: 'Suggest needs a connection', // NEW
+    body: 'Your entry is still here. Reconnect to deduct it.', // NEW
+    save: 'Reconnect to deduct', // NEW
+    suggest: 'Reconnect to suggest', // NEW
   },
   retry: 'Try again',
 }

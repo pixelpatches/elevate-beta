@@ -66,10 +66,10 @@ export const copy = {
   },
   offline: {
     title: 'You’re offline.',
-    body: 'What you typed is still here. Adding needs a connection.', // NEW
-    save: 'Adding needs a connection', // NEW
-    suggest: 'Suggest needs a connection', // NEW
-    source: 'Saving needs a connection', // NEW
+    body: 'Your entry is still here. Reconnect to add it.', // NEW
+    save: 'Reconnect to add', // NEW
+    suggest: 'Reconnect to suggest', // NEW
+    source: 'Reconnect to save', // NEW
   },
   retry: 'Try again',
 }
