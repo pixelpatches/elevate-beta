@@ -16,8 +16,10 @@ import type { AccountDetails, PickTarget } from '@/lib/api'
 import { dueLabel } from '@/lib/dates'
 import { formatCents, formatDollars, parseCents } from '@/lib/money'
 import { useSettled, type Split } from '@/lib/split'
+import { useOnline } from '@/lib/online'
 import { copy, targetName } from '../copy'
 import { useDraftPreview, useSuggest } from '../hooks/useAddFunds'
+import { OfflineNote } from './OfflineNote'
 
 type Props = {
   amountCents: number
@@ -36,7 +38,8 @@ export function PickStep({ amountCents, sourceName, rows, linked, split, onBack,
   const suggest = useSuggest()
   const settled = useSettled(split.allocations)
   const preview = useDraftPreview(settled)
-  const showSkeleton = useDelayedFlag(rows.isPending, 300)
+  const online = useOnline()
+  const showSkeleton = useDelayedFlag(online && rows.isPending, 300)
   const after = new Map((preview.data?.targets ?? []).map((t) => [t.target_id, t]))
 
   const shown = (rows.data ?? []).filter((r) => !linked || r.account_id === linked.id)
@@ -70,6 +73,7 @@ export function PickStep({ amountCents, sourceName, rows, linked, split, onBack,
         </CtaFooter>
       }
     >
+      <OfflineNote />
       {split.suggested ? (
         <div className="flex min-h-11 items-center justify-between gap-2">
           <span className="flex items-center gap-2 text-meta text-soft-foreground">
@@ -88,11 +92,12 @@ export function PickStep({ amountCents, sourceName, rows, linked, split, onBack,
             icon="wand"
             className="shrink-0 whitespace-nowrap"
             pending={suggest.isPending}
+            blockedReason={online ? undefined : copy.offline.suggest}
             onClick={() => suggest.mutate({ amountCents, accountId: linked?.id }, { onSuccess: (s) => split.applySuggestion(s.allocations) })}
           >
             {copy.pick.suggest}
           </Button>
-          <span className="text-meta text-muted-foreground">{copy.pick.suggestHint}</span>
+          {online ? <span className="text-meta text-muted-foreground">{copy.pick.suggestHint}</span> : null}
         </div>
       )}
       {suggest.isError ? <InlineMessage className="mt-2" title={suggest.error.message} /> : null}

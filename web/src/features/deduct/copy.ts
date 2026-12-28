@@ -58,6 +58,12 @@ export const copy = {
     amount: (c: number, account: string) => `${formatCents(c)} from ${account}`,
     stays: (account: string, balance: number) => `${account} stays at ${formatCents(balance, { cents: 'always' })}.`,
   },
+  offline: {
+    title: 'You’re offline.',
+    body: 'What you typed is still here. Deducting needs a connection.', // NEW
+    save: 'Deducting needs a connection', // NEW
+    suggest: 'Suggest needs a connection', // NEW
+  },
   retry: 'Try again',
 }
 

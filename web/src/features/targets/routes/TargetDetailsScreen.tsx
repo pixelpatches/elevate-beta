@@ -56,7 +56,7 @@ function Details({ id, view }: { id: string; view: 'target' | 'bill' }) {
   const openTarget = (targetId: string, bill = false) => void navigate({ to: '/targets/$id', params: { id: targetId }, search: bill ? { view: 'bill' } : {} })
 
   const deduct = (
-    <Button variant="secondary" fullWidth className={cx(!online && 'opacity-60')} onClick={whenOnline('Deducting', () => void navigate({ to: '/deduct' }))}>
+    <Button variant="secondary" fullWidth className={cx(!online && 'opacity-60')} onClick={whenOnline('Deducting', () => void navigate({ to: '/deduct', search: { target: view === 'bill' ? undefined : id, bill: t?.bill_id } }))}>
       {copy.deduct}
     </Button>
   )

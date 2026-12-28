@@ -20,4 +20,6 @@ undo toast. `sheets/`: `openMoneySheet`, for sheets more than one feature
 opens; `app/MoneySheets` shows them. `toast/`: the undo toast's hand-off.
 
 `nav/`: `useGoBack`, back to the screen this one was opened from, or Home.
+`useFlowSteps`, a flow's steps kept in the URL so the phone's back gesture
+goes back one step.
 `online/`: `useOnline`.

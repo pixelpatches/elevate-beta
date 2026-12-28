@@ -1,6 +1,7 @@
 import { Button, CtaFooter, MoneyInput, PagedForm, TextField } from '@/ds'
 import { parseCents } from '@/lib/money'
 import { copy } from '../copy'
+import { OfflineNote } from './OfflineNote'
 
 type Props = {
   value: string
@@ -30,6 +31,7 @@ export function AmountStep({ value, onChange, note, onNoteChange, onNext, onClos
         </CtaFooter>
       }
     >
+      <OfflineNote />
       <form
         className="flex flex-col"
         onSubmit={(e) => {

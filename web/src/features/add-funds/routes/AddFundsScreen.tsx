@@ -1,10 +1,10 @@
-import { useNavigate, useRouteContext, useSearch } from '@tanstack/react-router'
-import { useRef, useState } from 'react'
+import { useRouteContext, useSearch } from '@tanstack/react-router'
+import { useState } from 'react'
 import { haptic } from '@/ds'
 import { undoEntry, type AccountDetails, type EntryPreview } from '@/lib/api'
 import { centsToInput, parseCents } from '@/lib/money'
-import { useGoBack } from '@/lib/nav'
-import { useSplit } from '@/lib/split'
+import { useFlowSteps } from '@/lib/nav'
+import { usePrefill, useSplit } from '@/lib/split'
 import { showEntryToast } from '@/lib/toast'
 import { AmountStep } from '../components/AmountStep'
 import { PickStep } from '../components/PickStep'
@@ -16,21 +16,20 @@ import { usePickList, useSaveAdd } from '../hooks/useAddFunds'
 /**
  * Add funds: four full pages (signed off): 1 Amount, 2 Source + optional
  * note, 3 Pick targets, 4 Preview; then Home with the undo toast.
- * The draft lives here, so Back never loses what was typed.
+ * The draft lives here and the step in the URL, so neither Back nor the
+ * phone's back gesture loses what was typed.
  *
  * After an account was adjusted up (D151) it opens on step 3 with the amount
  * filled in and no source to pick, and ends on the account's page.
  */
 export function AddFundsScreen() {
   const { linked } = useRouteContext({ from: '/add-funds' })
-  return <AddFunds key={linked?.id} linked={linked} />
+  return <AddFunds linked={linked} />
 }
 
 function AddFunds({ linked: loaded }: { linked?: AccountDetails }) {
-  const navigate = useNavigate()
   // As it was on opening: saving settles the gap, and the page must not change under the check.
   const [linked] = useState(loaded)
-  const [step, setStep] = useState(linked ? 3 : 1)
   const [amount, setAmount] = useState(linked?.gap ? centsToInput(linked.gap.assignable_cents) : '')
   const [source, setSource] = useState<{ id: string; name: string } | null>(null)
   const [note, setNote] = useState(linked?.gap?.note ?? '')
@@ -42,25 +41,11 @@ function AddFunds({ linked: loaded }: { linked?: AccountDetails }) {
   // Opened from Target details: that target starts picked with the whole
   // amount. Still editable, and once it's edited we leave it alone.
   const { target } = useSearch({ from: '/add-funds' })
-  const prefilled = useRef<string | null>(null)
-  const prefill = () => {
-    if (!target || !(rows.data ?? []).some((r) => r.target_id === target)) return
-    const picked = Object.entries(split.lines).filter(([, l]) => l.selected)
-    const untouched =
-      prefilled.current === null ? picked.length === 0 : picked.length === 1 && picked[0][0] === target && picked[0][1].value === prefilled.current
-    if (!untouched) return
-    const value = centsToInput(amountCents)
-    prefilled.current = value
-    split.setValue(target, value)
-  }
+  const prefill = usePrefill(split, amountCents, target && rows.data?.some((r) => r.target_id === target) ? { id: target } : undefined)
 
-  // Back to where it was opened: Home, or a target's details.
-  const close = useGoBack()
-  const top = () => window.scrollTo({ top: 0 })
-  const go = (n: number) => {
-    setStep(n)
-    top()
-  }
+  const reachable = linked || (amountCents > 0 && source) ? (split.done ? 4 : 3) : amountCents > 0 ? 2 : 1
+  // Close goes back to where it was opened: Home, or a target's details.
+  const { step, next, back, close, finish } = useFlowSteps({ first: linked ? 3 : 1, last: 4, reachable, locked: save.isPending || saved })
 
   const onSave = (p: EntryPreview) =>
     save.mutate(
@@ -74,7 +59,7 @@ function AddFunds({ linked: loaded }: { linked?: AccountDetails }) {
             const { id } = entry
             if (id) showEntryToast({ id, undo: () => undoEntry(id), ...(linked ? linkedToastWords(amountCents, linked, p.targets) : toastWords(amountCents, p.targets)) })
             if (linked) close()
-            else void navigate({ to: '/' })
+            else finish()
           }, 400)
         },
       },
@@ -82,7 +67,7 @@ function AddFunds({ linked: loaded }: { linked?: AccountDetails }) {
 
   switch (step) {
     case 1:
-      return <AmountStep value={amount} onChange={setAmount} onNext={() => go(2)} onClose={close} />
+      return <AmountStep value={amount} onChange={setAmount} onNext={next} onClose={close} />
     case 2:
       return (
         <SourceStep
@@ -91,10 +76,10 @@ function AddFunds({ linked: loaded }: { linked?: AccountDetails }) {
           note={note}
           onSourceChange={(id, name) => setSource(id ? { id, name } : null)}
           onNoteChange={setNote}
-          onBack={() => go(1)}
+          onBack={back}
           onNext={() => {
             prefill()
-            go(3)
+            next()
           }}
           onClose={close}
         />
@@ -107,8 +92,8 @@ function AddFunds({ linked: loaded }: { linked?: AccountDetails }) {
           rows={rows}
           linked={linked}
           split={split}
-          onBack={linked ? close : () => go(2)}
-          onNext={() => go(4)}
+          onBack={linked ? close : back}
+          onNext={next}
           onClose={close}
         />
       )
@@ -122,7 +107,7 @@ function AddFunds({ linked: loaded }: { linked?: AccountDetails }) {
           saved={saved}
           saveError={save.isError ? save.error.message : null}
           onSave={onSave}
-          onBack={() => go(3)}
+          onBack={back}
           onClose={close}
         />
       )

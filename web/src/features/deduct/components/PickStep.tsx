@@ -17,8 +17,10 @@ import { dueLabel } from '@/lib/dates'
 import { formatCents, formatDollars, parseCents } from '@/lib/money'
 import { useSettled, type Split } from '@/lib/split'
 import { shortName, targetName } from '@/lib/words'
+import { useOnline } from '@/lib/online'
 import { copy } from '../copy'
 import { useDraftPreview, useSuggest } from '../hooks/useDeduct'
+import { OfflineNote } from './OfflineNote'
 
 /** The filter's value for "All": no account id looks like this. */
 const ALL = 'all'
@@ -46,7 +48,8 @@ export function PickStep({ amountCents, rows, accounts, accountId, onAccountChan
   const suggest = useSuggest()
   const settled = useSettled(split.allocations)
   const preview = useDraftPreview(settled)
-  const showSkeleton = useDelayedFlag(rows.isPending, 300)
+  const online = useOnline()
+  const showSkeleton = useDelayedFlag(online && rows.isPending, 300)
   const after = new Map((preview.data?.targets ?? []).map((t) => [t.target_id, t]))
   const account = accounts.find((a) => a.id === accountId)
 
@@ -85,6 +88,7 @@ export function PickStep({ amountCents, rows, accounts, accountId, onAccountChan
         </CtaFooter>
       }
     >
+      <OfflineNote />
       {accounts.length > 1 && !linked ? (
         <SegmentedControl
           label={copy.pick.accounts}
@@ -116,6 +120,7 @@ export function PickStep({ amountCents, rows, accounts, accountId, onAccountChan
             icon="wand"
             className="shrink-0 whitespace-nowrap"
             pending={suggest.isPending}
+            blockedReason={online ? undefined : copy.offline.suggest}
             onClick={() =>
               suggest.mutate({ amountCents, accountId: accountId ?? undefined }, { onSuccess: (s) => split.applySuggestion(s.allocations) })
             }

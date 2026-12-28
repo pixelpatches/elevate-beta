@@ -42,6 +42,9 @@ export const NotTappable: Story = { args: { onOpen: undefined } }
 /** Two days or fewer: the day count turns amber. */
 export const DueSoon: Story = { args: { daysLeft: 1 } }
 
+/** Due today: the word, not “0 days”. */
+export const DueToday: Story = { args: { daysLeft: 0 } }
+
 /** A final slice whose day passed: amber, counting days late (never red). */
 export const Late: Story = { args: { daysLeft: -2 } }
 
