@@ -13,6 +13,7 @@
     "test:unit": "node --experimental-strip-types --no-warnings --test src/lib/money/money.test.mjs",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build --quiet",
+    "check:agent-docs": "node scripts/check-agent-docs.mjs",
     "tokens": "node scripts/build-tokens.mjs",
     "api:types": "openapi-typescript ../api/openapi.yaml -o src/lib/api/schema.d.ts"
   },
