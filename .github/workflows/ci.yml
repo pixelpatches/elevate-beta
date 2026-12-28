@@ -136,6 +136,8 @@ jobs:
         run: |
           npm run tokens
           git diff --exit-code -- ds-site/tokens.json || { echo "::error::Run 'npm run tokens' in web/ and commit ds-site/tokens.json."; exit 1; }
+      # ds-site/llms.txt is what AI agents read first; it must name every DS piece.
+      - run: npm run check:agent-docs
       # src/lib/api/schema.d.ts is generated from api/openapi.yaml; it must be current.
       - name: API types are up to date
         run: |
