@@ -7,12 +7,14 @@
 package httpapi
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"io"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/pixelpatches/elevate-beta/api/internal/auth"
@@ -64,6 +66,8 @@ func NewServer(cfg Config) http.Handler {
 	mux.Handle("POST /api/household/first-win-seen", s.household(s.firstWinSeen))
 	mux.Handle("POST /api/household/setup-done", s.household(s.setupDone))
 	mux.Handle("GET /api/home", s.household(s.home))
+	mux.Handle("GET /api/insights", s.household(s.insights))
+	mux.Handle("PUT /api/household/pace-through", s.household(s.setPaceThrough))
 	mux.Handle("GET /api/month", s.household(s.month))
 	mux.Handle("GET /api/cover", s.household(s.coverOffer))
 	mux.Handle("GET /api/cover/preview", s.household(s.previewCover))
@@ -213,7 +217,7 @@ func (s *server) setupDone(w http.ResponseWriter, r *http.Request, _ string, hh 
 // homeInput loads what Home's numbers and every before-and-after preview are
 // worked out from.
 func (s *server) homeInput(ctx context.Context, hh store.Household) (money.HomeInput, error) {
-	in := money.HomeInput{Today: hh.Today(s.cfg.Now()), WeekStartsOn: hh.WeekStartsOn}
+	in := money.HomeInput{Today: hh.Today(s.cfg.Now()), WeekStartsOn: hh.WeekStartsOn, PickedMonth: hh.PaceThrough}
 	var err error
 	if in.Plans, err = s.db.LoadPlans(ctx, hh); err != nil {
 		return in, err
@@ -289,6 +293,72 @@ func (s *server) month(w http.ResponseWriter, r *http.Request, _ string, hh stor
 		}
 	}
 	writeJSON(w, http.StatusOK, money.BuildMonth(in))
+}
+
+// insights is the Insights page. ?show= is how far back its deposits go (4
+// weeks when left out), ?source= one income source's, and ?without= the
+// accounts the forecast leaves out, separated by commas.
+func (s *server) insights(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
+	home, err := s.homeInput(r.Context(), hh)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	q := r.URL.Query()
+	in := money.InsightsInput{
+		HomeInput: home, LeftOut: strings.Split(q.Get("without"), ","),
+		Show: money.DepositPeriod(cmp.Or(q.Get("show"), string(money.Deposits4Weeks))), Source: q.Get("source"),
+	}
+	from, ok := in.Show.From(in.Today)
+	if !ok {
+		writeError(w, http.StatusUnprocessableEntity, "invalid", "show: want 4w, 3m, 6m or year")
+		return
+	}
+	if in.Accounts, err = s.db.FreeAccounts(r.Context(), hh); err != nil {
+		s.fail(w, err)
+		return
+	}
+	if in.History, err = s.db.Deposits(r.Context(), hh.ID, from, in.Today); err != nil {
+		s.fail(w, err)
+		return
+	}
+	last, err := s.db.LastAddAmount(r.Context(), hh.ID)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	in.HasDeposits = last != nil
+	writeJSON(w, http.StatusOK, money.BuildInsights(in))
+}
+
+// setPaceThrough picks the month the pace and the forecast look through, for
+// the whole household. null is Automatic.
+func (s *server) setPaceThrough(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
+	var body struct {
+		Month *string `json:"month"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	var month *money.Date
+	if body.Month != nil {
+		m, err := money.ParseMonth(*body.Month)
+		if err != nil {
+			writeError(w, http.StatusUnprocessableEntity, "invalid", err.Error())
+			return
+		}
+		this := hh.Today(s.cfg.Now()).MonthStart()
+		if m < this || m > this.AddMonths(money.MonthsAhead) {
+			writeError(w, http.StatusUnprocessableEntity, "invalid", "pick a month from this one on, up to a year ahead")
+			return
+		}
+		month = &m
+	}
+	if err := s.db.SetPaceThrough(r.Context(), hh.ID, month); err != nil {
+		s.fail(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // HomeResponse is Home plus what the Add funds flow offers from it.

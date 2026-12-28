@@ -62,7 +62,7 @@ export function HomeScreen() {
     body = <MonthView month={month} offline={month.data ? offline('this month', month.updatedAt) : null} onOpen={open} onShow={showMonth} />
   } else if (home.data) {
     lead = <p className="m-0 text-meta text-muted-foreground">{weekLabel(home.data)}</p>
-    body = <WeekView data={home.data} offline={offline('your week', home.dataUpdatedAt)} onOpen={open} onAddFunds={() => go('/add-funds', 'Adding funds')} onCover={() => go('/cover', 'Moving money onto targets')} />
+    body = <WeekView data={home.data} offline={offline('your week', home.dataUpdatedAt)} onOpen={open} onAddFunds={() => go('/add-funds', 'Adding funds')} onInsights={() => void navigate({ to: '/insights' })} onCover={() => go('/cover', 'Moving money onto targets')} />
   } else if (home.isError) {
     body = <HomeFailed onRetry={() => void home.refetch()} retrying={home.isFetching} />
   } else if (showBones) {

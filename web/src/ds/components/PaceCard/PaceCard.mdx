@@ -12,6 +12,7 @@ import * as Stories from './PaceCard.stories'
 ## Use when
 
 - Under Home's gauge.
+- On Insights, with `bar`: a MarkBar that shows how close the two are.
 - On Target details, with `actualLabel` and `neededLabel` for that one target.
 
 ## The note
@@ -22,6 +23,19 @@ in `text-needed`) or for why the pace moved (“January is fully funded.”).
 Without a note there's no divider.
 
 <Canvas of={Stories.WithMonthNote} />
+
+## Opening something
+
+`onOpen` turns the whole card into one button with an outline and a chevron.
+On Home it opens Insights. Say where it goes in `openLabel`.
+
+<Canvas of={Stories.Tappable} />
+
+## The bar
+
+<Canvas of={Stories.WithBar} />
+
+Home’s card has no bar: the gauge above it is the one big visual there.
 
 ## Words instead of a number
 
@@ -43,7 +57,8 @@ Ahead or behind look the same; the numbers carry it. Never red.
 
 ## Accessibility
 
-A labelled section; each stat reads as label then value, “$131/day”.
+A labelled section; each stat reads as label then value, “$131/day”. With
+`onOpen` it’s one button that reads all of it, then `openLabel`.
 
 ## Code
 
@@ -55,7 +70,7 @@ import { PaceCard } from '@/ds'
 
 ## Related
 
-Gauge
+Gauge, MarkBar
 
 <ArgTypes of={Stories} />
 

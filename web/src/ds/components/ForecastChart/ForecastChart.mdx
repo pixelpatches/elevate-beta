@@ -1,0 +1,54 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './ForecastChart.stories'
+
+<Meta of={Stories} />
+
+# ForecastChart
+
+**Status: beta** · Will the money be there by every due date?
+
+<Canvas of={Stories.Covered} />
+
+## Use when
+
+- On Insights, under the forecast’s verdict in words.
+
+## Don't use when
+
+- One target’s progress: MarkBar.
+- What already came in: BarChart.
+
+## Anatomy
+
+1 What you should have, dashed because it’s an estimate (progress) · 2 Bills due so far, one step per due date (needed) · 3 A line and dot on the date to look at, with its words above · 4 Dates · 5 Legend.
+
+## States
+
+Covered: the dashed line stays above the steps; the dot is white and sits on it. Short: the dot is amber and sits on the step.
+
+## Accessibility
+
+One image with a sentence for a name. Always put the verdict and the numbers in text beside it. The two lines differ by dash and shape, not only color.
+
+## Code
+
+```tsx
+import { ForecastChart } from '@/ds'
+
+<ForecastChart
+  days={62}
+  haveCents={[25000, 223400]}
+  due={[{ day: 35, cents: 131000 }]}
+  mark={{ day: 35, cents: 137000, label: '$60 to spare', date: 'Feb 1' }}
+  endLabel="Feb 28"
+  label="Covered through February."
+/>
+```
+
+## Related
+
+BarChart, Tag, MarkBar
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />

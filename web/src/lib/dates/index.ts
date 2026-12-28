@@ -53,6 +53,13 @@ export function addDays(date: string, n: number): string {
   return d.toISOString().slice(0, 10)
 }
 
+/** How many days from one calendar day to another: daysBetween("2026-12-28", "2027-02-01") = 35. */
+export const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000)
+
+/** "Dec 1–7", or "Nov 30 – Dec 6" across months. */
+export const dayRange = (from: string, to: string) =>
+  from === to ? monthDay(from) : monthOf(from) === monthOf(to) ? `${monthDay(from)}–${dayOfMonth(to)}` : `${monthDay(from)} – ${monthDay(to)}`
+
 // Whole months, as the API sends them: "2027-01".
 
 const monthLong = new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'UTC' })

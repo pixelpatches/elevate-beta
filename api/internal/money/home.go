@@ -199,7 +199,8 @@ type Home struct {
 	// which), and MonthPace's once it doesn't.
 	Pace    Pace      `json:"pace"`
 	PaceFor PaceScope `json:"pace_for"`
-	// MonthPace covers the first month that still needs money.
+	// MonthPace covers the picked month, or the first one that still needs
+	// money.
 	MonthPace MonthPace `json:"month_pace"`
 	// ComingUp holds priority targets: due this week, late, or flagged.
 	ComingUp []Card `json:"coming_up"`
@@ -239,6 +240,9 @@ type HomeInput struct {
 	// FirstDeposit is the day of the first deposit ever. Any day up to
 	// RecentFrom(Today) means a full window.
 	FirstDeposit Date
+	// PickedMonth is the month the household chose to look through, as its
+	// first day; 0 (or one that's over) is Automatic.
+	PickedMonth Date
 }
 
 // BuildHome resolves every plan and sorts its targets onto Home.
@@ -344,7 +348,7 @@ func BuildHome(in HomeInput) Home {
 	}
 
 	slices.SortFunc(week, func(a, b due) int { return cmp.Compare(a.on, b.on) })
-	h.MonthPace = homeMonthPace(plans, duesOf(plans, today), today)
+	h.MonthPace = homeMonthPace(plans, duesOf(plans, today), in.PickedMonth, today)
 	h.Pace, h.PaceFor = recentPace(in.Deposits, in.FirstDeposit, today), PaceForMonth
 	h.Pace.NeededPerDay = h.MonthPace.NeededPerDay
 	if len(week) > 0 {

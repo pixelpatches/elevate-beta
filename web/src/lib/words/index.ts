@@ -2,6 +2,7 @@
 // Words only; the API sends every number.
 
 import { monthName } from '../dates'
+import { formatCents } from '../money'
 
 /** "Mortgage", "Mortgage and Property Tax", "Mortgage, Geico and 2 more" (signed off, shared patterns). */
 export function namesList(names: string[]): string {
@@ -43,6 +44,16 @@ export const paceNeeded = (month?: string) => (month ? `Pace needed through ${mo
 
 /** Said in place of a needed pace when nothing needs money. */
 export const paceCovered = 'Covered'
+
+/** "January is fully funded.", "December and January are fully funded." Nothing when there are none. */
+export const fundedMonths = (months: string[]) =>
+  months.length === 0 ? undefined : `${fullNamesList(months.map(monthName))} ${months.length === 1 ? 'is' : 'are'} fully funded.`
+
+/** "$1,400 isn't in a target" / "Put $1,125 of it on January?" (D165). */
+export const coverWords = (c: { month: string; amount_cents: number; free_cents: number }) => ({
+  title: `${formatCents(c.free_cents)} isn’t in a target`,
+  meta: `Put ${c.amount_cents < c.free_cents ? `${formatCents(c.amount_cents)} of it` : 'it'} on ${monthName(c.month)}?`,
+})
 
 /** A note as a title: "groceries I didn't log" reads "Groceries I didn't log". */
 export const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)

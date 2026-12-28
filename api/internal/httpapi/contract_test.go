@@ -13,6 +13,7 @@ import (
 var routes = []string{
 	"GET /api/health",
 	"GET /api/household", "POST /api/household", "PATCH /api/household", "POST /api/household/first-win-seen", "POST /api/household/setup-done",
+	"PUT /api/household/pace-through", "GET /api/insights",
 	"GET /api/home", "GET /api/month",
 	"GET /api/cover", "GET /api/cover/preview", "POST /api/cover",
 	"GET /api/accounts", "POST /api/accounts", "GET /api/accounts/{id}", "PATCH /api/accounts/{id}",

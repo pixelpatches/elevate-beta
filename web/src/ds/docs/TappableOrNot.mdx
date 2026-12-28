@@ -17,9 +17,10 @@ whether it does something (law of similarity).
 
 | It looks like | It means | Use |
 |---|---|---|
-| Card fill, no outline | Just information | Card, ListRow, PaceCard, NoteCard, SummaryBox |
-| Outline + chevron on the right | Opens something | TargetCard, FundedRow, SliceRow, ActionRow |
+| Card fill, no outline | Just information | Card, ListRow, PaceCard (without `onOpen`), NoteCard, SummaryBox, Tag |
+| Outline + chevron on the right | Opens something | TargetCard, FundedRow, SliceRow, ActionRow, PaceCard with `onOpen` |
 | Outline + chevron pointing down | Opens right here, inside the same card | ShelfList's funded line, DatedList's folded line |
+| Outlined pill + chevron pointing down | Opens a menu | Dropdown |
 | Chevron, no outline, in a list | Opens something | ShelfList's rows, HistoryRow, DatedList's rows |
 | Outline + empty ring on the left | Pick me | RadioCardGroup, TargetRow (picker) |
 | Outlined pill | Pick a value or a view | Chip, ViewToggle |

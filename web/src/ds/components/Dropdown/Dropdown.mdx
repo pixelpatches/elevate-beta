@@ -1,0 +1,50 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './Dropdown.stories'
+
+<Meta of={Stories} />
+
+# Dropdown
+
+**Status: beta** · A pill that opens a short menu: which month, which accounts, how far back.
+
+<Canvas of={Stories.Month} />
+
+## Use when
+
+- A setting that changes what the page shows. On Insights: Through, Accounts, Show and Source.
+- The current value should stay readable without opening anything.
+
+## Don't use when
+
+- Filling in a form: RadioCardGroup, or a BottomSheet.
+- Two or three short choices with room to show them: SegmentedControl or ViewToggle.
+
+## Anatomy
+
+1 Name, soft · 2 Value, semibold · 3 Chevron, pointing down · 4 Menu, 288px wide, with a label and one quiet line per option · 5 Foot (optional), for what the pick does.
+
+## States
+
+Closed · open (primary outline) · one pick (check) · `multiple` (check boxes, the menu stays open) · `pending` while the pick saves.
+
+The menu lines up with the button and moves in where it would leave the screen.
+
+## Accessibility
+
+A menu button: Enter opens it on the current pick, arrows, Home and End move, Escape closes and returns to the button. Options are 48px tall and say whether they’re on.
+
+## Code
+
+```tsx
+import { Dropdown } from '@/ds'
+
+<Dropdown name="Through" display="February" options={months} selected={['2027-02']} onSelect={pickMonth} />
+```
+
+## Related
+
+ViewToggle, MonthSwitcher, RadioCardGroup
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />

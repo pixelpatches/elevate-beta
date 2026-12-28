@@ -1,0 +1,51 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './BarChart.stories'
+
+<Meta of={Stories} />
+
+# BarChart
+
+**Status: beta** · A few bars with their numbers, and one line to measure them by.
+
+<Canvas of={Stories.Weeks} />
+
+## Use when
+
+- Deposits per day by week or month on Insights.
+
+## Don't use when
+
+- One number against a goal: MarkBar or Gauge.
+- More than a year of months.
+
+## Anatomy
+
+1 Bars (progress) · 2 Value, semibold · 3 Label · 4 Line to compare with, with its words on it (needed, optional).
+
+## States
+
+With or without a line · an empty bar keeps its place · more than six bars scroll sideways, newest in view.
+
+## Accessibility
+
+A list: each bar reads as its value and label, “$45, Dec 22–28”. The drawing is hidden. When it scrolls, it can be focused and moved with the arrow keys.
+
+## Code
+
+```tsx
+import { BarChart } from '@/ds'
+
+<BarChart
+  label="Deposits per day, by week"
+  bars={[{ id: '1', label: 'Dec 22–28', amount: 4500, value: '$45' }]}
+  line={{ amount: 3700, label: '$37 needed' }}
+/>
+```
+
+## Related
+
+ForecastChart, MarkBar
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />

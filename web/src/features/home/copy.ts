@@ -2,10 +2,10 @@
 // from the signed-off Phase 3 Home boards. Numbers come from the API already
 // rounded (`dollars`); this file only picks words and formats.
 
-import type { CoverOffer, Home, HomeCard, PaidQuestion } from '@/lib/api'
-import { monthDay, monthName, weekdayNameOf } from '@/lib/dates'
+import type { Home, HomeCard, PaidQuestion } from '@/lib/api'
+import { monthDay, weekdayNameOf } from '@/lib/dates'
 import { formatCents, formatDollars } from '@/lib/money'
-import { fullNamesList, paceCovered, paceNeeded, paceThrough } from '@/lib/words'
+import { fundedMonths, paceCovered, paceNeeded, paceThrough } from '@/lib/words'
 
 export type HomeMode = 'empty' | 'quiet' | 'week'
 
@@ -82,19 +82,13 @@ export function paceWords(home: Home) {
     actual: 'Your pace, last 4 weeks',
     actualWords: isFresh(home) ? 'Log a deposit to see your pace' : undefined, // NEW
     needed: forWeek ? 'Pace needed this week' : paceNeeded(month?.through),
-    neededWords: !forWeek && !month?.through ? paceCovered : undefined,
+    neededWords: !forWeek && (month?.needed_per_day_cents ?? 0) === 0 ? paceCovered : undefined,
     /** "Through January: $45/day" */
     monthNote: forWeek && month?.through ? { through: paceThrough(month.through), pace: formatDollars(month.dollars.needed_per_day) } : undefined,
     /** "January is fully funded." Several months NEW. */
-    fundedNote: !forWeek && month?.through && funded.length > 0 ? `${fullNamesList(funded.map(monthName))} ${funded.length === 1 ? 'is' : 'are'} fully funded.` : undefined,
+    fundedNote: !forWeek && month?.through ? fundedMonths(funded) : undefined,
   }
 }
-
-/** "$1,400 isn't in a target" / "Put $1,125 of it on January?" (D165). */
-export const coverWords = (c: CoverOffer) => ({
-  title: `${formatCents(c.free_cents)} isn’t in a target`,
-  meta: `Put ${c.amount_cents < c.free_cents ? `${formatCents(c.amount_cents)} of it` : 'it'} on ${monthName(c.month)}?`,
-})
 
 /** The gauge as one sentence for screen readers. */
 export function gaugeLabel(home: Home): string {

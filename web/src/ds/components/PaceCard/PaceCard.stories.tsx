@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { MarkBar } from '../MarkBar/MarkBar'
 import { PaceCard } from './PaceCard'
 
 const meta = {
@@ -47,6 +48,35 @@ export const WordsForNumbers: Story = {
     neededLabel: 'Pace needed',
     actualWords: 'Log a deposit to see your pace',
     neededWords: 'Covered',
+  },
+}
+
+/** Home: the whole card opens Insights. */
+export const Tappable: Story = {
+  args: {
+    actual: '$32',
+    needed: '$37',
+    actualLabel: 'Your pace, last 4 weeks',
+    neededLabel: 'Pace needed through February',
+    note: 'December is fully funded.',
+    onOpen: () => {},
+    openLabel: 'Open Insights',
+  },
+}
+
+/** Insights: a bar shows how close the two are. */
+export const WithBar: Story = {
+  args: {
+    actual: '$32',
+    needed: '$37',
+    actualLabel: 'Your pace, last 4 weeks',
+    neededLabel: 'Pace needed through February',
+    bar: <MarkBar goalCents={4440} savedCents={3200} markCents={3700} label="Your pace" valueText="$32 a day of the $37 needed" />,
+    note: (
+      <>
+        <span className="text-body font-semibold text-foreground">$5 a day to go.</span> Rent on Feb 1 sets the mark.
+      </>
+    ),
   },
 }
 

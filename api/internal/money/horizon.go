@@ -26,6 +26,7 @@ type due struct {
 	on     Date
 	left   Cents
 	target string // empty for a repeat that hasn't started
+	name   string
 	// month is the one it counts in: where the whole bill is due, or today's
 	// month once that's behind us.
 	month Date
@@ -43,14 +44,14 @@ func duesOf(plans []HomePlan, today Date) []due {
 		until = max(until, v.FinalDue.MonthEnd())
 		for _, s := range v.Slices {
 			if s.Remaining > 0 && (s.Status == SliceOpen || s.Status == SliceLate) {
-				out = append(out, due{on: s.DueOn, left: s.Remaining, target: s.ID, month: max(this, v.FinalDue.MonthStart())})
+				out = append(out, due{on: s.DueOn, left: s.Remaining, target: s.ID, name: p.Targets[s.ID].Name, month: max(this, v.FinalDue.MonthStart())})
 			}
 		}
 	}
 	// They have no weekly targets yet, so each counts whole on its due date.
 	for _, r := range plannedRepeats(plans, until, math.MaxInt64) {
 		if m := r.billDue.MonthStart(); m > this {
-			out = append(out, due{on: r.slice.DueOn, left: r.slice.Goal, month: m})
+			out = append(out, due{on: r.slice.DueOn, left: r.slice.Goal, name: r.name, month: m})
 		}
 	}
 	slices.SortStableFunc(out, func(a, b due) int { return cmp.Compare(a.on, b.on) })
@@ -94,7 +95,13 @@ func firstShort(dues []due) (Date, bool) {
 
 // paceMonth is the month the pace covers: the first one that still needs
 // money, or the next month in a month's last two weeks if that needs money too.
-func paceMonth(dues []due, today Date) (Date, bool) {
+//
+// A picked month wins over both until it's over, also when it's covered
+// already. 0 is Automatic.
+func paceMonth(dues []due, picked, today Date) (Date, bool) {
+	if monthPicked(picked, today) {
+		return picked, true
+	}
 	month, ok := firstShort(dues)
 	if !ok {
 		return 0, false
@@ -107,10 +114,15 @@ func paceMonth(dues []due, today Date) (Date, bool) {
 	return month, true
 }
 
+// monthPicked says a household's pick still counts: from the month after it,
+// the pace is Automatic again.
+func monthPicked(picked, today Date) bool { return picked >= today.MonthStart() }
+
 // MonthPace is the pace needed to cover everything due through the end of a
 // month.
 type MonthPace struct {
-	// Through is the month ("2027-02"); empty when nothing needs money.
+	// Through is the month ("2027-02"); empty when nothing needs money and
+	// nobody picked a month.
 	Through      string `json:"through,omitempty"`
 	NeededPerDay Cents  `json:"needed_per_day_cents"`
 	Dollars      struct {
@@ -128,14 +140,17 @@ func monthPaceThrough(dues []due, month, today Date) MonthPace {
 }
 
 // homeMonthPace is the month pace on Home.
-func homeMonthPace(plans []HomePlan, dues []due, today Date) MonthPace {
-	month, ok := paceMonth(dues, today)
+func homeMonthPace(plans []HomePlan, dues []due, picked, today Date) MonthPace {
+	month, ok := paceMonth(dues, picked, today)
 	if !ok {
 		return MonthPace{Funded: []string{}}
 	}
 	p := monthPaceThrough(dues, month, today)
-	short, _ := firstShort(dues)
-	for m := today.MonthStart(); m < short; m = m.AddMonths(1) {
+	until := month.AddMonths(1)
+	if short, ok := firstShort(dues); ok {
+		until = min(until, short)
+	}
+	for m := today.MonthStart(); m < until; m = m.AddMonths(1) {
 		if slices.ContainsFunc(plans, func(p HomePlan) bool {
 			return len(p.Plan.Slices) > 0 && Resolve(p.Plan, today).FinalDue.MonthStart() == m
 		}) {

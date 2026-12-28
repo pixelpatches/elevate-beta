@@ -315,6 +315,61 @@ func (q *Queries) LastAddAmount(ctx context.Context, householdID string) (money.
 	return amount_cents, err
 }
 
+const listDeposits = `-- name: ListDeposits :many
+select
+  (e.occurred_at at time zone h.time_zone)::date as deposited_on,
+  e.income_source_id, s.name as source_name,
+  sum(e.amount_cents)::bigint as deposited_cents
+from entries e
+join households h on h.id = e.household_id
+left join income_sources s on s.id = e.income_source_id
+where e.household_id = $1 and e.kind = 'add' and e.voided_at is null
+  and e.note is distinct from 'Starting amount' and e.adjustment_id is null
+  and (e.occurred_at at time zone h.time_zone)::date
+      between $2::date and $3::date
+group by 1, 2, 3
+order by 1, 3
+`
+
+type ListDepositsParams struct {
+	HouseholdID string
+	FromDay     money.Date
+	ToDay       money.Date
+}
+
+type ListDepositsRow struct {
+	DepositedOn    money.Date
+	IncomeSourceID *string
+	SourceName     *string
+	DepositedCents int64
+}
+
+// What came in per day and source, by the same rules as DepositedBetween.
+func (q *Queries) ListDeposits(ctx context.Context, arg ListDepositsParams) ([]ListDepositsRow, error) {
+	rows, err := q.db.Query(ctx, listDeposits, arg.HouseholdID, arg.FromDay, arg.ToDay)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListDepositsRow{}
+	for rows.Next() {
+		var i ListDepositsRow
+		if err := rows.Scan(
+			&i.DepositedOn,
+			&i.IncomeSourceID,
+			&i.SourceName,
+			&i.DepositedCents,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listIncomeSources = `-- name: ListIncomeSources :many
 select id, name from income_sources
 where household_id = $1 and archived_at is null
