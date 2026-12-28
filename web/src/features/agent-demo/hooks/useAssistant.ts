@@ -1,11 +1,7 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
 import { useReducer, useRef } from 'react'
-import { demoLook, demoPreview, demoPropose, type Allocation, type DemoLooked, type DemoMove, type DemoProposal, type EntryKind, type EntryPreview } from '@/lib/api'
+import { demoLook, demoPropose, type DemoLooked, type DemoMove, type DemoProposal, type EntryKind } from '@/lib/api'
 import type { Ask } from '../copy'
-
-export type Decision =
-  | { kind: 'approved'; at: Date; allocations: Allocation[]; preview: EntryPreview; changed: boolean; undone: boolean }
-  | { kind: 'declined'; at: Date }
+import type { Decision } from './useProposal'
 
 export type Turn = {
   id: number
@@ -74,20 +70,3 @@ export function useAssistant() {
 }
 
 export type Assistant = ReturnType<typeof useAssistant>
-
-/** Approving: Go checks the exact split once more before it counts as saved. */
-export const useApprove = (approved: DemoMove[], kind: EntryKind, amountCents: number) =>
-  useMutation({
-    mutationFn: (allocations: Allocation[]) => demoPreview(approved, kind, allocations, amountCents),
-    networkMode: 'always',
-  })
-
-/** What an unfinished split would change, while typing. */
-export const useDraft = (approved: DemoMove[], kind: EntryKind, allocations: Allocation[]) =>
-  useQuery({
-    queryKey: ['demo', 'preview', kind, approved, allocations],
-    queryFn: () => demoPreview(approved, kind, allocations),
-    enabled: allocations.length > 0,
-    networkMode: 'always',
-    placeholderData: (before) => before,
-  })

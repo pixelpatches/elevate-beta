@@ -1,10 +1,11 @@
-import { ActionRow, Button, Card, FundedMark, InlineMessage, Skeleton, SkeletonGroup, SummaryBox, useDelayedFlag } from '@/ds'
-import type { DemoLooked, DemoMove, DemoProposal } from '@/lib/api'
-import { formatCents } from '@/lib/money'
+import { Button, Card, FundedMark, InlineMessage, Skeleton, SkeletonGroup, SummaryBox, useDelayedFlag } from '@/ds'
+import { demoPreview, type DemoLooked, type DemoMove, type DemoProposal } from '@/lib/api'
 import { copy } from '../copy'
-import type { Decision, Turn } from '../hooks/useAssistant'
-import { time, weekLine } from '../format'
+import { weekLine } from '../format'
+import type { Turn } from '../hooks/useAssistant'
+import type { Decision } from '../hooks/useProposal'
 import { Bot, CardHead, Me } from './Chat'
+import { DeclinedCard, DoneCard, StopCard, UndoButton } from './OutcomeCards'
 import { ProposalCard } from './ProposalCard'
 
 type Props = {
@@ -65,23 +66,10 @@ function Looked({ looked }: { looked: DemoLooked }) {
 function Answer({ turn, last, approved, canUndo, proposal: p, onDecide, onUndo, onElsewhere, onRecord }: Props & { proposal: DemoProposal }) {
   const d = turn.decision
   if (p.stop) {
-    const s = p.stop
     return (
       <>
-        <Bot>{copy.stop.reply(s.name, s.available_cents)}</Bot>
-        <Card>
-          <CardHead title={copy.stop.title} tag={copy.stop.tag} />
-          <InlineMessage title={copy.stop.why(s.name, s.requested_cents)}>{copy.stop.rule}</InlineMessage>
-          <SummaryBox
-            tone="sunken"
-            rows={[
-              { label: copy.stop.asked, value: formatCents(s.requested_cents) },
-              { label: copy.stop.saved(s.name), value: formatCents(s.available_cents) },
-              { label: copy.stop.short, value: formatCents(s.short_cents), total: true },
-            ]}
-          />
-          {last && s.elsewhere ? <ActionRow title={copy.stop.choose} meta={copy.stop.chooseMeta} onClick={onElsewhere} /> : null}
-        </Card>
+        <Bot>{copy.stop.reply(p.stop.name, p.stop.available_cents)}</Bot>
+        <StopCard stop={p.stop} onElsewhere={last && p.stop.elsewhere ? onElsewhere : undefined} />
       </>
     )
   }
@@ -89,43 +77,32 @@ function Answer({ turn, last, approved, canUndo, proposal: p, onDecide, onUndo, 
     return (
       <>
         <Bot>{copy.propose.reply[p.kind]}</Bot>
-        <ProposalCard proposal={p} approved={approved} onDecide={onDecide} />
+        <ProposalCard
+          proposal={p}
+          checks={{
+            key: [p.kind, approved],
+            preview: (split) => demoPreview(approved, p.kind, split),
+            approve: (split) => demoPreview(approved, p.kind, split, p.amount_cents),
+          }}
+          onDecide={onDecide}
+        />
       </>
     )
   }
   if (d.kind === 'declined') {
     return (
       <>
-        <Card>
-          <CardHead title={copy.declined.title(p.kind, p.amount_cents)} tag={copy.declined.tag} />
-        </Card>
+        <DeclinedCard proposal={p} />
         <Bot>{copy.declined.reply}</Bot>
       </>
     )
   }
   return (
     <>
-      <Card key={d.undone ? 'undone' : 'saved'}>
-        <CardHead title={copy.done.title(p.kind, p.amount_cents)} tag={d.undone ? copy.done.undone : copy.done.tag} />
-        {d.undone ? null : (
-          <>
-            <SummaryBox
-              tone="sunken"
-              rows={[
-                ...d.preview.targets.map((t) => ({ label: t.name, value: formatCents(t.change_cents, { signed: true }) })),
-                { label: copy.look.week, value: weekLine(d.preview.week.after), total: true },
-              ]}
-            />
-            <p className="m-0 text-meta text-muted-foreground">{copy.done.by(d.changed, time(d.at))}</p>
-          </>
-        )}
+      <DoneCard proposal={p} decision={d}>
         {last || canUndo ? (
           <div className="flex flex-col gap-2">
-            {canUndo ? (
-              <Button fullWidth variant="secondary" onClick={onUndo}>
-                {copy.done.undo}
-              </Button>
-            ) : null}
+            {canUndo ? <UndoButton onClick={onUndo} /> : null}
             {last ? (
               <Button fullWidth variant="text" onClick={onRecord}>
                 {copy.seeRecord}
@@ -133,7 +110,7 @@ function Answer({ turn, last, approved, canUndo, proposal: p, onDecide, onUndo, 
             ) : null}
           </div>
         ) : null}
-      </Card>
+      </DoneCard>
       <Bot>{d.undone ? copy.done.undoneReply : copy.done.reply(p.kind, d.preview)}</Bot>
     </>
   )

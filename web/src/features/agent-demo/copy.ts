@@ -57,6 +57,7 @@ export const copy = {
     undone: 'Undone', // NEW
     by: (changed: boolean, time: string) => `Suggested by your assistant. ${changed ? 'Changed and approved' : 'Approved'} by you, ${time}.`,
     undo: 'Undo',
+    undoing: 'Undoing…', // NEW
     reply: (kind: EntryKind, p: EntryPreview) => {
       const funded = p.targets.filter((t) => t.after.status === 'funded').map((t) => t.name)
       if (kind === 'deduct') return 'Done. You can undo it.' // NEW
@@ -107,6 +108,16 @@ export const copy = {
       { label: 'Delete anything', value: 'Never' },
     ],
   },
+}
+
+/** The card inside a Claude chat, where Claude does the talking. All NEW. */
+export const chatCopy = {
+  loadFailed: 'This suggestion didn’t load',
+  loadFailedBody: 'Nothing changed. Ask Claude to try again.',
+  nothing: { title: 'Nothing to suggest', body: 'No target can take or give money right now.' },
+  noFit: (c: number) => `${formatCents(c)} doesn’t fit in any target.`,
+  /** Sent as the person's own message when they tap "Choose where it comes from". */
+  elsewhere: (c: number) => `Take the ${formatCents(c)} from other targets instead.`,
 }
 
 export type Ask = {

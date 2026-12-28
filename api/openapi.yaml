@@ -97,6 +97,28 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/EntryPreview" }
         "422": { $ref: "#/components/responses/Error" }
+  /api/demo/mcp:
+    post:
+      summary: "Demo: the same assistant for Claude and other AI apps (MCP, Streamable HTTP, no sessions)"
+      description: |
+        JSON-RPC 2.0, one message per request. Tools are in
+        `internal/assistant/tools.go`; approving is a tool only the card can call.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "200":
+          description: JSON-RPC response
+          content:
+            application/json:
+              schema: { type: object }
+        "202": { description: Notification accepted }
+        "400": { description: JSON-RPC error }
+        "403": { description: Called from another website }
+        "404": { description: "JSON-RPC error: unknown method (2026-07-28 clients)" }
   /api/household:
     get:
       summary: The signed-in login's household (404 no_household on first run)

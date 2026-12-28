@@ -1,24 +1,27 @@
 import { useState } from 'react'
 import { AllocationStatus, BarLegend, Button, Card, FundedMark, InlineMessage, TargetRow } from '@/ds'
-import type { Allocation, DemoMove, DemoProposal, EntryPreview, PreviewTarget } from '@/lib/api'
+import type { Allocation, DemoProposal, EntryPreview, PreviewTarget } from '@/lib/api'
 import { dueLabel } from '@/lib/dates'
 import { formatCents, formatDollars, parseCents } from '@/lib/money'
 import { useSettled, useSplit } from '@/lib/split'
 import { targetName } from '@/lib/words'
 import { copy } from '../copy'
-import { useApprove, useDraft, type Decision } from '../hooks/useAssistant'
+import { useApprove, useDraft, type Checks, type Decision } from '../hooks/useProposal'
 import { CardHead } from './Chat'
 
 type Props = {
   proposal: DemoProposal
-  approved: DemoMove[]
+  checks: Checks
   onDecide: (d: Decision) => void
+  /** Leaves the focus alone when the card first shows (in a chat the person may be typing). */
+  quiet?: boolean
 }
 
 /** A move waiting for a yes: approve it, change it, or say no. */
-export function ProposalCard({ proposal: p, approved, onDecide }: Props) {
+export function ProposalCard({ proposal: p, checks, onDecide, quiet = false }: Props) {
   const [editing, setEditing] = useState(false)
-  const approve = useApprove(approved, p.kind, p.amount_cents)
+  const [touched, setTouched] = useState(!quiet)
+  const approve = useApprove(checks)
 
   const send = (allocations: Allocation[], changed: boolean) =>
     approve.mutate(allocations, {
@@ -31,7 +34,7 @@ export function ProposalCard({ proposal: p, approved, onDecide }: Props) {
     return (
       <EditCard
         {...shared}
-        approved={approved}
+        checks={checks}
         onSend={send}
         onBack={() => {
           approve.reset()
@@ -42,7 +45,7 @@ export function ProposalCard({ proposal: p, approved, onDecide }: Props) {
   }
   return (
     <Card>
-      <CardHead title={copy.propose.title(p.kind, p.amount_cents)} tag={copy.propose.tag} />
+      <CardHead title={copy.propose.title(p.kind, p.amount_cents)} tag={copy.propose.tag} quiet={!touched} />
       {p.preview ? <Changes preview={p.preview} /> : null}
       <p className="m-0 text-meta text-soft-foreground">
         <span className="font-semibold text-foreground">{copy.propose.why}</span> {copy.propose.rule[p.rule]}
@@ -63,6 +66,7 @@ export function ProposalCard({ proposal: p, approved, onDecide }: Props) {
           onClick={() => {
             if (approve.isPending) return
             approve.reset()
+            setTouched(true)
             setEditing(true)
           }}
         >
@@ -130,7 +134,7 @@ function Changes({ preview }: { preview: EntryPreview }) {
 
 type EditProps = {
   proposal: DemoProposal
-  approved: DemoMove[]
+  checks: Checks
   pending: boolean
   failed: React.ReactNode
   onSend: (allocations: Allocation[], changed: boolean) => void
@@ -141,10 +145,10 @@ const same = (a: Allocation[], b: Allocation[]) =>
   a.length === b.length && a.every((x) => b.some((y) => x.target_id === y.target_id && x.amount_cents === y.amount_cents))
 
 /** The suggestion, open for changes. It starts filled in. */
-function EditCard({ proposal: p, approved, pending, failed, onSend, onBack }: EditProps) {
+function EditCard({ proposal: p, checks, pending, failed, onSend, onBack }: EditProps) {
   const add = p.kind === 'add'
   const split = useSplit(p.amount_cents, p.targets.map((t) => t.target_id), p.allocations)
-  const draft = useDraft(approved, p.kind, useSettled(split.allocations))
+  const draft = useDraft(checks, useSettled(split.allocations))
   const after = new Map(draft.data?.targets.map((t) => [t.target_id, t]))
   const blocked = split.leftCents > 0 ? copy.edit.left(split.leftCents) : split.leftCents < 0 ? copy.edit.over(-split.leftCents) : undefined
 

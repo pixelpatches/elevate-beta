@@ -18,7 +18,11 @@ const (
 
 	accountID   = "00000000-0000-4000-8000-00000000a001"
 	accountName = "Checking"
+
+	idPrefix = "00000000-0000-4000-8000-"
 )
+
+var demoNames = []string{"Rent", "Phone", "Car insurance", "Concert tickets"}
 
 // demo is the same household every day: due dates are counted from today, and
 // its week starts today, so Rent and Phone are always the ones due this week.
@@ -32,7 +36,7 @@ func demo(now time.Time) money.HomeInput {
 	rent := make([]money.SliceInput, 4)
 	for i := range rent {
 		rent[i] = money.SliceInput{
-			ID:     fmt.Sprintf("00000000-0000-4000-8000-%012d", 101+i),
+			ID:     fmt.Sprintf("%s%012d", idPrefix, 101+i),
 			Number: i + 1, DueOn: today.AddDays(3 + 7*i), Goal: 300_00,
 		}
 	}

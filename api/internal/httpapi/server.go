@@ -63,6 +63,7 @@ func NewServer(cfg Config) http.Handler {
 	mux.HandleFunc("POST /api/demo/assistant/look", s.demoLook)
 	mux.HandleFunc("POST /api/demo/assistant/propose", s.demoPropose)
 	mux.HandleFunc("POST /api/demo/assistant/preview", s.demoPreview)
+	mux.HandleFunc("POST /api/demo/mcp", s.demoMCP) // the same demo for Claude
 
 	// Signed in, household may not exist yet (first run).
 	mux.Handle("GET /api/household", s.user(s.getHousehold))
