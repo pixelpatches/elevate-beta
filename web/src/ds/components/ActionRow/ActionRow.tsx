@@ -13,8 +13,6 @@ export type ActionRowProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'chil
   value?: string
   /** True when value is still the empty default ($0): it shows quieter. */
   valueIsEmpty?: boolean
-  /** No outline or fill, for a list where every row opens something (Menu). The chevron says it's tappable. */
-  flat?: boolean
 }
 
 /**
@@ -22,13 +20,12 @@ export type ActionRowProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'chil
  * value, or a flow ("Want a head start?"). The outline and chevron say it's
  * tappable (Foundations, Tappable or not).
  */
-export function ActionRow({ title, icon, meta, value, valueIsEmpty = false, flat = false, className, type = 'button', ...rest }: ActionRowProps) {
+export function ActionRow({ title, icon, meta, value, valueIsEmpty = false, className, type = 'button', ...rest }: ActionRowProps) {
   return (
     <button
       type={type}
       className={cx(
-        'flex w-full items-center gap-3 rounded-md py-3 text-left press-sm',
-        flat ? 'min-h-12' : 'border border-input bg-card pr-3 pl-4',
+        'flex w-full items-center gap-3 rounded-md border border-input bg-card py-3 pr-3 pl-4 text-left press-sm',
         'hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
         className,
       )}

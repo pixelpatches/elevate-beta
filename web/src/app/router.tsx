@@ -14,7 +14,7 @@
 //                   both: ?adjust=<account> starts from that account's adjustment (D151)
 //   /cover          Put money no target has on the month that's short; ?from=<account> = step 2
 //   /insights       Pace and forecast through a month, and your deposits; ?show=3m&source=<id> filter those
-//   /accounts       from Menu: every account and what it holds
+//   /accounts       from Menu: every account and what it holds; ?edit=true = Edit balances
 //   /accounts/$id   One account: its balance, Adjust, targets and history
 //   /targets/$id    Target details (same rule as Home); ?view=bill = the whole split bill
 
@@ -214,6 +214,8 @@ const insightsRoute = createRoute({
 const accountsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/accounts',
+  // In the URL, so the phone's back leaves Edit balances, not Accounts.
+  validateSearch: (search: Record<string, unknown>): { edit?: true } => (search.edit === true ? { edit: true } : {}),
   beforeLoad: async ({ context }) => {
     await requireSession()
     if (!(await setupDone(context.queryClient))) throw redirect({ to: '/setup', replace: true })

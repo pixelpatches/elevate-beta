@@ -246,6 +246,10 @@ time order (`money.BuildLedger`), and it always holds that
   it. It can't be more than the gap, and only the account's newest adjustment
   takes one. Gaps shrink newest first. An adjustment with nothing left isn't
   listed in the account's history: what it became is.
+- **Several at once** (Edit balances): one adjustment per account that changed,
+  all saved or none, and one Undo takes them all back. Accounts that already
+  match are left alone.
+- **A new account** can say what it holds today; that's its first adjustment.
 - Removing an adjustment turns what was assigned from it into ordinary entries.
 
 ## Covering a month with money no target has

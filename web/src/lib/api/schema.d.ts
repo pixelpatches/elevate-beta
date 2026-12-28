@@ -489,7 +489,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody: components["requestBodies"]["Name"];
+            requestBody: components["requestBodies"]["NewAccount"];
             responses: {
                 /** @description Created */
                 201: {
@@ -648,6 +648,129 @@ export interface paths {
                     };
                 };
                 404: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say what several accounts really hold, all or none
+         * @description One adjustment per account, the same as adjusting each on its own. Accounts that already match are left alone.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: components["requestBodies"]["Balances"];
+            responses: {
+                /** @description Saved */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdjustmentIDs"];
+                    };
+                };
+                404: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/adjustments/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What stating several balances would do, without saving */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: components["requestBodies"]["Balances"];
+            responses: {
+                /** @description One preview per account, in the order asked */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": ({
+                            /** Format: uuid */
+                            account_id: string;
+                        } & components["schemas"]["AdjustmentPreview"])[];
+                    };
+                };
+                404: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/adjustments/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove adjustments that were saved together, all or none */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AdjustmentIDs"];
+                };
+            };
+            responses: {
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
                 422: components["responses"]["Error"];
             };
         };
@@ -1449,6 +1572,10 @@ export interface components {
             /** @description what its targets count on */
             in_targets_cents?: number;
             target_count?: number;
+            gap?: components["schemas"]["AccountGap"];
+        };
+        AdjustmentIDs: {
+            adjustment_ids: string[];
         };
         AccountDetails: {
             /** Format: uuid */
@@ -2305,6 +2432,27 @@ export interface components {
             content: {
                 "application/json": {
                     name: string;
+                };
+            };
+        };
+        NewAccount: {
+            content: {
+                "application/json": {
+                    name: string;
+                    /** @description what it holds today, saved as its first adjustment */
+                    balance_cents?: number;
+                };
+            };
+        };
+        Balances: {
+            content: {
+                "application/json": {
+                    accounts: {
+                        /** Format: uuid */
+                        account_id: string;
+                        /** @description what the account really holds */
+                        balance_cents: number;
+                    }[];
                 };
             };
         };

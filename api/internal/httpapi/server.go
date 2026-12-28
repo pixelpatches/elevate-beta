@@ -78,6 +78,9 @@ func NewServer(cfg Config) http.Handler {
 	mux.Handle("PATCH /api/accounts/{id}", s.household(s.renameAccount))
 	mux.Handle("POST /api/accounts/{id}/adjustments", s.household(s.adjustAccount))
 	mux.Handle("POST /api/accounts/{id}/adjustments/preview", s.household(s.previewAdjustment))
+	mux.Handle("POST /api/adjustments", s.household(s.adjustAccounts))
+	mux.Handle("POST /api/adjustments/preview", s.household(s.previewBalances))
+	mux.Handle("POST /api/adjustments/undo", s.household(s.undoAdjustments))
 	mux.Handle("POST /api/adjustments/{id}/undo", s.household(s.undoAdjustment))
 	mux.Handle("POST /api/adjustments/{id}/restore", s.household(s.restoreAdjustment))
 	mux.Handle("GET /api/income-sources", s.household(s.listIncomeSources))
@@ -634,7 +637,7 @@ type nameBody struct {
 }
 
 func (s *server) listAccounts(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
-	out, err := s.db.ListAccounts(r.Context(), hh)
+	out, err := s.db.ListAccounts(r.Context(), hh, hh.Today(s.cfg.Now()))
 	if err != nil {
 		s.fail(w, err)
 		return
@@ -642,12 +645,15 @@ func (s *server) listAccounts(w http.ResponseWriter, r *http.Request, _ string, 
 	writeJSON(w, http.StatusOK, out)
 }
 
-func (s *server) createAccount(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
-	var body nameBody
+func (s *server) createAccount(w http.ResponseWriter, r *http.Request, userID string, hh store.Household) {
+	var body struct {
+		nameBody
+		Balance money.Cents `json:"balance_cents"`
+	}
 	if !readJSON(w, r, &body) {
 		return
 	}
-	out, err := s.db.CreateAccount(r.Context(), hh.ID, body.Name)
+	out, err := s.db.CreateAccount(r.Context(), hh.ID, userID, body.Name, body.Balance)
 	if err != nil {
 		s.fail(w, err)
 		return
@@ -730,6 +736,51 @@ func (s *server) adjustAccount(w http.ResponseWriter, r *http.Request, userID st
 		return
 	}
 	writeJSON(w, http.StatusCreated, AdjustResponse{AdjustmentID: id, Account: account})
+}
+
+type balancesBody struct {
+	Accounts []store.StatedBalance `json:"accounts"`
+}
+
+// previewBalances and adjustAccounts do the same for several accounts at once
+// (Edit balances).
+func (s *server) previewBalances(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
+	var body balancesBody
+	if !readJSON(w, r, &body) {
+		return
+	}
+	out, err := s.db.PreviewBalances(r.Context(), hh, body.Accounts)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// AdjustmentIDs are adjustments saved, or undone, together.
+type AdjustmentIDs struct {
+	IDs []string `json:"adjustment_ids"`
+}
+
+func (s *server) adjustAccounts(w http.ResponseWriter, r *http.Request, userID string, hh store.Household) {
+	var body balancesBody
+	if !readJSON(w, r, &body) {
+		return
+	}
+	ids, err := s.db.AdjustAccounts(r.Context(), hh, userID, body.Accounts)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, AdjustmentIDs{IDs: ids})
+}
+
+func (s *server) undoAdjustments(w http.ResponseWriter, r *http.Request, userID string, hh store.Household) {
+	var body AdjustmentIDs
+	if !readJSON(w, r, &body) {
+		return
+	}
+	s.noContent(w, s.db.VoidAdjustments(r.Context(), hh, userID, body.IDs))
 }
 
 func (s *server) undoAdjustment(w http.ResponseWriter, r *http.Request, userID string, hh store.Household) {

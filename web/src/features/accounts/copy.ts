@@ -12,6 +12,8 @@ export const signed = (cents: number) => formatCents(cents, { cents: 'always', s
 
 const count = (n: number) => `${n} ${n === 1 ? 'target' : 'targets'}`
 
+const balances = (n: number) => `${n} ${n === 1 ? 'balance' : 'balances'}`
+
 export const copy = {
   back: 'Back',
   retry: 'Try again',
@@ -26,11 +28,37 @@ export const copy = {
   offlineToast: (what: string) => `${what} needs a connection. We’ll be ready when you’re back online.`,
   list: {
     title: 'Accounts',
+    edit: 'Edit balances',
+    add: 'Add account',
     empty: 'No accounts yet.', // NEW
     loading: 'Loading your accounts', // NEW
     loadFailed: 'We couldn’t load your accounts.', // NEW
     offline: 'Showing what we last loaded.', // NEW
     offlineEmpty: 'We haven’t loaded these yet. They’ll show up when you’re back online.', // NEW
+  },
+  editAll: {
+    close: 'Close',
+    title: 'What do they really hold?',
+    body: 'Each change is saved as an adjustment.',
+    field: (name: string) => `${name} holds`,
+    same: 'No change',
+    change: (by: number, from: number) => `${signed(by)} from ${exact(from)}`,
+    from: (cents: number) => `From ${exact(cents)}`, // NEW: until the API answers
+    hint: 'Your targets stay the same.',
+    save: (n: number) => `Save ${balances(n)}`,
+    nothing: 'Nothing changed yet', // NEW
+    empty: 'Enter an amount',
+  },
+  add: {
+    title: 'Add an account',
+    name: 'Account nickname',
+    placeholder: 'Like Checking or Cash box',
+    suggestions: ['Checking', 'Savings', 'Cash box', 'Joint'],
+    balance: 'In the account today (optional)',
+    cta: (name: string) => `Add ${name}`,
+    adding: 'Adding…', // NEW
+    empty: 'Type a nickname first',
+    offline: 'Adding needs a connection', // NEW
   },
   targets: {
     title: 'Targets here',
@@ -128,6 +156,12 @@ export function reminder(g: AccountGap | undefined): { icon: 'alert' | 'info'; t
 export const adjustedToast = (a: AccountDetails) => ({
   message: `${a.name} now shows ${exact(a.balance_cents)}.`,
   detail: 'Your targets didn’t change.',
+})
+
+export const editedToast = (n: number) => ({
+  message: `${balances(n)} updated.`,
+  detail: 'Your targets didn’t change.',
+  undone: { message: n === 1 ? 'Undone. The balance is back to before.' : `Undone. All ${n} are back to before.` }, // NEW
 })
 
 export const undoneAdjustment = (name: string, before: number) => ({ message: `Undone. ${name} shows ${exact(before)} again.` }) // NEW

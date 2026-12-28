@@ -251,10 +251,12 @@ type Account struct {
 	// InTargets is the part its targets count on.
 	InTargets   money.Cents `json:"in_targets_cents"`
 	TargetCount int         `json:"target_count"`
+	// Gap is set when the account and its targets disagree, like on its page.
+	Gap *money.AccountGap `json:"gap,omitempty"`
 }
 
 // ListAccounts returns the household's accounts with derived balances.
-func (s *Store) ListAccounts(ctx context.Context, hh Household) ([]Account, error) {
+func (s *Store) ListAccounts(ctx context.Context, hh Household, today money.Date) ([]Account, error) {
 	rows, err := s.q().ListAccounts(ctx, hh.ID)
 	if err != nil {
 		return nil, err
@@ -263,24 +265,46 @@ func (s *Store) ListAccounts(ctx context.Context, hh Household) ([]Account, erro
 	if err != nil {
 		return nil, err
 	}
+	plans, err := s.LoadPlans(ctx, hh)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]Account, len(rows))
 	for i, r := range rows {
-		l := money.BuildLedger(events[r.ID])
-		out[i] = Account{ID: r.ID, Name: r.Name, Balance: l.Balance, InTargets: l.InTargets, TargetCount: int(r.TargetCount)}
+		d := money.BuildAccount(r.ID, r.Name, plans, events[r.ID], today, hh.WeekStartsOn)
+		out[i] = Account{ID: r.ID, Name: r.Name, Balance: d.Balance, InTargets: d.InTargets, TargetCount: int(r.TargetCount), Gap: d.Gap}
 	}
 	return out, nil
 }
 
-// CreateAccount adds an account.
-func (s *Store) CreateAccount(ctx context.Context, hh, name string) (Account, error) {
+// CreateAccount adds an account. What it already holds, if said, is saved as
+// its first adjustment.
+func (s *Store) CreateAccount(ctx context.Context, hh, userID, name string, balance money.Cents) (Account, error) {
 	if err := checkName(name, 60); err != nil {
 		return Account{}, err
 	}
-	r, err := s.q().CreateAccount(ctx, sqlcdb.CreateAccountParams{HouseholdID: hh, Name: name})
-	if err != nil {
-		return Account{}, friendly(err, "there's already an account with that name")
+	if err := checkStated(balance); err != nil {
+		return Account{}, err
 	}
-	return Account{ID: r.ID, Name: r.Name}, nil
+	var out Account
+	err := s.inTx(ctx, func(q *sqlcdb.Queries) error {
+		r, err := q.CreateAccount(ctx, sqlcdb.CreateAccountParams{HouseholdID: hh, Name: name})
+		if err != nil {
+			return friendly(err, "there's already an account with that name")
+		}
+		out = Account{ID: r.ID, Name: r.Name, Balance: balance}
+		if balance == 0 {
+			return nil
+		}
+		_, err = q.CreateAdjustment(ctx, sqlcdb.CreateAdjustmentParams{
+			HouseholdID: hh, AccountID: r.ID, BalanceCents: balance, CreatedBy: optional(userID),
+		})
+		return err
+	})
+	if err != nil {
+		return Account{}, err
+	}
+	return out, nil
 }
 
 // RenameAccount renames an account.

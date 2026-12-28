@@ -9,13 +9,18 @@ import (
 
 // FreeAccounts lists every account with the money in it that no target has.
 func (s *Store) FreeAccounts(ctx context.Context, hh Household) ([]money.FreeAccount, error) {
-	accounts, err := s.ListAccounts(ctx, hh)
+	accounts, err := s.q().ListAccounts(ctx, hh.ID)
+	if err != nil {
+		return nil, err
+	}
+	events, err := ledgerEvents(ctx, s.q(), hh, nil)
 	if err != nil {
 		return nil, err
 	}
 	out := make([]money.FreeAccount, len(accounts))
 	for i, a := range accounts {
-		out[i] = money.FreeAccount{ID: a.ID, Name: a.Name, Free: max(a.Balance-a.InTargets, 0), Short: max(a.InTargets-a.Balance, 0)}
+		l := money.BuildLedger(events[a.ID])
+		out[i] = money.FreeAccount{ID: a.ID, Name: a.Name, Free: l.Extra(), Short: l.Short()}
 	}
 	return out, nil
 }

@@ -171,3 +171,101 @@ func TestAccountFlow(t *testing.T) {
 		t.Fatalf("accounts = %+v", list)
 	}
 }
+
+// TestEditBalances states several balances at once: one adjustment each, all
+// or none, and one undo for all of them.
+func TestEditBalances(t *testing.T) {
+	db := storetest.Open(t, "httpapi")
+	v, err := auth.NewVerifier(auth.Config{SupabaseURL: testSupabase, HMACSecret: testSecret})
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	h := NewServer(Config{Store: db, Auth: v, Now: func() time.Time { return now }})
+	a := signIn(t, h, storetest.Users{Store: db})
+	other := signIn(t, h, storetest.Users{Store: db})
+	for _, c := range []client{a, other} {
+		c.do("POST", "/api/household", map[string]string{"name": "Home", "time_zone": "UTC"}, http.StatusCreated, nil)
+	}
+	add := func(name string, balance int, status int) store.Account {
+		t.Helper()
+		var out store.Account
+		if status != http.StatusCreated {
+			a.do("POST", "/api/accounts", map[string]any{"name": name, "balance_cents": balance}, status, nil)
+			return out
+		}
+		a.do("POST", "/api/accounts", map[string]any{"name": name, "balance_cents": balance}, status, &out)
+		return out
+	}
+	checking := add("Checking", 124000, http.StatusCreated)
+	cash := add("Cash box", 0, http.StatusCreated)
+	if checking.Balance != 124000 || cash.Balance != 0 {
+		t.Fatalf("added %+v and %+v", checking, cash)
+	}
+	add("Checking", 100, http.StatusConflict)
+	add("Below zero", -1, http.StatusUnprocessableEntity)
+	a.do("POST", "/api/bills", map[string]any{
+		"account_id": cash.ID, "name": "Gym", "amount_cents": 6000, "starting_cents": 5000,
+		"due_on": money.DateFromTime(now.UTC()).AddDays(5).String(),
+	}, http.StatusCreated, nil)
+
+	type row map[string]any
+	list := func(rows ...row) map[string]any { return map[string]any{"accounts": rows} }
+	expect := func(wantChecking, wantCash money.Cents) map[string]store.Account {
+		t.Helper()
+		var all []store.Account
+		a.do("GET", "/api/accounts", nil, http.StatusOK, &all)
+		by := map[string]store.Account{}
+		for _, x := range all {
+			by[x.ID] = x
+		}
+		if len(all) != 2 || by[checking.ID].Balance != wantChecking || by[cash.ID].Balance != wantCash {
+			t.Fatalf("accounts = %+v; want %d and %d", all, wantChecking, wantCash)
+		}
+		return by
+	}
+	expect(124000, 5000)
+
+	both := list(row{"account_id": checking.ID, "balance_cents": 127550}, row{"account_id": cash.ID, "balance_cents": 4000})
+	var pre []store.BalancePreview
+	a.do("POST", "/api/adjustments/preview", both, http.StatusOK, &pre)
+	if len(pre) != 2 || pre[0].AccountID != checking.ID || pre[0].Adjustment != 3550 || pre[1].Adjustment != -1000 || pre[1].Short != 1000 {
+		t.Fatalf("preview = %+v", pre)
+	}
+	other.do("POST", "/api/adjustments/preview", both, http.StatusNotFound, nil)
+	other.do("POST", "/api/adjustments", both, http.StatusNotFound, nil)
+
+	// One bad row and nothing is saved.
+	a.do("POST", "/api/adjustments", list(), http.StatusUnprocessableEntity, nil)
+	a.do("POST", "/api/adjustments", list(row{"account_id": checking.ID, "balance_cents": 1}, row{"account_id": cash.ID}), http.StatusUnprocessableEntity, nil)
+	a.do("POST", "/api/adjustments", list(row{"account_id": checking.ID, "balance_cents": 1}, row{"account_id": cash.ID, "balance_cents": -1}), http.StatusUnprocessableEntity, nil)
+	a.do("POST", "/api/adjustments", list(row{"account_id": checking.ID, "balance_cents": 1}, row{"account_id": checking.ID, "balance_cents": 2}), http.StatusUnprocessableEntity, nil)
+	a.do("POST", "/api/adjustments", list(row{"account_id": checking.ID, "balance_cents": 1}, row{"account_id": "nope", "balance_cents": 2}), http.StatusNotFound, nil)
+	a.do("POST", "/api/adjustments", list(row{"account_id": checking.ID, "balance_cents": 124000}), http.StatusUnprocessableEntity, nil)
+	expect(124000, 5000)
+
+	var saved AdjustmentIDs
+	a.do("POST", "/api/adjustments", both, http.StatusCreated, &saved)
+	if len(saved.IDs) != 2 {
+		t.Fatalf("saved = %+v", saved)
+	}
+	by := expect(127550, 4000)
+	if g := by[cash.ID].Gap; g == nil || g.Kind != money.GapShort || g.Amount != 1000 {
+		t.Fatalf("cash box gap = %+v", g)
+	}
+	if by[cash.ID].InTargets != 5000 {
+		t.Fatal("adjusting must not change targets")
+	}
+	other.do("POST", "/api/adjustments/undo", saved, http.StatusNotFound, nil)
+	a.do("POST", "/api/adjustments/undo", AdjustmentIDs{}, http.StatusUnprocessableEntity, nil)
+	a.do("POST", "/api/adjustments/undo", saved, http.StatusNoContent, nil)
+	expect(124000, 5000)
+	a.do("POST", "/api/adjustments/undo", saved, http.StatusConflict, nil)
+
+	// The one that already matches is left alone.
+	a.do("POST", "/api/adjustments", list(row{"account_id": checking.ID, "balance_cents": 124000}, row{"account_id": cash.ID, "balance_cents": 0}), http.StatusCreated, &saved)
+	if len(saved.IDs) != 1 {
+		t.Fatalf("saved = %+v", saved)
+	}
+	expect(124000, 0)
+}

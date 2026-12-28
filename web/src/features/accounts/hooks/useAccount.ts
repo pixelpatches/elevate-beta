@@ -1,5 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { accountQuery, adjustAccount, adjustmentPreviewQuery, moneyKeys, undoAdjustment, undoPayment, type AccountRow } from '@/lib/api'
+import {
+  accountQuery,
+  adjustAccount,
+  adjustAccounts,
+  adjustmentPreviewQuery,
+  balancesPreviewQuery,
+  createAccount,
+  moneyKeys,
+  undoAdjustment,
+  undoPayment,
+  type AccountRow,
+  type StatedBalance,
+} from '@/lib/api'
 
 export const useAccount = (id: string, enabled = true) => useQuery({ ...accountQuery(id), enabled })
 
@@ -16,6 +28,22 @@ export function useAdjust(accountId: string) {
   const refresh = useRefresh()
   return useMutation({
     mutationFn: ({ balanceCents, note }: { balanceCents: number; note?: string }) => adjustAccount(accountId, balanceCents, note),
+    onSuccess: refresh,
+  })
+}
+
+/** "+$35.50 from $1,240.00" for each balance changed on Edit balances. */
+export const useBalancesPreview = (accounts: StatedBalance[]) => useQuery({ ...balancesPreviewQuery(accounts), placeholderData: (prev) => prev })
+
+export function useAdjustAll() {
+  const refresh = useRefresh()
+  return useMutation({ mutationFn: (accounts: StatedBalance[]) => adjustAccounts(accounts), onSuccess: refresh })
+}
+
+export function useAddAccount() {
+  const refresh = useRefresh()
+  return useMutation({
+    mutationFn: ({ name, balanceCents }: { name: string; balanceCents?: number }) => createAccount(name, balanceCents),
     onSuccess: refresh,
   })
 }

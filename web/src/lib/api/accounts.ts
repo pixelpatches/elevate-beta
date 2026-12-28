@@ -43,6 +43,21 @@ export function adjustAccount(accountId: string, balanceCents: number, note?: st
   )
 }
 
+export type StatedBalance = { account_id: string; balance_cents: number }
+
+/** What stating several balances would change. Saves nothing. */
+export const balancesPreviewQuery = (accounts: StatedBalance[]) =>
+  queryOptions({
+    queryKey: ['accounts', 'balances', accounts],
+    queryFn: () => unwrap(api.POST('/api/adjustments/preview', { body: { accounts } })),
+    staleTime: 0,
+    enabled: accounts.length > 0,
+  })
+
+/** Saves what several accounts really hold, all or none: one adjustment each. */
+export const adjustAccounts = (accounts: StatedBalance[]) => unwrap(api.POST('/api/adjustments', { body: { accounts } }))
+export const undoAdjustments = (ids: string[]) => unwrap(api.POST('/api/adjustments/undo', { body: { adjustment_ids: ids } }))
+
 export const undoAdjustment = (id: string) => unwrap(api.POST('/api/adjustments/{id}/undo', { params: { path: { id } } }))
 export const restoreAdjustment = (id: string) => unwrap(api.POST('/api/adjustments/{id}/restore', { params: { path: { id } } }))
 
