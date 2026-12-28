@@ -6,7 +6,7 @@ import { homeQuery } from '@/lib/api'
 import { useOnline } from '@/lib/online'
 import { HomeFailed } from '../components/HomeFailed'
 import { HomeSkeleton } from '../components/HomeSkeleton'
-import { MenuSheet } from '../components/MenuSheet'
+import { HomeMenu } from '../components/HomeMenu'
 import { MonthLead } from '../components/MonthLead'
 import { MonthView } from '../components/MonthView'
 import { WeekView } from '../components/WeekView'
@@ -93,7 +93,7 @@ export function HomeScreen() {
         onAdd={() => go('/add-funds', 'add funds')}
         onDeduct={() => go('/deduct', 'deduct')}
       />
-      <MenuSheet open={menuOpen} onClose={() => setMenuOpen(false)} />
+      <HomeMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
     </main>
   )
 }

@@ -1,0 +1,50 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './MenuPopover.stories'
+
+<Meta of={Stories} />
+
+# MenuPopover
+
+**Status: beta** · The bottom bar's Menu: a small list right above the Menu button.
+
+<Canvas of={Stories.Closed} />
+
+## Use when
+
+- Getting around: each row opens a page.
+
+## Don't use when
+
+- There's something to fill in or decide: BottomSheet.
+- Picking a value that changes the page: Dropdown.
+- There are more than five places: use a page or a BottomSheet.
+
+## Anatomy
+
+1 Row: icon, muted, and a label · 2 Card, 240px wide, floating · 3 The X, exactly where Menu was · 4 The dimmed page.
+
+No chevrons: everything in a menu opens something, so they'd say nothing.
+
+## States
+
+Closed · open. A tap on the dimmed page only closes it, so nothing behind it is pressed by accident.
+
+## Accessibility
+
+A native dialog named “Menu”: focus moves to the first row and stays inside, Escape closes, and focus returns to the Menu button. Rows are 48px tall.
+
+## Code
+
+```tsx
+import { MenuPopover } from '@/ds'
+
+<MenuPopover open={open} onClose={close} items={[{ icon: 'wallet', label: 'Accounts', onSelect: openAccounts }]} />
+```
+
+## Related
+
+BottomBar, BottomSheet, Dropdown
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />

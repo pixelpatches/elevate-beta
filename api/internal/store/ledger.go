@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/pixelpatches/elevate-beta/api/internal/money"
@@ -237,38 +238,157 @@ func (s *Store) AdjustAccount(ctx context.Context, hh Household, userID, id stri
 	return out, err
 }
 
+// StatedBalance is what one account really holds, when saying it for several.
+type StatedBalance struct {
+	AccountID string       `json:"account_id"`
+	Balance   *money.Cents `json:"balance_cents"`
+}
+
+// BalancePreview is what stating a balance would do to one of them.
+type BalancePreview struct {
+	AccountID string `json:"account_id"`
+	money.AdjustmentPreview
+}
+
+func checkBalances(list []StatedBalance) error {
+	if len(list) == 0 {
+		return invalid("nothing to change")
+	}
+	seen := map[string]bool{}
+	for _, b := range list {
+		if b.Balance == nil {
+			return invalid("enter what each account holds")
+		}
+		if err := checkStated(*b.Balance); err != nil {
+			return err
+		}
+		if seen[b.AccountID] {
+			return invalid("each account can only be there once")
+		}
+		seen[b.AccountID] = true
+	}
+	return nil
+}
+
+// PreviewBalances says what stating several balances would do, in the order
+// asked. It saves nothing.
+func (s *Store) PreviewBalances(ctx context.Context, hh Household, list []StatedBalance) ([]BalancePreview, error) {
+	if err := checkBalances(list); err != nil {
+		return nil, err
+	}
+	accounts, err := s.q().ListAccounts(ctx, hh.ID)
+	if err != nil {
+		return nil, err
+	}
+	known := map[string]bool{}
+	for _, a := range accounts {
+		known[a.ID] = true
+	}
+	events, err := ledgerEvents(ctx, s.q(), hh, nil)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]BalancePreview, len(list))
+	for i, b := range list {
+		if !known[b.AccountID] {
+			return nil, ErrNotFound
+		}
+		out[i] = BalancePreview{AccountID: b.AccountID, AdjustmentPreview: money.PreviewAdjustment(money.BuildLedger(events[b.AccountID]), *b.Balance)}
+	}
+	return out, nil
+}
+
+// AdjustAccounts saves what several accounts really hold: one adjustment
+// each, all or none. An account that already matches is left alone.
+func (s *Store) AdjustAccounts(ctx context.Context, hh Household, userID string, list []StatedBalance) ([]string, error) {
+	if err := checkBalances(list); err != nil {
+		return nil, err
+	}
+	// Always locked in the same order, so two phones saving at once can't
+	// wait on each other forever.
+	list = slices.Clone(list)
+	slices.SortFunc(list, func(a, b StatedBalance) int { return strings.Compare(a.AccountID, b.AccountID) })
+	var out []string
+	err := s.inTx(ctx, func(q *sqlcdb.Queries) error {
+		for _, b := range list {
+			l, err := lockLedger(ctx, q, hh, b.AccountID)
+			if err != nil {
+				return err
+			}
+			if l.Balance == *b.Balance {
+				continue
+			}
+			id, err := q.CreateAdjustment(ctx, sqlcdb.CreateAdjustmentParams{
+				HouseholdID: hh.ID, AccountID: b.AccountID, BalanceCents: *b.Balance, CreatedBy: optional(userID),
+			})
+			if err != nil {
+				return err
+			}
+			out = append(out, id)
+		}
+		if len(out) == 0 {
+			return invalid("those already match")
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// VoidAdjustments takes several adjustments back, all or none.
+func (s *Store) VoidAdjustments(ctx context.Context, hh Household, userID string, ids []string) error {
+	if len(ids) == 0 {
+		return invalid("nothing to undo")
+	}
+	ids = slices.Sorted(slices.Values(ids))
+	return s.inTx(ctx, func(q *sqlcdb.Queries) error {
+		for _, id := range ids {
+			if err := voidAdjustment(ctx, q, hh, userID, id); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
 // VoidAdjustment takes an adjustment back. What was assigned from it stays,
 // as ordinary adds and deducts.
 func (s *Store) VoidAdjustment(ctx context.Context, hh Household, userID, id string) error {
-	return s.changeAdjustment(ctx, hh, id, true, func(q *sqlcdb.Queries) error {
+	return s.inTx(ctx, func(q *sqlcdb.Queries) error { return voidAdjustment(ctx, q, hh, userID, id) })
+}
+
+func voidAdjustment(ctx context.Context, q *sqlcdb.Queries, hh Household, userID, id string) error {
+	return changeAdjustment(ctx, q, hh, id, true, func() error {
 		return q.VoidAdjustment(ctx, sqlcdb.VoidAdjustmentParams{HouseholdID: hh.ID, ID: id, VoidedBy: optional(userID)})
 	})
 }
 
 // RestoreAdjustment puts a removed adjustment back.
 func (s *Store) RestoreAdjustment(ctx context.Context, hh Household, id string) error {
-	return s.changeAdjustment(ctx, hh, id, false, func(q *sqlcdb.Queries) error {
-		return q.RestoreAdjustment(ctx, sqlcdb.RestoreAdjustmentParams{HouseholdID: hh.ID, ID: id})
+	return s.inTx(ctx, func(q *sqlcdb.Queries) error {
+		return changeAdjustment(ctx, q, hh, id, false, func() error {
+			return q.RestoreAdjustment(ctx, sqlcdb.RestoreAdjustmentParams{HouseholdID: hh.ID, ID: id})
+		})
 	})
 }
 
-func (s *Store) changeAdjustment(ctx context.Context, hh Household, id string, live bool, change func(q *sqlcdb.Queries) error) error {
-	return s.inTx(ctx, func(q *sqlcdb.Queries) error {
-		a, err := q.GetAdjustmentForUpdate(ctx, sqlcdb.GetAdjustmentForUpdateParams{HouseholdID: hh.ID, ID: id})
-		if err != nil {
-			return gone(err)
+func changeAdjustment(ctx context.Context, q *sqlcdb.Queries, hh Household, id string, live bool, change func() error) error {
+	a, err := q.GetAdjustmentForUpdate(ctx, sqlcdb.GetAdjustmentForUpdateParams{HouseholdID: hh.ID, ID: id})
+	if err != nil {
+		return gone(err)
+	}
+	if a.VoidedAt.Valid == live {
+		if live {
+			return &ConflictError{Msg: "that adjustment was already removed"}
 		}
-		if a.VoidedAt.Valid == live {
-			if live {
-				return &ConflictError{Msg: "that adjustment was already removed"}
-			}
-			return &ConflictError{Msg: "that adjustment is already back"}
-		}
-		if err := change(q); err != nil {
-			return err
-		}
-		return checkNotOverdrawn(ctx, q, hh, a.AccountID, "some of that money is on targets in another account; remove that entry first")
-	})
+		return &ConflictError{Msg: "that adjustment is already back"}
+	}
+	if err := change(); err != nil {
+		return err
+	}
+	return checkNotOverdrawn(ctx, q, hh, a.AccountID, "some of that money is on targets in another account; remove that entry first")
 }
 
 // checkAssignment makes sure an entry tied to an adjustment only sorts out

@@ -206,7 +206,7 @@ paths:
                 items: { $ref: "#/components/schemas/Account" }
     post:
       summary: Add an account
-      requestBody: { $ref: "#/components/requestBodies/Name" }
+      requestBody: { $ref: "#/components/requestBodies/NewAccount" }
       responses:
         "201":
           description: Created
@@ -266,6 +266,54 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/AdjustmentPreview" }
         "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/adjustments:
+    post:
+      summary: Say what several accounts really hold, all or none
+      description: >
+        One adjustment per account, the same as adjusting each on its own.
+        Accounts that already match are left alone.
+      requestBody: { $ref: "#/components/requestBodies/Balances" }
+      responses:
+        "201":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdjustmentIDs" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/adjustments/preview:
+    post:
+      summary: What stating several balances would do, without saving
+      requestBody: { $ref: "#/components/requestBodies/Balances" }
+      responses:
+        "200":
+          description: One preview per account, in the order asked
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  allOf:
+                    - type: object
+                      required: [account_id]
+                      properties:
+                        account_id: { type: string, format: uuid }
+                    - $ref: "#/components/schemas/AdjustmentPreview"
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/adjustments/undo:
+    post:
+      summary: Remove adjustments that were saved together, all or none
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdjustmentIDs" }
+      responses:
+        "204": { description: Removed }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
   /api/adjustments/{id}/undo:
     post:
@@ -548,6 +596,33 @@ components:
             required: [name]
             properties:
               name: { type: string, maxLength: 60 }
+    NewAccount:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name]
+            properties:
+              name: { type: string, maxLength: 60 }
+              balance_cents: { type: integer, minimum: 0, description: "what it holds today, saved as its first adjustment" }
+    Balances:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [accounts]
+            properties:
+              accounts:
+                type: array
+                minItems: 1
+                items:
+                  type: object
+                  required: [account_id, balance_cents]
+                  properties:
+                    account_id: { type: string, format: uuid }
+                    balance_cents: { type: integer, minimum: 0, description: what the account really holds }
     Adjustment:
       required: true
       content:
@@ -617,6 +692,12 @@ components:
         balance_cents: { type: integer }
         in_targets_cents: { type: integer, description: what its targets count on }
         target_count: { type: integer }
+        gap: { $ref: "#/components/schemas/AccountGap" }
+    AdjustmentIDs:
+      type: object
+      required: [adjustment_ids]
+      properties:
+        adjustment_ids: { type: array, minItems: 1, items: { type: string, format: uuid } }
     AccountDetails:
       type: object
       required: [id, name, balance_cents, in_targets_cents, adjusted_cents, targets, history]

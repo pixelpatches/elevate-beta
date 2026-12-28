@@ -38,6 +38,9 @@ export const InlineEmpty: Story = { args: { size: 'inline', label: 'Amount for P
 
 export const InlineFilled: Story = { args: { size: 'inline', label: 'Amount for Mortgage', value: '186' } }
 
+/** Amounts in a column (Edit balances): the $ stays left, the amounts line up on the right. */
+export const InlineEnd: Story = { args: { size: 'inline', align: 'end', className: 'w-32', label: 'Checking holds', value: '1275.50' } }
+
 /** Deduct rows show a minus; the value stays positive. */
 export const InlineDeduct: Story = { args: { size: 'inline', label: 'Amount to deduct from Property Tax', value: '60', negative: true } }
 

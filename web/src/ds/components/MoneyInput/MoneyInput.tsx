@@ -23,6 +23,11 @@ export type MoneyInputProps = Omit<
    * inline: the small field in a target row, dashed "$0" while empty.
    */
   size?: 'lg' | 'sm' | 'inline'
+  /**
+   * Inline only. end: the amount sits on the right and a grey $ stays put on the left, so amounts line up
+   * in a column, 44px tall like our buttons and drop-downs. Give the field a width with className ("w-36"). Default: the field hugs what's typed.
+   */
+  align?: 'hug' | 'end'
   /** Shows a minus before the $ (Deduct rows: "−$60"). The value itself stays positive. */
   negative?: boolean
   /** A quiet line under the field (not inline). Hidden while `error` shows. */
@@ -51,6 +56,7 @@ export function MoneyInput({
   label,
   labelHidden = false,
   size = 'lg',
+  align = 'hug',
   negative = false,
   hint,
   error,
@@ -86,11 +92,12 @@ export function MoneyInput({
   if (size === 'inline') {
     const empty = value === ''
     return (
-      // The label is the 44px hit area around the 36px field (before: adds 4px each side).
+      // The label is a 44px hit area: the field itself (end), or 36px plus 4px each side (hug).
       <label
         htmlFor={inputId}
         className={cx(
-          'relative inline-flex h-9 min-w-18 shrink-0 cursor-text items-center justify-center rounded-sm border px-3 font-semibold before:absolute before:-inset-1',
+          'relative inline-flex min-w-18 shrink-0 cursor-text items-center justify-center border px-3 font-semibold',
+          align === 'end' ? 'h-11 rounded-md' : 'h-9 rounded-sm before:absolute before:-inset-1',
           'focus-within:ring-1 focus-within:ring-ring',
           error
             ? 'border-attention bg-background text-foreground'
@@ -101,15 +108,15 @@ export function MoneyInput({
         )}
       >
         <span className="sr-only">{label}</span>
-        <span aria-hidden="true" className="text-control">
+        <span aria-hidden="true" className={cx('text-control', align === 'end' && 'text-muted-foreground')}>
           {negative ? MINUS : ''}$
         </span>
         <input
           {...shared}
           placeholder={placeholder ?? '0'}
           // Width follows what's typed, so "$186" stays centered in the field.
-          style={{ width: `${Math.max(value.length, 1) + 0.25}ch` }}
-          className="min-w-0 bg-transparent p-0 text-control font-semibold text-current outline-none placeholder:text-muted-foreground"
+          style={align === 'end' ? undefined : { width: `${Math.max(value.length, 1) + 0.25}ch` }}
+          className={cx('min-w-0 bg-transparent p-0 text-control font-semibold text-current outline-none placeholder:text-muted-foreground', align === 'end' && 'w-full flex-1 text-right')}
         />
         {error ? <Icon name="alert" size={16} strokeWidth={2.2} className="ml-1 shrink-0 text-attention" /> : null}
       </label>
