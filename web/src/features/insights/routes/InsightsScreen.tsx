@@ -36,7 +36,7 @@ export function InsightsScreen() {
   }
   // Filters replace the address, so Back leaves Insights.
   const filter = (next: { show?: DepositPeriod; source?: string }) =>
-    whenOnline('Changing this', () => void navigate({ to: '/insights', search: next, replace: true, resetScroll: false }))
+    whenOnline('change this', () => void navigate({ to: '/insights', search: next, replace: true, resetScroll: false }))
 
   const months = data ? monthMenu(data) : undefined
   const cover = data ? coverRow(data) : undefined
@@ -55,7 +55,7 @@ export function InsightsScreen() {
               foot={months.foot}
               pending={pick.isPending}
               onSelect={(v) => {
-                if (v !== months.selected) whenOnline('Changing the month', () => pick.mutate(v === AUTOMATIC ? null : v))
+                if (v !== months.selected) whenOnline('change the month', () => pick.mutate(v === AUTOMATIC ? null : v))
               }}
             />
           ) : null}
@@ -68,13 +68,13 @@ export function InsightsScreen() {
               </InlineMessage>
             ) : null}
             <PaceSection data={data} />
-            {cover ? <ActionRow {...cover} onClick={() => whenOnline('Moving money onto targets', () => void navigate({ to: '/cover' }))} /> : null}
+            {cover ? <ActionRow {...cover} onClick={() => whenOnline('move money', () => void navigate({ to: '/cover' }))} /> : null}
             <ForecastSection
               data={data}
               without={without}
               busy={busy}
-              onToggleAccount={(id) => whenOnline('Changing this', () => toggleAccount(id))}
-              onAddFunds={() => whenOnline('Adding funds', () => void navigate({ to: '/add-funds' }))}
+              onToggleAccount={(id) => whenOnline('change this', () => toggleAccount(id))}
+              onAddFunds={() => whenOnline('add funds', () => void navigate({ to: '/add-funds' }))}
             />
             {data.has_deposits ? (
               <DepositsSection

@@ -67,13 +67,13 @@ function Account({ id }: { id: string }) {
             <Balance
               a={a}
               dimmed={!online}
-              onAdjust={whenOnline('Adjusting', () => {
+              onAdjust={whenOnline('adjust', () => {
                 // Its Undo is about what the account showed before this.
                 clearEntryToast()
                 setRound(round + 1)
                 setAdjusting(true)
               })}
-              onSettle={whenOnline(a.gap?.kind === 'short' ? 'Deducting' : 'Adding funds', () => {
+              onSettle={whenOnline(a.gap?.kind === 'short' ? 'deduct' : 'add funds', () => {
                 clearEntryToast()
                 void navigate({ to: a.gap?.kind === 'short' ? '/deduct' : '/add-funds', search: { adjust: a.id } })
               })}

@@ -83,7 +83,7 @@ export function listTitle(m: Month): string {
   return `What ${monthName(m.month)} held`
 }
 
-export const offlineEmpty = 'We haven’t loaded this month yet. It’ll show up when you’re back online.' // NEW
+export const offlineEmpty = 'We haven’t loaded this month yet. Reconnect to see it.' // NEW
 
 export const plannedNote = 'Repeating targets are planned at their last amount. Nothing to do yet.'
 

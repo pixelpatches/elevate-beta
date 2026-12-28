@@ -56,12 +56,12 @@ function Details({ id, view }: { id: string; view: 'target' | 'bill' }) {
   const openTarget = (targetId: string, bill = false) => void navigate({ to: '/targets/$id', params: { id: targetId }, search: bill ? { view: 'bill' } : {} })
 
   const deduct = (
-    <Button variant="secondary" fullWidth className={cx(!online && 'opacity-60')} onClick={whenOnline('Deducting', () => void navigate({ to: '/deduct', search: { target: view === 'bill' ? undefined : id, bill: t?.bill_id } }))}>
+    <Button variant="secondary" fullWidth className={cx(!online && 'opacity-60')} onClick={whenOnline('deduct', () => void navigate({ to: '/deduct', search: { target: view === 'bill' ? undefined : id, bill: t?.bill_id } }))}>
       {copy.deduct}
     </Button>
   )
 
-  const markPaid = whenOnline('Marking it paid', () => {
+  const markPaid = whenOnline('mark it paid', () => {
     if (t && !paying.marking) paying.mark({ targetId: t.id, name: t.name, accountName: t.account_name, adjustedOn: t.adjusted_on }, () => haptic('success'))
   })
   const openRow = (e: HistoryEntry) => {
@@ -82,7 +82,7 @@ function Details({ id, view }: { id: string; view: 'target' | 'bill' }) {
                   icon="plus"
                   fullWidth
                   className={cx(!online && 'opacity-60')}
-                  onClick={whenOnline('Adding funds', () => void navigate({ to: '/add-funds', search: { target: t.add_target_id } }))}
+                  onClick={whenOnline('add funds', () => void navigate({ to: '/add-funds', search: { target: t.add_target_id } }))}
                 >
                   {copy.addFunds}
                 </Button>

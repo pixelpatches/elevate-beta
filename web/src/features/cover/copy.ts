@@ -16,7 +16,7 @@ export const copy = {
   next: 'Next',
   retry: 'Try again',
   home: 'Back to Home',
-  offline: { title: 'You’re offline.', body: 'Moving money onto targets needs a connection.' }, // NEW
+  offline: { title: 'You’re offline.', body: 'Reconnect to move money.' }, // NEW
   account: {
     title: 'Which account should it come from?',
     description: 'This is money that isn’t in a target yet.',

@@ -21,9 +21,9 @@ export const copy = {
   loadFailed: 'We couldn’t load this account.', // NEW
   loadFailedBody: 'Your money is safe; this is just the connection.',
   notFound: { title: 'That account isn’t here', body: 'It may have been removed on the other phone.', action: 'Back to Home' }, // NEW
-  offline: { title: 'You’re offline.', body: 'Showing what we last loaded. Adjusting needs a connection.' }, // NEW
-  offlineEmpty: 'We haven’t loaded this one yet. It’ll show up when you’re back online.',
-  offlineToast: (what: string) => `${what} needs a connection. We’ll be ready when you’re back online.`,
+  offline: { title: 'You’re offline.', body: 'Showing what we last loaded. Reconnect to adjust it.' }, // NEW
+  offlineEmpty: 'We haven’t loaded this one yet. Reconnect to see it.',
+  offlineToast: (what: string) => `You’re offline. Reconnect to ${what}.`,
   targets: {
     title: 'Targets here',
     count,
@@ -52,7 +52,7 @@ export const copy = {
     saving: 'Adjusting…', // NEW
     failed: 'That didn’t save. Nothing changed.', // NEW
     previewFailed: 'Couldn’t load the preview.', // NEW
-    offline: 'Adjusting needs a connection', // NEW
+    offline: 'Reconnect to adjust', // NEW
   },
   ask: {
     shows: (name: string) => `${name} now shows`,
@@ -82,7 +82,7 @@ export const copy = {
     loadFailed: 'Couldn’t load this.', // NEW
     loading: 'Loading', // NEW
     gone: 'It’s already gone. It may have been removed on the other phone.', // NEW
-    offline: 'Removing needs a connection',
+    offline: 'Reconnect to remove',
   },
 }
 

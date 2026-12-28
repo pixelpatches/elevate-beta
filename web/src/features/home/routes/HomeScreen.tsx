@@ -42,7 +42,7 @@ export function HomeScreen() {
 
   const go = (to: '/add-funds' | '/deduct' | '/cover', what: string) => {
     if (!online) {
-      setOfflineToast(`${what} needs a connection. We’ll be ready when you’re back online.`)
+      setOfflineToast(`You’re offline. Reconnect to ${what}.`)
       return
     }
     void navigate({ to })
@@ -51,7 +51,7 @@ export function HomeScreen() {
   const offline = (what: string, updatedAt: number) =>
     online ? null : (
       <InlineMessage tone="offline" layout="banner" title="You’re offline.">
-        Showing {what} as of {timeFmt.format(updatedAt)}. Adding and deducting need a connection.
+        Showing {what} as of {timeFmt.format(updatedAt)}. Reconnect to add or deduct.
       </InlineMessage>
     )
 
@@ -62,7 +62,7 @@ export function HomeScreen() {
     body = <MonthView month={month} offline={month.data ? offline('this month', month.updatedAt) : null} onOpen={open} onShow={showMonth} />
   } else if (home.data) {
     lead = <p className="m-0 text-meta text-muted-foreground">{weekLabel(home.data)}</p>
-    body = <WeekView data={home.data} offline={offline('your week', home.dataUpdatedAt)} onOpen={open} onAddFunds={() => go('/add-funds', 'Adding funds')} onInsights={() => void navigate({ to: '/insights' })} onCover={() => go('/cover', 'Moving money onto targets')} />
+    body = <WeekView data={home.data} offline={offline('your week', home.dataUpdatedAt)} onOpen={open} onAddFunds={() => go('/add-funds', 'add funds')} onInsights={() => void navigate({ to: '/insights' })} onCover={() => go('/cover', 'move money')} />
   } else if (home.isError) {
     body = <HomeFailed onRetry={() => void home.refetch()} retrying={home.isFetching} />
   } else if (showBones) {
@@ -90,8 +90,8 @@ export function HomeScreen() {
       <BottomBar
         dimmed={!online}
         onMenu={() => setMenuOpen(true)}
-        onAdd={() => go('/add-funds', 'Adding funds')}
-        onDeduct={() => go('/deduct', 'Deducting')}
+        onAdd={() => go('/add-funds', 'add funds')}
+        onDeduct={() => go('/deduct', 'deduct')}
       />
       <MenuSheet open={menuOpen} onClose={() => setMenuOpen(false)} />
     </main>
