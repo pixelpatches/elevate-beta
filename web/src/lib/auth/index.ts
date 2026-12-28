@@ -62,9 +62,9 @@ export async function signOut(): Promise<void> {
 /**
  * Why an auth call failed, in our own words. `wrong_login` = email and
  * password don't match; `network` = no connection; `rate_limited` = too many
- * emails for now; `same_password` / `weak_password` for a new password.
+ * emails for now; `too_many_tries` = too many requests; `same_password` / `weak_password` for a new password.
  */
-export type AuthProblem = 'wrong_login' | 'network' | 'rate_limited' | 'same_password' | 'weak_password' | 'other'
+export type AuthProblem = 'wrong_login' | 'network' | 'rate_limited' | 'too_many_tries' | 'same_password' | 'weak_password' | 'other'
 
 function problemOf(err: unknown): AuthProblem {
   if (!(err instanceof AuthError)) return 'network'
@@ -72,8 +72,9 @@ function problemOf(err: unknown): AuthProblem {
     case 'invalid_credentials':
       return 'wrong_login'
     case 'over_email_send_rate_limit':
-    case 'over_request_rate_limit':
       return 'rate_limited'
+    case 'over_request_rate_limit':
+      return 'too_many_tries'
     case 'same_password':
       return 'same_password'
     case 'weak_password':
@@ -111,6 +112,17 @@ export function sendResetLink(email: string): Promise<Result> {
 /** Sets a new password for the session a reset link signed in. */
 export function setNewPassword(password: string): Promise<Result> {
   return run(() => supabase.auth.updateUser({ password }))
+}
+
+/**
+ * Changes the signed-in login's password, once the current one checks out.
+ * `wrong_login` = the current password is wrong. Signs in again to check it,
+ * which also gives Supabase the fresh session it can ask for. Supabase then ends
+ * every other phone's session.
+ */
+export async function changePassword(email: string, currentPassword: string, newPassword: string): Promise<Result> {
+  const checked = await signIn(email, currentPassword)
+  return checked.ok ? setNewPassword(newPassword) : checked
 }
 
 /** True when the app started from a reset link that was used or had expired. */

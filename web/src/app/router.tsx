@@ -5,6 +5,8 @@
 //   /reset-sent     after asking for a reset link (?email=)
 //   /reset-expired  a reset link that was used or ran out
 //   /new-password   from a reset link (Supabase signs the link in first)
+//   /settings       from Menu: Haptics, Change password, Sign out
+//   /change-password  from Settings, signed in
 //   /setup          signed in, setup not finished yet (D114); ?step= keeps your place
 //   /               Home: signed in, setup finished; ?view=month (&month=2027-01) = the Month view
 //   /add-funds      Add funds flow (same rule as Home); ?target= starts with that target picked
@@ -21,9 +23,10 @@ import { AccountScreen } from '@/features/accounts'
 import { AddFundsScreen } from '@/features/add-funds'
 import { CoverScreen } from '@/features/cover'
 import { DeductScreen } from '@/features/deduct'
-import { NewPasswordScreen, ResetExpiredScreen, ResetSentScreen, SignInScreen } from '@/features/auth'
+import { ChangePasswordScreen, NewPasswordScreen, ResetExpiredScreen, ResetSentScreen, SignInScreen } from '@/features/auth'
 import { HomeScreen } from '@/features/home'
 import { InsightsScreen } from '@/features/insights'
+import { SettingsScreen } from '@/features/settings'
 import { SetupScreen } from '@/features/setup'
 import { TargetDetailsScreen } from '@/features/targets'
 import { accountQuery, accountsQuery, householdQuery, type AccountDetails, type AccountGap, type DepositPeriod } from '@/lib/api'
@@ -81,6 +84,20 @@ const newPasswordRoute = createRoute({
     if (startedFromExpiredLink() || !(await getSession())) throw redirect({ to: '/reset-expired', replace: true })
   },
   component: NewPasswordScreen,
+})
+
+const settingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings',
+  beforeLoad: requireSession,
+  component: SettingsScreen,
+})
+
+const changePasswordRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/change-password',
+  beforeLoad: requireSession,
+  component: ChangePasswordScreen,
 })
 
 /**
@@ -219,6 +236,8 @@ const routeTree = rootRoute.addChildren([
   resetSentRoute,
   resetExpiredRoute,
   newPasswordRoute,
+  settingsRoute,
+  changePasswordRoute,
   setupRoute,
   homeRoute,
   addFundsRoute,

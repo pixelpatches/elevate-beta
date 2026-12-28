@@ -3,9 +3,14 @@ import { useState, type FormEvent } from 'react'
 import { Button, CtaFooter, InlineMessage, Logo, PageHeading, PasswordField, Screen, TextField } from '@/ds'
 import { sendResetLink, signIn, type AuthProblem } from '@/lib/auth'
 import { writePref } from '@/lib/storage'
-import { problemMessage } from '../copy'
+import { emailProblem, focusField, MISSING_PASSWORD, problemMessage } from '../copy'
+
+const EMAIL_ID = 'sign-in-email'
+const PASSWORD_ID = 'sign-in-password'
 
 // Boards: P3SignIn, P3SignInError, P3SignInDone (signed off 2026-12-19).
+// Nothing is checked while you type: the button is always ready, and what's
+// missing shows under its field after you press it (Valmé, 2026-12-28).
 export function SignInScreen() {
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
@@ -14,13 +19,22 @@ export function SignInScreen() {
   const [done, setDone] = useState(false)
   const [wrongLogin, setWrongLogin] = useState(false)
   const [problem, setProblem] = useState<AuthProblem | null>(null)
-  const [emailNeeded, setEmailNeeded] = useState(false)
-
-  const blockedReason = !email.trim() ? 'Type your email first' : !password ? 'Type your password' : undefined
+  const [emailError, setEmailError] = useState<string | undefined>()
+  const [passwordError, setPasswordError] = useState<string | undefined>()
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
-    if (blockedReason || pending || done) return
+    if (pending || done) return
+    const badEmail = emailProblem(email)
+    const badPassword = password ? undefined : MISSING_PASSWORD
+    setEmailError(badEmail)
+    setPasswordError(badPassword)
+    if (badEmail || badPassword) {
+      setProblem(null)
+      setWrongLogin(false)
+      focusField(badEmail ? EMAIL_ID : PASSWORD_ID)
+      return
+    }
     setPending('sign-in')
     setProblem(null)
     setWrongLogin(false)
@@ -39,8 +53,11 @@ export function SignInScreen() {
 
   async function onForgot() {
     if (pending) return
-    if (!email.trim()) {
-      setEmailNeeded(true)
+    const badEmail = emailProblem(email)
+    setPasswordError(undefined)
+    if (badEmail) {
+      setEmailError(email.trim() ? badEmail : 'Type your email here, then tap Forgot password? again.')
+      focusField(EMAIL_ID)
       return
     }
     setPending('reset')
@@ -72,7 +89,6 @@ export function SignInScreen() {
                 pending={pending === 'sign-in'}
                 pendingLabel="Signing in…"
                 done={done}
-                blockedReason={blockedReason}
               >
                 Sign in
               </Button>
@@ -87,6 +103,7 @@ export function SignInScreen() {
         <PageHeading className="mt-8" title="Hey, you made it." description="Sign in with your household login." />
         <TextField
           className="mt-8"
+          id={EMAIL_ID}
           label="Email"
           type="email"
           inputMode="email"
@@ -95,20 +112,23 @@ export function SignInScreen() {
           spellCheck={false}
           placeholder="you@example.com"
           value={email}
-          error={emailNeeded && !email.trim() ? 'Type your email here, then tap Forgot password? again.' : undefined}
+          error={emailError}
           onChange={(e) => {
             setEmail(e.target.value)
+            setEmailError(undefined)
             setWrongLogin(false)
           }}
         />
         <PasswordField
           className="mt-6"
+          id={PASSWORD_ID}
           label="Password"
           purpose="current"
           value={password}
-          error={wrongLogin ? 'That email and password don’t match. Check for a typo, or reset it below.' : undefined}
+          error={wrongLogin ? 'That email and password don’t match. Check for a typo, or reset it below.' : passwordError}
           onChange={(e) => {
             setPassword(e.target.value)
+            setPasswordError(undefined)
             setWrongLogin(false)
           }}
         />
