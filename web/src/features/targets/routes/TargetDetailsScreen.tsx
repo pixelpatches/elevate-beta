@@ -1,5 +1,4 @@
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
-import { useState } from 'react'
 import {
   ActionRow,
   Button,
@@ -20,7 +19,7 @@ import {
 import { ApiError, type HistoryEntry, type TargetDetails } from '@/lib/api'
 import { formatDollars } from '@/lib/money'
 import { useGoBack } from '@/lib/nav'
-import { useOnline } from '@/lib/online'
+import { useOfflineMessage, useOnline } from '@/lib/online'
 import { useMarkPaid } from '@/lib/paid'
 import { openMoneySheet } from '@/lib/sheets'
 import { DetailsSkeleton } from '../components/DetailsSkeleton'
@@ -48,7 +47,7 @@ function Details({ id, view }: { id: string; view: 'target' | 'bill' }) {
   const target = useTarget(id, view)
   const showBones = useDelayedFlag(target.isPending)
   const paying = useMarkPaid()
-  const [offlineToast, setOfflineToast] = useState<string | null>(null)
+  const [offlineToast, setOfflineToast] = useOfflineMessage()
   const t = target.data
   const missing = target.error instanceof ApiError && target.error.status === 404
 
@@ -56,12 +55,12 @@ function Details({ id, view }: { id: string; view: 'target' | 'bill' }) {
   const openTarget = (targetId: string, bill = false) => void navigate({ to: '/targets/$id', params: { id: targetId }, search: bill ? { view: 'bill' } : {} })
 
   const deduct = (
-    <Button variant="secondary" fullWidth className={cx(!online && 'opacity-60')} onClick={whenOnline('Deducting', () => void navigate({ to: '/deduct' }))}>
+    <Button variant="secondary" fullWidth className={cx(!online && 'opacity-60')} onClick={whenOnline('deduct', () => void navigate({ to: '/deduct', search: { target: view === 'bill' ? undefined : id, bill: t?.bill_id } }))}>
       {copy.deduct}
     </Button>
   )
 
-  const markPaid = whenOnline('Marking it paid', () => {
+  const markPaid = whenOnline('mark it paid', () => {
     if (t && !paying.marking) paying.mark({ targetId: t.id, name: t.name, accountName: t.account_name, adjustedOn: t.adjusted_on }, () => haptic('success'))
   })
   const openRow = (e: HistoryEntry) => {
@@ -82,7 +81,7 @@ function Details({ id, view }: { id: string; view: 'target' | 'bill' }) {
                   icon="plus"
                   fullWidth
                   className={cx(!online && 'opacity-60')}
-                  onClick={whenOnline('Adding funds', () => void navigate({ to: '/add-funds', search: { target: t.add_target_id } }))}
+                  onClick={whenOnline('add funds', () => void navigate({ to: '/add-funds', search: { target: t.add_target_id } }))}
                 >
                   {copy.addFunds}
                 </Button>
@@ -147,7 +146,7 @@ function Details({ id, view }: { id: string; view: 'target' | 'bill' }) {
       {offlineToast ? (
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-safe pb-safe">
           <div className="pointer-events-auto mx-auto mb-20 max-w-120">
-            <Toast key={offlineToast} message={offlineToast} onTimeout={() => setOfflineToast(null)} />
+            <Toast key={offlineToast} icon="offline" message={offlineToast} onTimeout={() => setOfflineToast(null)} />
           </div>
         </div>
       ) : null}

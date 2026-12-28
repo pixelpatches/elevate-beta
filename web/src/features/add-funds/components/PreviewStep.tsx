@@ -13,8 +13,10 @@ import {
 } from '@/ds'
 import type { Allocation, EntryPreview } from '@/lib/api'
 import { formatCents, formatDollars } from '@/lib/money'
+import { useOnline } from '@/lib/online'
 import { copy, targetName } from '../copy'
 import { useFinalPreview } from '../hooks/useAddFunds'
+import { OfflineNote } from './OfflineNote'
 
 type Props = {
   amountCents: number
@@ -31,7 +33,8 @@ type Props = {
 /** Step 4: "Here is what changes", then "Add $420" (label morphs into a check, then Home + undo toast). */
 export function PreviewStep({ amountCents, sourceName, allocations, saving, saved, saveError, onSave, onBack, onClose }: Props) {
   const preview = useFinalPreview(allocations, amountCents)
-  const showSkeleton = useDelayedFlag(preview.isPending, 300)
+  const online = useOnline()
+  const showSkeleton = useDelayedFlag(online && preview.isPending, 300)
   const locked = saving || saved
   const p = preview.data
   const week = p?.week.after
@@ -60,7 +63,7 @@ export function PreviewStep({ amountCents, sourceName, allocations, saving, save
             pending={saving}
             done={saved}
             pendingLabel={copy.preview.adding_(amountCents)}
-            blockedReason={p ? undefined : copy.preview.add(amountCents)}
+            blockedReason={!online ? copy.offline.save : p ? undefined : copy.preview.add(amountCents)}
             onClick={() => p && onSave(p)}
           >
             {saveError ? copy.retry : copy.preview.add(amountCents)}
@@ -68,6 +71,7 @@ export function PreviewStep({ amountCents, sourceName, allocations, saving, save
         </CtaFooter>
       }
     >
+      <OfflineNote />
       {preview.isError ? (
         <InlineMessage
           title={copy.preview.loadFailed}

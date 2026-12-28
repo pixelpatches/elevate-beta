@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { ActionRow, Dropdown, IconButton, InlineMessage, Screen, Toast, useDelayedFlag } from '@/ds'
 import type { DepositPeriod } from '@/lib/api'
 import { useGoBack } from '@/lib/nav'
-import { useOnline } from '@/lib/online'
+import { useOfflineMessage, useOnline } from '@/lib/online'
 import { DepositsSection } from '../components/DepositsSection'
 import { ForecastSection } from '../components/ForecastSection'
 import { InsightsSkeleton } from '../components/InsightsSkeleton'
@@ -24,19 +24,20 @@ export function InsightsScreen() {
   const online = useOnline()
   const show = search.show ?? '4w'
   const { query, without, toggleAccount } = useInsights({ show, source: search.source })
-  const [toast, setToast] = useState<string | null>(null)
-  const pick = usePickMonth(() => setToast(copy.monthFailed))
+  const [failedToast, setFailedToast] = useState<string | null>(null)
+  const [offlineToast, setOfflineToast] = useOfflineMessage()
+  const pick = usePickMonth(() => setFailedToast(copy.monthFailed))
   const showBones = useDelayedFlag(query.isPending)
   const data = query.data
   const busy = query.isPlaceholderData
 
   const whenOnline = (what: string, then: () => void) => {
     if (online) then()
-    else setToast(copy.offlineToast(what))
+    else setOfflineToast(copy.offlineToast(what))
   }
   // Filters replace the address, so Back leaves Insights.
   const filter = (next: { show?: DepositPeriod; source?: string }) =>
-    whenOnline('Changing this', () => void navigate({ to: '/insights', search: next, replace: true, resetScroll: false }))
+    whenOnline('change this', () => void navigate({ to: '/insights', search: next, replace: true, resetScroll: false }))
 
   const months = data ? monthMenu(data) : undefined
   const cover = data ? coverRow(data) : undefined
@@ -55,7 +56,7 @@ export function InsightsScreen() {
               foot={months.foot}
               pending={pick.isPending}
               onSelect={(v) => {
-                if (v !== months.selected) whenOnline('Changing the month', () => pick.mutate(v === AUTOMATIC ? null : v))
+                if (v !== months.selected) whenOnline('change the month', () => pick.mutate(v === AUTOMATIC ? null : v))
               }}
             />
           ) : null}
@@ -68,13 +69,13 @@ export function InsightsScreen() {
               </InlineMessage>
             ) : null}
             <PaceSection data={data} />
-            {cover ? <ActionRow {...cover} onClick={() => whenOnline('Moving money onto targets', () => void navigate({ to: '/cover' }))} /> : null}
+            {cover ? <ActionRow {...cover} onClick={() => whenOnline('move money', () => void navigate({ to: '/cover' }))} /> : null}
             <ForecastSection
               data={data}
               without={without}
               busy={busy}
-              onToggleAccount={(id) => whenOnline('Changing this', () => toggleAccount(id))}
-              onAddFunds={() => whenOnline('Adding funds', () => void navigate({ to: '/add-funds' }))}
+              onToggleAccount={(id) => whenOnline('change this', () => toggleAccount(id))}
+              onAddFunds={() => whenOnline('add funds', () => void navigate({ to: '/add-funds' }))}
             />
             {data.has_deposits ? (
               <DepositsSection
@@ -98,10 +99,14 @@ export function InsightsScreen() {
           <InsightsSkeleton />
         ) : null}
       </div>
-      {toast ? (
+      {offlineToast || failedToast ? (
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-safe pb-safe">
           <div className="pointer-events-auto mx-auto mb-4 max-w-120">
-            <Toast key={toast} message={toast} onTimeout={() => setToast(null)} />
+            {offlineToast ? (
+              <Toast key={offlineToast} icon="offline" message={offlineToast} onTimeout={() => setOfflineToast(null)} />
+            ) : (
+              <Toast key={failedToast} message={failedToast} onTimeout={() => setFailedToast(null)} />
+            )}
           </div>
         </div>
       ) : null}

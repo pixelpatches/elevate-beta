@@ -16,7 +16,7 @@ import {
 } from '@/ds'
 import { ApiError, type AccountDetails, type AccountRow } from '@/lib/api'
 import { useGoBack } from '@/lib/nav'
-import { useOnline } from '@/lib/online'
+import { useOfflineMessage, useOnline } from '@/lib/online'
 import { openMoneySheet } from '@/lib/sheets'
 import { clearEntryToast } from '@/lib/toast'
 import { AccountSkeleton } from '../components/AccountSkeleton'
@@ -45,7 +45,7 @@ function Account({ id }: { id: string }) {
   const [adjusting, setAdjusting] = useState(false)
   // A fresh sheet each time it opens: nothing typed, no question showing.
   const [round, setRound] = useState(0)
-  const [offlineToast, setOfflineToast] = useState<string | null>(null)
+  const [offlineToast, setOfflineToast] = useOfflineMessage()
   const a = account.data
   const missing = account.error instanceof ApiError && account.error.status === 404
   const whenOnline = (what: string, then: () => void) => () => (online ? then() : setOfflineToast(copy.offlineToast(what)))
@@ -67,13 +67,13 @@ function Account({ id }: { id: string }) {
             <Balance
               a={a}
               dimmed={!online}
-              onAdjust={whenOnline('Adjusting', () => {
+              onAdjust={whenOnline('adjust', () => {
                 // Its Undo is about what the account showed before this.
                 clearEntryToast()
                 setRound(round + 1)
                 setAdjusting(true)
               })}
-              onSettle={whenOnline(a.gap?.kind === 'short' ? 'Deducting' : 'Adding funds', () => {
+              onSettle={whenOnline(a.gap?.kind === 'short' ? 'deduct' : 'add funds', () => {
                 clearEntryToast()
                 void navigate({ to: a.gap?.kind === 'short' ? '/deduct' : '/add-funds', search: { adjust: a.id } })
               })}
@@ -97,7 +97,7 @@ function Account({ id }: { id: string }) {
       {offlineToast ? (
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-safe pb-safe">
           <div className="pointer-events-auto mx-auto mb-4 max-w-120">
-            <Toast key={offlineToast} message={offlineToast} onTimeout={() => setOfflineToast(null)} />
+            <Toast key={offlineToast} icon="offline" message={offlineToast} onTimeout={() => setOfflineToast(null)} />
           </div>
         </div>
       ) : null}

@@ -10,6 +10,7 @@ import {
   homeQuery,
   householdQuery,
   markSetupDone,
+  moneyKeys,
   renameAccount,
   type Account,
   type NewBill,
@@ -114,7 +115,12 @@ export function SetupScreen() {
     setFinishError(null)
     try {
       await markSetupDone()
-      await queryClient.invalidateQueries({ queryKey: householdQuery.queryKey })
+      // Setup read Home before there were targets. Load it again before showing
+      // it; if that fails, drop the old answer so Home loads its own.
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: householdQuery.queryKey }),
+        queryClient.fetchQuery({ ...homeQuery, staleTime: 0 }).catch(() => queryClient.removeQueries({ queryKey: homeQuery.queryKey })),
+      ])
       await navigate({ to: '/', replace: true })
     } catch (err) {
       setFinishError(err instanceof ApiError ? err.message : 'Something went wrong. Try again.')
@@ -191,7 +197,7 @@ export function SetupScreen() {
       const account = accountFor(draft.accountId)?.name ?? ''
       const first = slices > 1 ? `${slices} weekly slices` : formatCents(bill.amount_cents ?? 0)
       setTargets((t) => [...(t.length ? t : targets), { id: saved.bill_id ?? String(t.length), name: draft.name, meta: [first, dueShortOn(bill.due_on ?? ''), account].join(' · ') }])
-      void queryClient.invalidateQueries({ queryKey: accountsQuery.queryKey })
+      for (const queryKey of moneyKeys) void queryClient.invalidateQueries({ queryKey })
       setStage('targets')
     } catch (err) {
       setSaveError(err instanceof ApiError ? err.message : 'Something went wrong. Try again.')

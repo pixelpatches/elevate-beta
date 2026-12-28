@@ -16,8 +16,10 @@ import type { Account, Allocation, EntryPreview, PreviewTarget } from '@/lib/api
 import { byLabel, dueLabel } from '@/lib/dates'
 import { formatCents, formatDollars } from '@/lib/money'
 import { paceNeeded, targetName } from '@/lib/words'
+import { useOnline } from '@/lib/online'
 import { copy } from '../copy'
 import { useFinalPreview } from '../hooks/useDeduct'
+import { OfflineNote } from './OfflineNote'
 
 type Props = {
   amountCents: number
@@ -35,7 +37,8 @@ type Props = {
 /** Step 3: "Here is the new plan", then "Deduct $60" (label morphs into a check, then Home + undo toast). */
 export function PreviewStep({ amountCents, note, accounts, allocations, saving, saved, saveError, onSave, onBack, onClose }: Props) {
   const preview = useFinalPreview(allocations, amountCents)
-  const showSkeleton = useDelayedFlag(preview.isPending, 300)
+  const online = useOnline()
+  const showSkeleton = useDelayedFlag(online && preview.isPending, 300)
   const locked = saving || saved
   const p = preview.data
   const spentFrom = p?.account_id ? accounts.find((a) => a.id === p.account_id)?.name : undefined
@@ -77,7 +80,7 @@ export function PreviewStep({ amountCents, note, accounts, allocations, saving, 
             pending={saving}
             done={saved}
             pendingLabel={copy.preview.deducting(amountCents)}
-            blockedReason={p ? undefined : copy.preview.deduct(amountCents)}
+            blockedReason={!online ? copy.offline.save : p ? undefined : copy.preview.deduct(amountCents)}
             onClick={() => p && onSave(p)}
           >
             {saveError ? copy.retry : copy.preview.deduct(amountCents)}
@@ -85,6 +88,7 @@ export function PreviewStep({ amountCents, note, accounts, allocations, saving, 
         </CtaFooter>
       }
     >
+      <OfflineNote />
       {preview.isError ? (
         <InlineMessage
           title={copy.preview.loadFailed}

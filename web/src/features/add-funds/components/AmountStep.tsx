@@ -2,6 +2,7 @@ import { Button, Chip, CtaFooter, MoneyInput, PagedForm } from '@/ds'
 import { formatCents, parseCents, centsToInput } from '@/lib/money'
 import { copy } from '../copy'
 import { useLastAdded } from '../hooks/useAddFunds'
+import { OfflineNote } from './OfflineNote'
 
 type Props = { value: string; onChange: (v: string) => void; onNext: () => void; onClose: () => void }
 
@@ -25,6 +26,7 @@ export function AmountStep({ value, onChange, onNext, onClose }: Props) {
         </CtaFooter>
       }
     >
+      <OfflineNote />
       <form
         className="flex flex-col"
         onSubmit={(e) => {

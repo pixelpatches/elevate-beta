@@ -36,6 +36,6 @@ export const OfflineBanner: Story = {
     tone: 'offline',
     layout: 'banner',
     title: 'You’re offline.',
-    children: 'Showing your week as of 9:41 AM. Adding and deducting need a connection.',
+    children: 'Showing your week as of 9:41 AM. Reconnect to add or deduct.',
   },
 }

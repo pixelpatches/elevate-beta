@@ -10,8 +10,8 @@
 //   /setup          signed in, setup not finished yet (D114); ?step= keeps your place
 //   /               Home: signed in, setup finished; ?view=month (&month=2027-01) = the Month view
 //   /add-funds      Add funds flow (same rule as Home); ?target= starts with that target picked
-//   /deduct         Deduct flow (same rule as Home)
-//                   both: ?adjust=<account> starts from that account's adjustment (D151)
+//   /deduct         Deduct flow (same rule as Home); ?target= and ?bill= start with it, or that bill's money, picked
+//                   both: ?adjust=<account> starts from that account's adjustment (D151); ?step= is the step you're on
 //   /cover          Put money no target has on the month that's short; ?from=<account> = step 2
 //   /insights       Pace and forecast through a month, and your deposits; ?show=3m&source=<id> filter those
 //   /accounts       from Menu: every account and what it holds; ?edit=true = Edit balances
@@ -32,6 +32,7 @@ import { SetupScreen } from '@/features/setup'
 import { TargetDetailsScreen } from '@/features/targets'
 import { accountQuery, accountsQuery, householdQuery, type AccountDetails, type AccountGap, type DepositPeriod } from '@/lib/api'
 import { getSession, startedFromExpiredLink } from '@/lib/auth'
+import { stepParam } from '@/lib/nav'
 import { EntryToastHost } from './EntryToastHost'
 import { LoadFailed } from './LoadFailed'
 import { MoneySheets } from './MoneySheets'
@@ -143,13 +144,15 @@ const homeRoute = createRoute({
   component: HomeScreen,
 })
 
+const noAccount: { linked?: AccountDetails } = {}
+
 /**
  * ?adjust=<account>: assign that account's adjustment to its targets. Loaded
  * before the flow opens, so it can start with the amount filled in. Nothing
  * left to assign (sorted out on the other phone): back to the account.
  */
 async function adjustedAccount(queryClient: QueryClient, accountId: string | undefined, kind: AccountGap['kind']): Promise<{ linked?: AccountDetails }> {
-  if (!accountId) return {}
+  if (!accountId) return noAccount
   const account = await queryClient.fetchQuery({ ...accountQuery(accountId), staleTime: 0 })
   if (account.gap?.kind !== kind || account.gap.assignable_cents === 0) throw redirect({ to: '/accounts/$id', params: { id: accountId }, replace: true })
   return { linked: account }
@@ -158,14 +161,16 @@ async function adjustedAccount(queryClient: QueryClient, accountId: string | und
 const addFundsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/add-funds',
-  validateSearch: (search: Record<string, unknown>): { target?: string; adjust?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { target?: string; adjust?: string; step?: number } => ({
+    ...stepParam(search.step, 4),
     ...(typeof search.target === 'string' ? { target: search.target } : {}),
     ...(typeof search.adjust === 'string' ? { adjust: search.adjust } : {}),
   }),
-  beforeLoad: async ({ context, search }) => {
+  beforeLoad: async ({ context, search, cause }) => {
     await requireSession()
     if (!(await setupDone(context.queryClient))) throw redirect({ to: '/setup', replace: true })
-    return adjustedAccount(context.queryClient, search.adjust, 'extra')
+    // Moving between steps keeps what the flow opened with.
+    return cause === 'stay' ? noAccount : adjustedAccount(context.queryClient, search.adjust, 'extra')
   },
   component: AddFundsScreen,
 })
@@ -173,11 +178,16 @@ const addFundsRoute = createRoute({
 const deductRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/deduct',
-  validateSearch: (search: Record<string, unknown>): { adjust?: string } => (typeof search.adjust === 'string' ? { adjust: search.adjust } : {}),
-  beforeLoad: async ({ context, search }) => {
+  validateSearch: (search: Record<string, unknown>): { target?: string; bill?: string; adjust?: string; step?: number } => ({
+    ...stepParam(search.step, 3),
+    ...(typeof search.target === 'string' ? { target: search.target } : {}),
+    ...(typeof search.bill === 'string' ? { bill: search.bill } : {}),
+    ...(typeof search.adjust === 'string' ? { adjust: search.adjust } : {}),
+  }),
+  beforeLoad: async ({ context, search, cause }) => {
     await requireSession()
     if (!(await setupDone(context.queryClient))) throw redirect({ to: '/setup', replace: true })
-    return adjustedAccount(context.queryClient, search.adjust, 'short')
+    return cause === 'stay' ? noAccount : adjustedAccount(context.queryClient, search.adjust, 'short')
   },
   component: DeductScreen,
 })

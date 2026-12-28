@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { ActionRow, Button, DashedButton, IconButton, InlineMessage, PageHeading, Screen, Skeleton, SkeletonGroup, Toast, useDelayedFlag } from '@/ds'
 import { accountsQuery, type Account } from '@/lib/api'
 import { useGoBack } from '@/lib/nav'
-import { useOnline } from '@/lib/online'
+import { useOfflineMessage, useOnline } from '@/lib/online'
 import { clearEntryToast } from '@/lib/toast'
 import { AddAccountSheet } from '../components/AddAccountSheet'
 import { EditBalances } from '../components/EditBalances'
@@ -24,7 +24,7 @@ export function AccountsScreen() {
   const [adding, setAdding] = useState(false)
   // A fresh sheet each time it opens.
   const [round, setRound] = useState(0)
-  const [offlineToast, setOfflineToast] = useState<string | null>(null)
+  const [offlineToast, setOfflineToast] = useOfflineMessage()
   const list = accounts.data
   const whenOnline = (what: string, then: () => void) => () => {
     clearEntryToast()
@@ -39,7 +39,7 @@ export function AccountsScreen() {
       <div className="mt-8 flex flex-wrap items-center justify-between gap-2">
         <PageHeading title={copy.list.title} />
         {list && list.length > 0 ? (
-          <Button variant="secondary" size="sm" icon="pencil" onClick={whenOnline('Editing', () => void navigate({ to: '/accounts', search: { edit: true } }))}>
+          <Button variant="secondary" size="sm" icon="pencil" onClick={whenOnline('edit balances', () => void navigate({ to: '/accounts', search: { edit: true } }))}>
             {copy.list.edit}
           </Button>
         ) : null}
@@ -66,7 +66,7 @@ export function AccountsScreen() {
               ))}
               <li>
                 <DashedButton
-                  onClick={whenOnline('Adding an account', () => {
+                  onClick={whenOnline('add an account', () => {
                     setRound(round + 1)
                     setAdding(true)
                   })}
@@ -96,7 +96,7 @@ export function AccountsScreen() {
       {offlineToast ? (
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-safe pb-safe">
           <div className="pointer-events-auto mx-auto mb-4 max-w-120">
-            <Toast key={offlineToast} message={offlineToast} onTimeout={() => setOfflineToast(null)} />
+            <Toast key={offlineToast} icon="offline" message={offlineToast} onTimeout={() => setOfflineToast(null)} />
           </div>
         </div>
       ) : null}

@@ -10,7 +10,7 @@ export type TargetCardProps = {
   saved: string
   /** The goal, formatted: "$264". */
   goal: string
-  /** Days until it's due; negative once late ("2 late"). Leave out on a funded card. */
+  /** Days until it's due: 0 reads "Today", negative once late ("2 late"). Leave out on a funded card. */
   daysLeft?: number
   /** Show the due date on the left instead of the days left (Home's Month view): day "14", label "Thu" or "Dec" for another month. Days left still sets the amber. */
   date?: { day: string; label: string }
@@ -62,6 +62,8 @@ export function TargetCard({ title, saved, goal, daysLeft, date, bar, footnote, 
             <span className={cx('font-display text-title-sm font-semibold', daysLeft !== undefined && daysLeft <= URGENT_DAYS ? 'text-attention' : 'text-primary')}>{date.day}</span>
             <span className="text-meta text-muted-foreground">{date.label}</span>
           </>
+        ) : daysLeft === 0 ? (
+          <span className="text-body font-semibold text-attention">Today</span>
         ) : daysLeft !== undefined ? (
           <>
             <span className={cx('font-display text-title-sm font-semibold', daysLeft <= URGENT_DAYS ? 'text-attention' : 'text-primary')}>

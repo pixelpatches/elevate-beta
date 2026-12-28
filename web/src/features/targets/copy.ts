@@ -23,10 +23,10 @@ export const copy = {
   loadFailed: 'We couldn’t load this target.', // NEW
   loadFailedBody: 'Your money is safe; this is just the connection.',
   notFound: { title: 'That target isn’t here', body: 'It may have been removed on the other phone.', action: 'Back to Home' }, // NEW
-  offline: { title: 'You’re offline.', body: 'Showing what we last loaded. Adding and deducting need a connection.' },
-  offlineEmpty: 'We haven’t loaded this one yet. It’ll show up when you’re back online.', // NEW
+  offline: { title: 'You’re offline.', body: 'Showing what we last loaded. Reconnect to add or deduct.' },
+  offlineEmpty: 'We haven’t loaded this one yet. Reconnect to see it.', // NEW
   paidLeaves: (account: string) => `Its money leaves ${account}`,
-  offlineToast: (what: string) => `${what} needs a connection. We’ll be ready when you’re back online.`,
+  offlineToast: (what: string) => `You’re offline. Reconnect to ${what}.`,
   pace: { target: 'Your pace on this', bill: 'Your pace on this bill', needed: 'Pace to finish on time' },
   wholeBill: 'Whole bill', // NEW place: the way from one slice to its bill
   slices: { title: 'Slices', hint: 'Weekly, back from the due date', upNext: 'Up next', rolledOver: 'Rolled over' },
@@ -46,7 +46,7 @@ export const copy = {
     removing: 'Removing…',
     locked: 'Some of it was already deducted', // NEW
     lockedNote: 'Removing this would leave a target below $0. Remove the deduct that came after it first.', // NEW
-    offline: 'Removing needs a connection', // NEW
+    offline: 'Reconnect to remove', // NEW
   },
 }
 

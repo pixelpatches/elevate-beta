@@ -3,7 +3,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
 import { BottomBar, InlineMessage, Toast, useDelayedFlag, ViewToggle } from '@/ds'
 import { homeQuery } from '@/lib/api'
-import { useOnline } from '@/lib/online'
+import { useOfflineMessage, useOnline } from '@/lib/online'
 import { HomeFailed } from '../components/HomeFailed'
 import { HomeSkeleton } from '../components/HomeSkeleton'
 import { HomeMenu } from '../components/HomeMenu'
@@ -34,7 +34,7 @@ export function HomeScreen() {
   const online = useOnline()
   const showBones = useDelayedFlag(view === 'week' && home.isPending)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [offlineToast, setOfflineToast] = useState<string | null>(null)
+  const [offlineToast, setOfflineToast] = useOfflineMessage()
 
   const open = (id: string, wholeBill = false) => void navigate({ to: '/targets/$id', params: { id }, search: wholeBill ? { view: 'bill' } : {} })
   // Switching replaces the address, so Back leaves Home instead of undoing taps.
@@ -42,7 +42,7 @@ export function HomeScreen() {
 
   const go = (to: '/add-funds' | '/deduct' | '/cover', what: string) => {
     if (!online) {
-      setOfflineToast(`${what} needs a connection. We’ll be ready when you’re back online.`)
+      setOfflineToast(`You’re offline. Reconnect to ${what}.`)
       return
     }
     void navigate({ to })
@@ -51,7 +51,7 @@ export function HomeScreen() {
   const offline = (what: string, updatedAt: number) =>
     online ? null : (
       <InlineMessage tone="offline" layout="banner" title="You’re offline.">
-        Showing {what} as of {timeFmt.format(updatedAt)}. Adding and deducting need a connection.
+        Showing {what} as of {timeFmt.format(updatedAt)}. Reconnect to add or deduct.
       </InlineMessage>
     )
 
@@ -62,7 +62,7 @@ export function HomeScreen() {
     body = <MonthView month={month} offline={month.data ? offline('this month', month.updatedAt) : null} onOpen={open} onShow={showMonth} />
   } else if (home.data) {
     lead = <p className="m-0 text-meta text-muted-foreground">{weekLabel(home.data)}</p>
-    body = <WeekView data={home.data} offline={offline('your week', home.dataUpdatedAt)} onOpen={open} onAddFunds={() => go('/add-funds', 'Adding funds')} onInsights={() => void navigate({ to: '/insights' })} onCover={() => go('/cover', 'Moving money onto targets')} />
+    body = <WeekView data={home.data} offline={offline('your week', home.dataUpdatedAt)} onOpen={open} onAddFunds={() => go('/add-funds', 'add funds')} onInsights={() => void navigate({ to: '/insights' })} onCover={() => go('/cover', 'move money')} />
   } else if (home.isError) {
     body = <HomeFailed onRetry={() => void home.refetch()} retrying={home.isFetching} />
   } else if (showBones) {
@@ -82,7 +82,7 @@ export function HomeScreen() {
       {offlineToast ? (
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-safe pb-safe">
           <div className="pointer-events-auto mx-auto mb-20 max-w-120">
-            <Toast key={offlineToast} message={offlineToast} onTimeout={() => setOfflineToast(null)} />
+            <Toast key={offlineToast} icon="offline" message={offlineToast} onTimeout={() => setOfflineToast(null)} />
           </div>
         </div>
       ) : null}
@@ -90,8 +90,8 @@ export function HomeScreen() {
       <BottomBar
         dimmed={!online}
         onMenu={() => setMenuOpen(true)}
-        onAdd={() => go('/add-funds', 'Adding funds')}
-        onDeduct={() => go('/deduct', 'Deducting')}
+        onAdd={() => go('/add-funds', 'add funds')}
+        onDeduct={() => go('/deduct', 'deduct')}
       />
       <HomeMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
     </main>

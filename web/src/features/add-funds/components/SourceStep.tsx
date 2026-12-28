@@ -14,8 +14,10 @@ import {
 } from '@/ds'
 import { createIncomeSource, incomeSourcesQuery } from '@/lib/api'
 import { formatCents } from '@/lib/money'
+import { useOnline } from '@/lib/online'
 import { copy } from '../copy'
 import { useSources } from '../hooks/useAddFunds'
+import { OfflineNote } from './OfflineNote'
 
 type Props = {
   amountCents: number
@@ -31,7 +33,8 @@ type Props = {
 /** Step 2: "Where did it come from?" Saved sources as chips, none pre-selected (signed off), optional note. */
 export function SourceStep({ amountCents, sourceId, note, onSourceChange, onNoteChange, onBack, onNext, onClose }: Props) {
   const sources = useSources()
-  const showSkeleton = useDelayedFlag(sources.isPending, 300)
+  const online = useOnline()
+  const showSkeleton = useDelayedFlag(online && sources.isPending, 300)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [name, setName] = useState('')
   const qc = useQueryClient()
@@ -62,6 +65,7 @@ export function SourceStep({ amountCents, sourceId, note, onSourceChange, onNote
         </CtaFooter>
       }
     >
+      <OfflineNote />
       {sources.isError ? (
         <InlineMessage
           title={copy.source.loadFailed}
@@ -106,7 +110,7 @@ export function SourceStep({ amountCents, sourceId, note, onSourceChange, onNote
           className="flex flex-col gap-4"
           onSubmit={(e) => {
             e.preventDefault()
-            if (name.trim()) create.mutate(name.trim())
+            if (online && name.trim()) create.mutate(name.trim())
           }}
         >
           <TextField label={copy.source.sheetLabel} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
@@ -116,7 +120,7 @@ export function SourceStep({ amountCents, sourceId, note, onSourceChange, onNote
             fullWidth
             pending={create.isPending}
             pendingLabel={copy.source.sheetSaving}
-            blockedReason={name.trim() ? undefined : copy.source.sheetBlocked}
+            blockedReason={!online ? copy.offline.source : name.trim() ? undefined : copy.source.sheetBlocked}
           >
             {copy.source.sheetSave}
           </Button>

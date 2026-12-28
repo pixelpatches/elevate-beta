@@ -3,7 +3,7 @@
 // what's typed; totals are form sums of typed cents, and the API checks the
 // split again before anything is saved.
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { centsToInput, parseCents, sumCents } from '../money'
 
 export type SplitLine = { selected: boolean; value: string; capped: boolean }
@@ -79,6 +79,23 @@ export function useSplit(totalCents: number, order: string[]): Split {
       setLines({})
       setSuggested(false)
     },
+  }
+}
+
+/**
+ * Starts a split with one target picked, holding the whole amount (or all it
+ * can give, with capCents). Run it on the way to the picker. Once someone
+ * edits the split it's left alone.
+ */
+export function usePrefill(split: Split, totalCents: number, target: { id: string; capCents?: number } | undefined): () => void {
+  const filled = useRef<string | null>(null)
+  return () => {
+    if (!target) return
+    const picked = Object.entries(split.lines).filter(([, l]) => l.selected)
+    const untouched = filled.current === null ? picked.length === 0 : picked.length === 1 && picked[0][0] === target.id && picked[0][1].value === filled.current
+    if (!untouched) return
+    filled.current = centsToInput(Math.min(totalCents, target.capCents ?? totalCents))
+    split.setValue(target.id, centsToInput(totalCents), target.capCents)
   }
 }
 
