@@ -43,7 +43,7 @@ func TestInsights(t *testing.T) {
 		return out
 	}
 	// A starting amount isn't a deposit.
-	if got := get(""); got.Picked || got.Month != key(next) || got.Forecast.Status != money.ForecastNone || got.Deposits.Total != 0 || len(got.Deposits.Bars) != 4 {
+	if got := get(""); got.Picked || got.Month != key(next) || got.Forecast.Status != money.ForecastShort || got.Forecast.WithIncome != nil || got.Deposits.Total != 0 || len(got.Deposits.Bars) != 4 {
 		t.Fatalf("before a deposit = %+v", got)
 	}
 
@@ -58,7 +58,7 @@ func TestInsights(t *testing.T) {
 	a.do("POST", "/api/accounts/"+checking.ID+"/adjustments", map[string]any{"balance_cents": 5100}, http.StatusCreated, nil)
 
 	got := get("")
-	if got.Pace.ActualPerDay != 300 || got.Forecast.Free != 2000 || got.Forecast.Bills != 26900 || got.Cover == nil || got.SetBy == nil || got.SetBy.Name != "Rent" {
+	if got.Pace.ActualPerDay != 300 || got.Forecast.Free != 2000 || got.Forecast.Bills != 26900 || got.Cover == nil || got.Forecast.Spare != -24900 || got.Forecast.WithIncome == nil {
 		t.Fatalf("insights = %+v", got)
 	}
 	if d := got.Deposits; d.Total != 2100 || len(d.Sources) != 2 || d.Sources[0].Name != "Paycheck" || d.Sources[1].ID != money.NoSource {
