@@ -10,7 +10,7 @@ import { writePref } from '@/lib/storage'
 /**
  * The bottom bar's Menu. The real menu (accounts list, targets, wins)
  * arrives with Phase 5; for now it opens each account's page and holds the
- * Haptics setting (D119, D120) and Sign out.
+ * Haptics setting (D119, D120), Change password and Sign out.
  */
 export function MenuSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [pending, setPending] = useState(false)
@@ -45,6 +45,7 @@ export function MenuSheet({ open, onClose }: { open: boolean; onClose: () => voi
           setHaptics(on)
         }}
       />
+      <ActionRow title="Change password" onClick={() => void navigate({ to: '/change-password' })} />
       <Button
         variant="secondary"
         fullWidth

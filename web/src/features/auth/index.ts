@@ -1,4 +1,5 @@
 export { SignInScreen } from './routes/SignInScreen'
 export { NewPasswordScreen } from './routes/NewPasswordScreen'
+export { ChangePasswordScreen } from './routes/ChangePasswordScreen'
 export { ResetSentScreen } from './routes/ResetSentScreen'
 export { ResetExpiredScreen } from './routes/ResetExpiredScreen'

@@ -114,6 +114,17 @@ export function setNewPassword(password: string): Promise<Result> {
   return run(() => supabase.auth.updateUser({ password }))
 }
 
+/**
+ * Changes the signed-in login's password, once the current one checks out.
+ * `wrong_login` = the current password is wrong. Signs in again to check it,
+ * which Supabase asks for anyway when a session is old. Supabase then ends
+ * every other phone's session.
+ */
+export async function changePassword(email: string, currentPassword: string, newPassword: string): Promise<Result> {
+  const checked = await signIn(email, currentPassword)
+  return checked.ok ? setNewPassword(newPassword) : checked
+}
+
 /** True when the app started from a reset link that was used or had expired. */
 export function startedFromExpiredLink(): boolean {
   return linkErrorAtStart !== null
