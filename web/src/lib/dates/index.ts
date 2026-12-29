@@ -88,3 +88,9 @@ export function addMonths(month: string, n: number): string {
 
 /** The day of the month without a leading zero: "5" for "2027-01-05". */
 export const dayOfMonth = (date: string) => String(Number(date.slice(8, 10)))
+
+/** Today as YYYY-MM-DD in the household's time zone. */
+export function todayIn(timeZone: string | undefined) {
+  // en-CA formats dates as YYYY-MM-DD.
+  return new Intl.DateTimeFormat('en-CA', { timeZone: timeZone || undefined }).format(new Date())
+}

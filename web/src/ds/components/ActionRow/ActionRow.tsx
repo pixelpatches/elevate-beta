@@ -41,7 +41,7 @@ export function ActionRow({ title, icon, meta, value, valueIsEmpty = false, clas
         {meta ? <span className="text-meta text-muted-foreground">{meta}</span> : null}
       </span>
       {value ? (
-        <span className={cx('text-body font-semibold', valueIsEmpty ? 'text-soft-foreground' : 'text-foreground')}>{value}</span>
+        <span className={cx('max-w-3/5 text-right text-body font-semibold wrap-anywhere', valueIsEmpty ? 'text-soft-foreground' : 'text-foreground')}>{value}</span>
       ) : null}
       <span aria-hidden="true" className="text-foreground">
         <Icon name="chevron" size={18} />

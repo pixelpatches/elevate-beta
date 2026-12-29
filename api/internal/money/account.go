@@ -14,6 +14,7 @@ const (
 	EventPaid       EventKind = "paid"       // a bill was paid from the account
 	EventAdjustment EventKind = "adjustment" // the person said what it really holds
 	EventMove       EventKind = "move"       // money no target had went to another account's targets
+	EventRehome     EventKind = "rehome"     // a bill was edited to be kept in another account, with what was saved for it
 )
 
 // LedgerLine is an entry's effect on one target: positive in, negative out.
@@ -51,7 +52,7 @@ type LedgerEvent struct {
 	AdjustmentID string
 
 	// FromAccount names the account an add took its money from. ToAccounts
-	// are where a move's targets are kept.
+	// are where a move's targets are kept. A rehome has the one it isn't on.
 	FromAccount *string
 	ToAccounts  []string
 }
@@ -235,6 +236,8 @@ type AccountRow struct {
 	Change   Cents     `json:"change_cents"`
 	// Names are the targets here it touched, or the bill that was paid.
 	Names []string `json:"names"`
+	// TargetID is the target a rehome is about.
+	TargetID string `json:"target_id,omitempty"`
 	// FromAdjustment: it assigned an adjustment's gap.
 	FromAdjustment bool `json:"from_adjustment"`
 	// FromAccount names the account the money came from, when it was another
@@ -309,6 +312,9 @@ func BuildAccount(id, name string, plans []HomePlan, events []LedgerEvent, today
 			if !slices.Contains(row.Names, line.Name) {
 				row.Names = append(row.Names, line.Name)
 			}
+		}
+		if r.Kind == EventRehome {
+			row.TargetID = r.Lines[0].TargetID
 		}
 		if r.Kind == EventPaid {
 			row.Names = append(row.Names, r.Name)

@@ -177,11 +177,14 @@ function Targets({ a, dimmed, onAdd, onOpen }: { a: AccountDetails; dimmed: bool
 
 /** Everything that moved its money, newest first. The first five, then "See all". */
 function History({ a }: { a: AccountDetails }) {
+  const navigate = useNavigate()
   const [all, setAll] = useState(false)
   const shown = all ? a.history : a.history.slice(0, FIRST)
   const open = (r: AccountRow) => {
     if (r.kind === 'paid' || r.kind === 'adjustment') openMoneySheet({ kind: 'account-row', accountId: a.id, rowId: r.id })
-    else openMoneySheet({ kind: 'entry', entry: { entryId: r.id, kind: r.kind === 'move' ? 'add' : r.kind, starting: r.starting, source: r.source, note: r.note, on: r.on } })
+    else if (r.kind === 'rehome') {
+      if (r.target_id) void navigate({ to: '/targets/$id', params: { id: r.target_id }, search: { view: 'bill' } })
+    } else openMoneySheet({ kind: 'entry', entry: { entryId: r.id, kind: r.kind === 'move' ? 'add' : r.kind, starting: r.starting, source: r.source, note: r.note, on: r.on } })
   }
   return (
     <section aria-labelledby="account-history" className="mt-8">

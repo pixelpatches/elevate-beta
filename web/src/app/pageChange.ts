@@ -30,7 +30,11 @@ const flows = ['/setup', '/add-target', '/add-funds', '/deduct', '/cover']
 function titleOf({ pathname, search }: Place, heading?: string): string {
   const parts: (string | undefined)[] = [names[pathname]]
   if (flows.includes(pathname)) parts.unshift(heading)
-  else if (pathname.startsWith('/targets/')) parts.unshift(heading ?? 'Target')
+  else if (pathname.startsWith('/targets/')) {
+    // "Mortgage · Elevate", "Mortgage · Edit target · Elevate"
+    const editing = pathname.endsWith('/edit') ? 'Edit target' : pathname.endsWith('/edit-slice') ? 'Edit slice' : undefined
+    parts.unshift(heading ?? (editing ? undefined : 'Target'), editing)
+  }
   else if (pathname.startsWith('/accounts/')) parts.unshift(heading ?? 'Account')
   else if (search.edit) parts.unshift('Edit balances')
   else if (search.view === 'record') parts.unshift('Activity')

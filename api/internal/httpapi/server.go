@@ -99,6 +99,11 @@ func NewServer(cfg Config) http.Handler {
 	mux.Handle("POST /api/bills/{id}/undo", s.household(s.undoBill))
 	mux.Handle("GET /api/targets/{id}", s.household(s.getTarget))
 	mux.Handle("PATCH /api/targets/{id}", s.household(s.updateTarget))
+	mux.Handle("POST /api/targets/{id}/edit/preview", s.household(s.previewEdit))
+	mux.Handle("POST /api/targets/{id}/edit", s.household(s.editTarget))
+	mux.Handle("POST /api/targets/{id}/slice/preview", s.household(s.previewSlice))
+	mux.Handle("POST /api/targets/{id}/slice", s.household(s.editSlice))
+	mux.Handle("POST /api/edits/{id}/undo", s.household(s.undoEdit))
 	mux.Handle("POST /api/targets/{id}/paid", s.household(s.markPaid))
 	mux.Handle("POST /api/targets/{id}/not-yet-paid", s.household(s.notYetPaid))
 	mux.Handle("POST /api/payments/{id}/undo", s.household(s.undoPayment))
@@ -546,6 +551,16 @@ func (s *server) getTarget(w http.ResponseWriter, r *http.Request, _ string, hh 
 		}
 		d.History, d.FundedOn = money.History(p, scope, entries, today)
 		whole := scope == "" || len(v.Slices) == 1
+		if whole && p.BillID != "" {
+			wins, err := s.db.BillWins(r.Context(), hh.ID, p.BillID)
+			if err != nil {
+				s.fail(w, err)
+				return
+			}
+			for i := range d.History {
+				d.History[i].FundedIt = d.History[i].FundedIt || wins[d.History[i].EntryID]
+			}
+		}
 		d.CanMarkPaid = whole && p.BillID != "" && p.Paid == nil
 		if whole && p.Paid != nil {
 			d.History = append([]money.HistoryRow{money.PaidRow(*p.Paid)}, d.History...)

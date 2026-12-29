@@ -515,6 +515,88 @@ paths:
       responses:
         "204": { description: Updated }
         "404": { $ref: "#/components/responses/Error" }
+  /api/targets/{id}/edit/preview:
+    post:
+      summary: What changing a target would do. Saves nothing.
+      parameters: [{ $ref: "#/components/parameters/ID" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TargetChange" }
+      responses:
+        "200":
+          description: Preview
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EditPreview" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/targets/{id}/edit:
+    post:
+      summary: Change a saved target (the whole bill, with every slice)
+      description: >-
+        Money already saved is never lost. Refused once the bill is marked paid.
+      parameters: [{ $ref: "#/components/parameters/ID" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TargetChange" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SavedEdit" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/targets/{id}/slice/preview:
+    post:
+      summary: What changing one slice's amount would do to the others. Saves nothing.
+      parameters: [{ $ref: "#/components/parameters/ID" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SliceChange" }
+      responses:
+        "200":
+          description: Preview; also when it can't be saved (see slice.block)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EditPreview" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/targets/{id}/slice:
+    post:
+      summary: Change one slice's amount; the bill's total and dates stay
+      parameters: [{ $ref: "#/components/parameters/ID" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SliceChange" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SavedEdit" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/edits/{id}/undo:
+    post:
+      summary: Put a target back as it was before an edit
+      description: Refused once money moved on it, it was marked paid, or it was edited again.
+      parameters: [{ $ref: "#/components/parameters/ID" }]
+      responses:
+        "204": { description: Undone }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
   /api/targets/{id}/paid:
     post:
       summary: Mark the whole bill this target belongs to as paid (D150)
@@ -836,7 +918,8 @@ components:
       required: [id, kind, starting, "on", change_cents, names, from_adjustment]
       properties:
         id: { type: string, format: uuid }
-        kind: { type: string, enum: [add, deduct, paid, adjustment, move], description: "move: money no target had went to targets in other accounts; id is the entry's" }
+        kind: { type: string, enum: [add, deduct, paid, adjustment, move, rehome], description: "move: money no target had went to targets in other accounts; id is the entry's. rehome: a target was edited to be kept in another account, with what was saved for it; id is the edit's" }
+        target_id: { type: string, format: uuid, description: the target a rehome is about }
         starting: { type: boolean }
         source: { type: string }
         note: { type: string }
@@ -981,6 +1064,58 @@ components:
               slices: { type: integer }
               cents: { type: integer }
         pace_change: { $ref: "#/components/schemas/PaceChange" }
+    TargetChange:
+      type: object
+      description: what the target should become; send every field, changed or not
+      required: [account_id, name, amount_cents, due_on]
+      properties:
+        account_id: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 80 }
+        amount_cents: { type: integer, minimum: 1 }
+        due_on: { $ref: "#/components/schemas/Date" }
+        repeats: { $ref: "#/components/schemas/Repeats" }
+    SliceChange:
+      type: object
+      required: [goal_cents]
+      properties:
+        goal_cents: { type: integer, minimum: 0 }
+    SavedEdit:
+      type: object
+      required: [edit_id, target_id]
+      properties:
+        edit_id: { type: string, format: uuid }
+        target_id: { type: string, format: uuid, description: "where to look at it: the bill's first slice, or the slice that was edited" }
+    EditSide:
+      type: object
+      required: [total_cents, saved_cents, remaining_cents, surplus_cents, slices]
+      properties:
+        total_cents: { type: integer }
+        saved_cents: { type: integer, description: counts toward the total, never more than it }
+        remaining_cents: { type: integer }
+        surplus_cents: { type: integer, description: saved beyond the total }
+        current_slice: { type: integer, description: the number of the first slice due today or later; missing when every day passed }
+        slices: { type: array, items: { $ref: "#/components/schemas/Slice" } }
+    EditPreview:
+      type: object
+      required: [before, after, pace_change]
+      properties:
+        before: { $ref: "#/components/schemas/EditSide" }
+        after: { $ref: "#/components/schemas/EditSide" }
+        current_this_week: { type: boolean, description: the current slice after the change is due this week }
+        pace_change: { $ref: "#/components/schemas/PaceChange" }
+        slice:
+          type: object
+          description: only for a change to one slice
+          required: [min_cents, max_cents, difference_cents, others]
+          properties:
+            block:
+              type: string
+              enum: [same, passed, last_shrinks, below_saved, too_big]
+              description: why it can't be saved; missing when it can
+            min_cents: { type: integer }
+            max_cents: { type: integer }
+            difference_cents: { type: integer, description: how far the new amount is from the old one, never negative }
+            others: { type: array, description: the slices that make up the difference, items: { type: integer } }
     PaceChange:
       type: object
       description: the pace needed for every target, before and after a change; both cover the same months

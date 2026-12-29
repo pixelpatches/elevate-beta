@@ -1325,6 +1325,229 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/targets/{id}/edit/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What changing a target would do. Saves nothing. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["ID"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TargetChange"];
+                };
+            };
+            responses: {
+                /** @description Preview */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EditPreview"];
+                    };
+                };
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/targets/{id}/edit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change a saved target (the whole bill, with every slice)
+         * @description Money already saved is never lost. Refused once the bill is marked paid.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["ID"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TargetChange"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SavedEdit"];
+                    };
+                };
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/targets/{id}/slice/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What changing one slice's amount would do to the others. Saves nothing. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["ID"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SliceChange"];
+                };
+            };
+            responses: {
+                /** @description Preview; also when it can't be saved (see slice.block) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EditPreview"];
+                    };
+                };
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/targets/{id}/slice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change one slice's amount; the bill's total and dates stay */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["ID"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SliceChange"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SavedEdit"];
+                    };
+                };
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/edits/{id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put a target back as it was before an edit
+         * @description Refused once money moved on it, it was marked paid, or it was edited again.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["ID"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Undone */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/targets/{id}/paid": {
         parameters: {
             query?: never;
@@ -1882,10 +2105,15 @@ export interface components {
             /** Format: uuid */
             id: string;
             /**
-             * @description move: money no target had went to targets in other accounts; id is the entry's
+             * @description move: money no target had went to targets in other accounts; id is the entry's. rehome: a target was edited to be kept in another account, with what was saved for it; id is the edit's
              * @enum {string}
              */
-            kind: "add" | "deduct" | "paid" | "adjustment" | "move";
+            kind: "add" | "deduct" | "paid" | "adjustment" | "move" | "rehome";
+            /**
+             * Format: uuid
+             * @description the target a rehome is about
+             */
+            target_id?: string;
             starting: boolean;
             source?: string;
             note?: string;
@@ -2037,6 +2265,59 @@ export interface components {
                 cents?: number;
             }[];
             pace_change?: components["schemas"]["PaceChange"];
+        };
+        /** @description what the target should become; send every field, changed or not */
+        TargetChange: {
+            /** Format: uuid */
+            account_id: string;
+            name: string;
+            amount_cents: number;
+            due_on: components["schemas"]["Date"];
+            repeats?: components["schemas"]["Repeats"];
+        };
+        SliceChange: {
+            goal_cents: number;
+        };
+        SavedEdit: {
+            /** Format: uuid */
+            edit_id: string;
+            /**
+             * Format: uuid
+             * @description where to look at it: the bill's first slice, or the slice that was edited
+             */
+            target_id: string;
+        };
+        EditSide: {
+            total_cents: number;
+            /** @description counts toward the total */
+            saved_cents: number;
+            remaining_cents: number;
+            /** @description saved beyond the total */
+            surplus_cents: number;
+            /** @description the number of the first slice due today or later; missing when every day passed */
+            current_slice?: number;
+            slices: components["schemas"]["Slice"][];
+        };
+        EditPreview: {
+            before: components["schemas"]["EditSide"];
+            after: components["schemas"]["EditSide"];
+            /** @description the current slice after the change is due this week */
+            current_this_week?: boolean;
+            pace_change: components["schemas"]["PaceChange"];
+            /** @description only for a change to one slice */
+            slice?: {
+                /**
+                 * @description why it can't be saved; missing when it can
+                 * @enum {string}
+                 */
+                block?: "same" | "passed" | "last_shrinks" | "below_saved" | "too_big";
+                min_cents: number;
+                max_cents: number;
+                /** @description how far the new amount is from the old one */
+                difference_cents: number;
+                /** @description the slices that make up the difference */
+                others: number[];
+            };
         };
         /** @description the pace needed for every target, before and after a change; both cover the same months */
         PaceChange: {

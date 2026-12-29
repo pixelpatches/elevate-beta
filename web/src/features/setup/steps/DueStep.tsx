@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button, Chip, CtaFooter, DatePicker, PagedForm } from '@/ds'
-import { repeatsChoices, type RepeatsChoice } from '../format'
+import { repeatsChoices, type RepeatsChoice } from '@/lib/repeats'
 
 export type DueAndRepeats = { dueOn: string | null; repeats: RepeatsChoice }
 

@@ -218,14 +218,16 @@ select
   e.id as entry_id, e.kind, e.note, e.occurred_at, e.adjustment_id,
   s.name as source_name, f.name as from_account_name,
   a.amount_cents as change_cents,
-  t.id as target_id, t.name as target_name, t.account_id, t.bill_id, t.bill_due_on
+  t.id as target_id, t.name as target_name,
+  bill_account_at(t.bill_id, t.account_id, e.created_at)::uuid as account_id, t.bill_id, t.bill_due_on
 from allocations a
 join entries e on e.id = a.entry_id
 join targets t on t.id = a.target_id
 left join income_sources s on s.id = e.income_source_id
 left join accounts f on f.id = e.from_account_id
 where a.household_id = $1 and e.voided_at is null and t.archived_at is null
-  and ($2::uuid is null or t.account_id = $2::uuid)
+  and ($2::uuid is null
+    or bill_account_at(t.bill_id, t.account_id, e.created_at) = $2::uuid)
 order by e.occurred_at, e.created_at, e.id, t.due_on, t.id
 `
 
@@ -250,8 +252,8 @@ type LedgerFlowsRow struct {
 	BillDueOn       *money.Date
 }
 
-// Every live line of money in or out of active targets, with its account and
-// the bill occurrence it belongs to. Oldest first.
+// Every live line of money in or out of active targets, with the account its
+// bill was kept in then and the bill occurrence it belongs to. Oldest first.
 func (q *Queries) LedgerFlows(ctx context.Context, arg LedgerFlowsParams) ([]LedgerFlowsRow, error) {
 	rows, err := q.db.Query(ctx, ledgerFlows, arg.HouseholdID, arg.AccountID)
 	if err != nil {
@@ -293,9 +295,9 @@ select
 from entries e
 join allocations a on a.entry_id = e.id
 join targets t on t.id = a.target_id
-join accounts ac on ac.id = t.account_id
+join accounts ac on ac.id = bill_account_at(t.bill_id, t.account_id, e.created_at)
 where e.household_id = $1 and e.voided_at is null and e.from_account_id is not null
-  and t.account_id <> e.from_account_id
+  and ac.id <> e.from_account_id
   and ($2::uuid is null or e.from_account_id = $2::uuid)
 order by e.occurred_at, e.created_at, e.id, t.due_on, t.id
 `
@@ -347,11 +349,12 @@ func (q *Queries) LedgerMoves(ctx context.Context, arg LedgerMovesParams) ([]Led
 
 const ledgerPayments = `-- name: LedgerPayments :many
 select p.id, p.bill_id, p.bill_due_on, p.adjustment_id, p.occurred_at,
-  b.account_id, b.name as bill_name, b.amount_cents as total_cents
+  bill_account_at(b.id, b.account_id, p.created_at)::uuid as account_id,
+  b.name as bill_name, b.amount_cents as total_cents
 from bill_payments p
 join bills b on b.id = p.bill_id
 where p.household_id = $1 and p.voided_at is null
-  and ($2::uuid is null or b.account_id = $2::uuid)
+  and ($2::uuid is null or bill_account_at(b.id, b.account_id, p.created_at) = $2::uuid)
 order by p.occurred_at, p.created_at, p.id
 `
 
@@ -389,6 +392,84 @@ func (q *Queries) LedgerPayments(ctx context.Context, arg LedgerPaymentsParams) 
 			&i.AccountID,
 			&i.BillName,
 			&i.TotalCents,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ledgerRehomes = `-- name: LedgerRehomes :many
+select
+  m.id, m.created_at, m.from_account_id::uuid as from_account_id, m.to_account_id::uuid as to_account_id,
+  f.name as from_account_name, ac.name as to_account_name,
+  b.name as bill_name, t.bill_id::uuid as bill_id, t.bill_due_on::date as bill_due_on,
+  min(t.id::text)::text as target_id, sum(a.amount_cents)::bigint as saved_cents
+from bill_edits m
+join bills b on b.id = m.bill_id
+join accounts f on f.id = m.from_account_id
+join accounts ac on ac.id = m.to_account_id
+join targets t on t.bill_id = m.bill_id and t.archived_at is null
+join allocations a on a.target_id = t.id
+join entries e on e.id = a.entry_id and e.voided_at is null and e.created_at < m.created_at
+where m.household_id = $1 and m.voided_at is null
+  and ($2::uuid is null
+    or $2::uuid in (m.from_account_id, m.to_account_id))
+  and not exists (
+    select 1 from bill_payments p
+    where p.bill_id = t.bill_id and p.bill_due_on = t.bill_due_on
+      and p.voided_at is null and p.created_at < m.created_at)
+group by m.id, f.name, ac.name, b.name, t.bill_id, t.bill_due_on
+order by m.created_at, m.id, t.bill_due_on
+`
+
+type LedgerRehomesParams struct {
+	HouseholdID string
+	AccountID   *string
+}
+
+type LedgerRehomesRow struct {
+	ID              string
+	CreatedAt       pgtype.Timestamptz
+	FromAccountID   string
+	ToAccountID     string
+	FromAccountName string
+	ToAccountName   string
+	BillName        string
+	BillID          string
+	BillDueOn       money.Date
+	TargetID        string
+	SavedCents      int64
+}
+
+// Every bill that changed accounts, with what was saved for it by then: that
+// leaves the old account and turns up in the new one. A bill paid by then had
+// nothing left to bring along.
+func (q *Queries) LedgerRehomes(ctx context.Context, arg LedgerRehomesParams) ([]LedgerRehomesRow, error) {
+	rows, err := q.db.Query(ctx, ledgerRehomes, arg.HouseholdID, arg.AccountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LedgerRehomesRow{}
+	for rows.Next() {
+		var i LedgerRehomesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.CreatedAt,
+			&i.FromAccountID,
+			&i.ToAccountID,
+			&i.FromAccountName,
+			&i.ToAccountName,
+			&i.BillName,
+			&i.BillID,
+			&i.BillDueOn,
+			&i.TargetID,
+			&i.SavedCents,
 		); err != nil {
 			return nil, err
 		}

@@ -26,6 +26,8 @@ var routes = []string{
 	"GET /api/income-sources", "POST /api/income-sources",
 	"POST /api/bills/preview", "POST /api/bills", "POST /api/bills/{id}/undo",
 	"GET /api/targets/{id}", "PATCH /api/targets/{id}",
+	"POST /api/targets/{id}/edit/preview", "POST /api/targets/{id}/edit",
+	"POST /api/targets/{id}/slice/preview", "POST /api/targets/{id}/slice", "POST /api/edits/{id}/undo",
 	"GET /api/entries/targets", "POST /api/entries/suggest", "POST /api/entries/preview",
 	"POST /api/entries/add", "POST /api/entries/deduct", "POST /api/entries/{id}/undo",
 	"GET /api/entries/{id}", "POST /api/entries/{id}/restore",

@@ -86,6 +86,21 @@ func ledgerEvents(ctx context.Context, q *sqlcdb.Queries, hh Household, accountI
 		}
 		out[r.FromAccountID] = list
 	}
+	rehomes, err := q.LedgerRehomes(ctx, sqlcdb.LedgerRehomesParams{HouseholdID: hh.ID, AccountID: accountID})
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rehomes {
+		e := money.LedgerEvent{ID: r.ID, Kind: money.EventRehome, At: r.CreatedAt.Time, On: hh.day(r.CreatedAt.Time)}
+		plan, saved := planKey(r.BillID, r.BillDueOn), money.Cents(r.SavedCents)
+		left, came := e, e
+		left.ToAccounts = []string{r.ToAccountName}
+		left.Lines = []money.LedgerLine{{TargetID: r.TargetID, Name: r.BillName, Plan: plan, Change: -saved}}
+		came.FromAccount = &r.FromAccountName
+		came.Lines = []money.LedgerLine{{TargetID: r.TargetID, Name: r.BillName, Plan: plan, Change: saved}}
+		out[r.FromAccountID] = append(out[r.FromAccountID], left)
+		out[r.ToAccountID] = append(out[r.ToAccountID], came)
+	}
 	payments, err := q.LedgerPayments(ctx, sqlcdb.LedgerPaymentsParams{HouseholdID: hh.ID, AccountID: accountID})
 	if err != nil {
 		return nil, err
@@ -122,8 +137,7 @@ func lockLedger(ctx context.Context, q *sqlcdb.Queries, hh Household, accountID 
 }
 
 // addPaid fills in what LoadPlans knows about bills being paid.
-func (s *Store) addPaid(ctx context.Context, hh Household, plans []money.HomePlan, index map[string]int) error {
-	q := s.q()
+func addPaid(ctx context.Context, q *sqlcdb.Queries, hh Household, plans []money.HomePlan, index map[string]int) error {
 	payments, err := q.LedgerPayments(ctx, sqlcdb.LedgerPaymentsParams{HouseholdID: hh.ID})
 	if err != nil {
 		return err

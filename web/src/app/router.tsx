@@ -19,6 +19,8 @@
 //   /accounts       from Menu: every account and what it holds; ?edit=true = Edit balances
 //   /accounts/$id   One account: its balance, Adjust, targets and history
 //   /targets/$id    Target details (same rule as Home); ?view=bill = the whole split bill
+//   /targets/$id/edit        Change a target, with every slice; ?step=2 = the new plan
+//   /targets/$id/edit-slice  Change one slice's amount
 
 import type { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext, createRoute, createRouter, Outlet, redirect } from '@tanstack/react-router'
@@ -32,7 +34,7 @@ import { HomeScreen } from '@/features/home'
 import { InsightsScreen } from '@/features/insights'
 import { SettingsScreen } from '@/features/settings'
 import { AddTargetScreen, SetupScreen } from '@/features/setup'
-import { TargetDetailsScreen } from '@/features/targets'
+import { EditSliceScreen, EditTargetScreen, TargetDetailsScreen } from '@/features/targets'
 import { accountQuery, accountsQuery, householdQuery, type AccountDetails, type AccountGap, type DepositPeriod } from '@/lib/api'
 import { getSession, startedFromExpiredLink } from '@/lib/auth'
 import { stepParam } from '@/lib/nav'
@@ -281,6 +283,27 @@ const targetRoute = createRoute({
   component: TargetDetailsScreen,
 })
 
+const editTargetRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/targets/$id/edit',
+  validateSearch: (search: Record<string, unknown>): { step?: number } => stepParam(search.step, 2),
+  beforeLoad: async ({ context }) => {
+    await requireSession()
+    if (!(await setupDone(context.queryClient))) throw redirect({ to: '/setup', replace: true })
+  },
+  component: EditTargetScreen,
+})
+
+const editSliceRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/targets/$id/edit-slice',
+  beforeLoad: async ({ context }) => {
+    await requireSession()
+    if (!(await setupDone(context.queryClient))) throw redirect({ to: '/setup', replace: true })
+  },
+  component: EditSliceScreen,
+})
+
 const routeTree = rootRoute.addChildren([
   signInRoute,
   resetSentRoute,
@@ -299,6 +322,8 @@ const routeTree = rootRoute.addChildren([
   accountsRoute,
   accountRoute,
   targetRoute,
+  editTargetRoute,
+  editSliceRoute,
 ])
 
 export const router = createRouter({

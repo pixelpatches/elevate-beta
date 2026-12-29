@@ -487,7 +487,11 @@ func (s *Store) UndoBill(ctx context.Context, hh Household, userID, id string) e
 // LoadPlans reads every active target with its funding and groups them
 // into plans (one per bill occurrence, one per standalone goal).
 func (s *Store) LoadPlans(ctx context.Context, hh Household) ([]money.HomePlan, error) {
-	rows, err := s.q().ListActiveTargets(ctx, hh.ID)
+	return loadPlans(ctx, s.q(), hh)
+}
+
+func loadPlans(ctx context.Context, q *sqlcdb.Queries, hh Household) ([]money.HomePlan, error) {
+	rows, err := q.ListActiveTargets(ctx, hh.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -527,7 +531,7 @@ func (s *Store) LoadPlans(ctx context.Context, hh Household) ([]money.HomePlan, 
 		})
 		p.Targets[r.ID] = money.TargetMeta{Name: r.Name, AccountID: r.AccountID, AccountName: r.AccountName, UserPriority: r.UserPriority, Logged: r.Logged}
 	}
-	return plans, s.addPaid(ctx, hh, plans, index)
+	return plans, addPaid(ctx, q, hh, plans, index)
 }
 
 // LastAddAmount is the newest live add entry's amount (setup's starting
@@ -746,7 +750,11 @@ func (s *Store) RestoreEntry(ctx context.Context, household Household, id string
 // TargetEntries lists the live entries that touch these targets, oldest
 // first, with only the lines on these targets.
 func (s *Store) TargetEntries(ctx context.Context, hh Household, ids []string) ([]money.EntryRecord, error) {
-	rows, err := s.q().ListTargetEntries(ctx, sqlcdb.ListTargetEntriesParams{HouseholdID: hh.ID, Ids: ids})
+	return targetEntries(ctx, s.q(), hh, ids)
+}
+
+func targetEntries(ctx context.Context, q *sqlcdb.Queries, hh Household, ids []string) ([]money.EntryRecord, error) {
+	rows, err := q.ListTargetEntries(ctx, sqlcdb.ListTargetEntriesParams{HouseholdID: hh.ID, Ids: ids})
 	if err != nil {
 		return nil, err
 	}

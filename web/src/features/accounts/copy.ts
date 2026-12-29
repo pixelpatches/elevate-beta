@@ -188,6 +188,10 @@ export function rowWords(r: AccountRow) {
       const to = r.to_accounts ?? []
       return { icon: 'minus' as const, title: to.length === 1 ? `Moved to ${to[0]}` : `Moved to ${to.length} accounts`, meta: line(date, where), amount } // NEW
     }
+    case 'rehome': // NEW: the target was edited to be kept in another account
+      return r.from_account
+        ? { icon: 'plus' as const, title: r.names[0] ?? '', meta: line(date, `now kept here, was in ${r.from_account}`), amount }
+        : { icon: 'minus' as const, title: r.names[0] ?? '', meta: line(date, `now kept in ${r.to_accounts?.[0]}`), amount }
     default:
       if (r.starting) return { icon: 'target' as const, title: 'Starting amount', meta: line(date, where), amount }
       return { icon: 'plus' as const, title: r.source || (r.from_account ? `From ${r.from_account}` : r.from_adjustment ? 'Adjustment' : 'Added funds'), meta: line(date, where), amount }
