@@ -2,7 +2,8 @@
 
 One folder per user flow, named in the product's words:
 `auth`, `setup`, `home`, `add-funds`, `deduct`, `targets`, `accounts`, `cover`,
-`insights`.
+`insights`, `agent-demo` (public, made-up numbers; its
+`claude/` folder is the same card inside an AI chat).
 
 ```
 features/<name>/
