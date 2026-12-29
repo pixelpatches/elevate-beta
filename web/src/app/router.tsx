@@ -5,6 +5,7 @@
 //   /reset-sent     after asking for a reset link (?email=)
 //   /reset-expired  a reset link that was used or ran out
 //   /new-password   from a reset link (Supabase signs the link in first)
+//   /agent-demo     public, no sign-in: an assistant working on a made-up household; ?view=record = what it did
 //   /settings       from Menu: Haptics, Change password, Sign out
 //   /change-password  from Settings, signed in
 //   /setup          signed in, setup not finished yet (D114); ?step= keeps your place
@@ -22,6 +23,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext, createRoute, createRouter, Outlet, redirect } from '@tanstack/react-router'
 import { AccountScreen, AccountsScreen } from '@/features/accounts'
 import { AddFundsScreen } from '@/features/add-funds'
+import { AgentDemoScreen } from '@/features/agent-demo'
 import { CoverScreen } from '@/features/cover'
 import { DeductScreen } from '@/features/deduct'
 import { ChangePasswordScreen, NewPasswordScreen, ResetExpiredScreen, ResetSentScreen, SignInScreen } from '@/features/auth'
@@ -86,6 +88,14 @@ const newPasswordRoute = createRoute({
     if (startedFromExpiredLink() || !(await getSession())) throw redirect({ to: '/reset-expired', replace: true })
   },
   component: NewPasswordScreen,
+})
+
+// Open to anyone: it never loads the household, so there's nothing to guard.
+const agentDemoRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/agent-demo',
+  validateSearch: (search: Record<string, unknown>): { view?: 'record' } => (search.view === 'record' ? { view: 'record' } : {}),
+  component: AgentDemoScreen,
 })
 
 const settingsRoute = createRoute({
@@ -259,6 +269,7 @@ const routeTree = rootRoute.addChildren([
   resetSentRoute,
   resetExpiredRoute,
   newPasswordRoute,
+  agentDemoRoute,
   settingsRoute,
   changePasswordRoute,
   setupRoute,

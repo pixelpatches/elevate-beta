@@ -12,6 +12,7 @@ import (
 // server.go: TestRoutesMatchOpenAPI fails when either side drifts.
 var routes = []string{
 	"GET /api/health",
+	"POST /api/demo/assistant/look", "POST /api/demo/assistant/propose", "POST /api/demo/assistant/preview", "POST /api/demo/mcp",
 	"GET /api/household", "POST /api/household", "PATCH /api/household", "POST /api/household/first-win-seen", "POST /api/household/setup-done",
 	"PUT /api/household/pace-through", "GET /api/insights",
 	"GET /api/home", "GET /api/month",

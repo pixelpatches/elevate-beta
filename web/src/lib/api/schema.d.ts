@@ -43,6 +43,220 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/demo/assistant/look": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Demo: what is due this week (made-up household, nothing stored) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        approved: components["schemas"]["DemoApproved"];
+                    };
+                };
+            };
+            responses: {
+                /** @description Targets due this week */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DemoLooked"];
+                    };
+                };
+                422: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/demo/assistant/propose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Demo: suggest a move, or say which rule stops it. Changes nothing */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        approved: components["schemas"]["DemoApproved"];
+                        /** @enum {string} */
+                        kind: "add" | "deduct";
+                        amount_cents: number;
+                        /**
+                         * Format: uuid
+                         * @description the target the person named; leave it out to let the rules choose
+                         */
+                        target_id?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Proposal */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DemoProposal"];
+                    };
+                };
+                422: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/demo/assistant/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Demo: check and preview the split a person chose */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        approved: components["schemas"]["DemoApproved"];
+                        /** @enum {string} */
+                        kind: "add" | "deduct";
+                        /** @description the lines must add up to it; leave it out for an unfinished split */
+                        amount_cents?: number;
+                        allocations: components["schemas"]["Allocation"][];
+                    };
+                };
+            };
+            responses: {
+                /** @description Preview */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EntryPreview"];
+                    };
+                };
+                422: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/demo/mcp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Demo: the same assistant for Claude and other AI apps (MCP, Streamable HTTP, no sessions)
+         * @description JSON-RPC 2.0, one message per request. Tools are in
+         *     `internal/assistant/tools.go`; approving is a tool only the card can call.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description JSON-RPC response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": Record<string, never>;
+                    };
+                };
+                /** @description Notification accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description JSON-RPC error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Called from another website */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description JSON-RPC error: unknown method (2026-07-28 clients) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/household": {
         parameters: {
             query?: never;
@@ -1698,6 +1912,42 @@ export interface components {
             /** Format: uuid */
             id?: string;
             name?: string;
+        };
+        /** @description moves approved so far, oldest first. The demo stores nothing, so every request sends them */
+        DemoApproved: {
+            /** @enum {string} */
+            kind: "add" | "deduct";
+            allocations: components["schemas"]["Allocation"][];
+        }[];
+        DemoLooked: {
+            targets: components["schemas"]["PickTarget"][];
+            week: components["schemas"]["WeekState"];
+        };
+        DemoProposal: {
+            /** @enum {string} */
+            outcome: "needs_approval" | "stopped";
+            /** @enum {string} */
+            kind: "add" | "deduct";
+            amount_cents: number;
+            /** @enum {string} */
+            rule: "due_soonest" | "due_last" | "chosen_target" | "never_below_zero";
+            /** @description what a person can pick from to change the split */
+            targets: components["schemas"]["PickTarget"][];
+            /** @description the suggested split; empty when stopped */
+            allocations: components["schemas"]["Allocation"][];
+            /** @description what couldn't be placed */
+            left_cents: number;
+            preview?: components["schemas"]["EntryPreview"];
+            stop?: {
+                /** Format: uuid */
+                target_id: string;
+                name: string;
+                requested_cents: number;
+                available_cents: number;
+                short_cents: number;
+                /** @description all targets together hold enough */
+                elsewhere: boolean;
+            };
         };
         Allocation: {
             /** Format: uuid */

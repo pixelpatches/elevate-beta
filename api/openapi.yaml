@@ -5,8 +5,8 @@ info:
   description: |
     The Go API owns every money rule; the web app only displays results.
     Money is always integer cents (`*_cents`). Dates are `YYYY-MM-DD` in the
-    household's time zone. Every route except `/api/health` needs a Supabase
-    access token: `Authorization: Bearer <jwt>`.
+    household's time zone. Every route except `/api/health` and
+    `/api/demo/*` needs a Supabase access token: `Authorization: Bearer <jwt>`.
 
     Errors look like `{"error": {"code": "invalid", "message": "..."}}`. The
     message is written to be shown to people as is. Codes: `bad_request`
@@ -31,6 +31,94 @@ paths:
                 properties:
                   status: { type: string }
                   version: { type: string }
+  /api/demo/assistant/look:
+    post:
+      summary: "Demo: what is due this week (made-up household, nothing stored)"
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [approved]
+              properties:
+                approved: { $ref: "#/components/schemas/DemoApproved" }
+      responses:
+        "200":
+          description: Targets due this week
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DemoLooked" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/demo/assistant/propose:
+    post:
+      summary: "Demo: suggest a move, or say which rule stops it. Changes nothing"
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [approved, kind, amount_cents]
+              properties:
+                approved: { $ref: "#/components/schemas/DemoApproved" }
+                kind: { type: string, enum: [add, deduct] }
+                amount_cents: { type: integer, minimum: 1 }
+                target_id: { type: string, format: uuid, description: the target the person named; leave it out to let the rules choose }
+      responses:
+        "200":
+          description: Proposal
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DemoProposal" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/demo/assistant/preview:
+    post:
+      summary: "Demo: check and preview the split a person chose"
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [approved, kind, allocations]
+              properties:
+                approved: { $ref: "#/components/schemas/DemoApproved" }
+                kind: { type: string, enum: [add, deduct] }
+                amount_cents: { type: integer, minimum: 1, description: the lines must add up to it; leave it out for an unfinished split }
+                allocations: { type: array, minItems: 1, maxItems: 10, items: { $ref: "#/components/schemas/Allocation" } }
+      responses:
+        "200":
+          description: Preview
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EntryPreview" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/demo/mcp:
+    post:
+      summary: "Demo: the same assistant for Claude and other AI apps (MCP, Streamable HTTP, no sessions)"
+      description: |
+        JSON-RPC 2.0, one message per request. Tools are in
+        `internal/assistant/tools.go`; approving is a tool only the card can call.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "200":
+          description: JSON-RPC response
+          content:
+            application/json:
+              schema: { type: object }
+        "202": { description: Notification accepted }
+        "400": { description: JSON-RPC error }
+        "403": { description: Called from another website }
+        "404": { description: "JSON-RPC error: unknown method (2026-07-28 clients)" }
   /api/household:
     get:
       summary: The signed-in login's household (404 no_household on first run)
@@ -797,6 +885,44 @@ components:
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
+    DemoApproved:
+      type: array
+      maxItems: 20
+      description: moves approved so far, oldest first. The demo stores nothing, so every request sends them
+      items:
+        type: object
+        required: [kind, allocations]
+        properties:
+          kind: { type: string, enum: [add, deduct] }
+          allocations: { type: array, minItems: 1, maxItems: 10, items: { $ref: "#/components/schemas/Allocation" } }
+    DemoLooked:
+      type: object
+      required: [targets, week]
+      properties:
+        targets: { type: array, items: { $ref: "#/components/schemas/PickTarget" } }
+        week: { $ref: "#/components/schemas/WeekState" }
+    DemoProposal:
+      type: object
+      required: [outcome, kind, amount_cents, rule, targets, allocations, left_cents]
+      properties:
+        outcome: { type: string, enum: [needs_approval, stopped] }
+        kind: { type: string, enum: [add, deduct] }
+        amount_cents: { type: integer }
+        rule: { type: string, enum: [due_soonest, due_last, chosen_target, never_below_zero] }
+        targets: { type: array, description: what a person can pick from to change the split, items: { $ref: "#/components/schemas/PickTarget" } }
+        allocations: { type: array, description: the suggested split; empty when stopped, items: { $ref: "#/components/schemas/Allocation" } }
+        left_cents: { type: integer, description: what couldn't be placed }
+        preview: { $ref: "#/components/schemas/EntryPreview" }
+        stop:
+          type: object
+          required: [target_id, name, requested_cents, available_cents, short_cents, elsewhere]
+          properties:
+            target_id: { type: string, format: uuid }
+            name: { type: string }
+            requested_cents: { type: integer }
+            available_cents: { type: integer }
+            short_cents: { type: integer }
+            elsewhere: { type: boolean, description: all targets together hold enough }
     Allocation:
       type: object
       required: [target_id, amount_cents]

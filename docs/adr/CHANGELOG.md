@@ -2,6 +2,11 @@
 
 Newest first. One entry per change: **date, what changed, why, link to ADR.** Small changes (e.g. swapping a library) can be logged here without a full ADR.
 
+## 2026-12-28
+
+- **A public assistant demo, with no sign-in and no database.** `/agent-demo` in the web app, and `/api/demo/assistant/{look,propose,preview}` in the Go API. They are the only routes besides `/api/health` that need no token. The household is made up and fixed in code (`api/internal/assistant`), nothing is stored, and each request carries the moves approved so far, which Go checks again with the app's own money rules. Why: the case study needs something anyone can try, without real data or a test login. No new dependency. Valmé approved the public demo (2026-12-28). ([0003](0003-go-backend.md))
+- **The same demo as a connector for Claude (MCP), written without an SDK.** `POST /api/demo/mcp` in the Go API speaks the Model Context Protocol, so an AI can look at the made-up targets and suggest a move. Its card is `web/src/features/agent-demo/claude`, built from the DS by a second Vite config (`web/vite.agent-card.config.ts`) into `dist/agent-card/` on every `npm run build`. Approving is a tool only the card may call, so the yes comes from a person. Nothing is stored: each approval gives the chat a receipt that Go checks again on every call. Receipts aren't signed, which is only OK because the money is made up; real accounts would need a sign-in and a saved record. Why: the case study should show a real AI using the design system. No new dependency. Valmé approved connecting it to Claude (2026-12-28). ([0003](0003-go-backend.md), [0009](0009-frontend-architecture-and-design-system.md))
+
 ## 2026-12-24
 
 - **Instrument Sans replaces Inter.** Dependency `@fontsource-variable/instrument-sans` 5.3 (OFL-1.1, free) added, `@fontsource-variable/inter` removed. Space Grotesk stays for headings and big numbers. Why: it has more character and sits closer to Space Grotesk. Its small letters are lower than Inter's, so the text sizes went up to match (14, 16, 17, 20, 24) and words get 8% more space. Approved by Valmé (2026-12-24). ([0009](0009-frontend-architecture-and-design-system.md))
