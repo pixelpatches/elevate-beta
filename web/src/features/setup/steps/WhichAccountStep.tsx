@@ -10,12 +10,15 @@ export function WhichAccountStep({
   accounts,
   initial,
   onBack,
+  onClose,
   onNext,
 }: {
   eyebrow: string
   accounts: Account[]
   initial: string | null
   onBack: () => void
+  /** Leave out in Setup, which can't be left. */
+  onClose?: () => void
   onNext: (accountId: string) => void
 }) {
   const [accountId, setAccountId] = useState(initial)
@@ -27,6 +30,7 @@ export function WhichAccountStep({
       title="Which account is it saved in?"
       description="If it gets split, every slice lives there too."
       onBack={onBack}
+      onClose={onClose}
       footer={
         <CtaFooter hint="Next: check it over">
           <Button fullWidth blockedReason={accountId ? undefined : 'Pick an account'} onClick={() => accountId && onNext(accountId)}>

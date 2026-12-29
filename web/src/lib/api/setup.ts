@@ -30,6 +30,11 @@ export function previewBill(bill: NewBill) {
   return unwrap(api.POST('/api/bills/preview', { body: bill }))
 }
 
+/** Takes back a target that was just added, with its starting amount. */
+export function undoBill(id: string) {
+  return unwrap(api.POST('/api/bills/{id}/undo', { params: { path: { id } } }))
+}
+
 /** Saves a target (its weekly slices and any starting amount). */
 export function createBill(bill: NewBill) {
   return unwrap(api.POST('/api/bills', { body: bill }))

@@ -19,6 +19,8 @@ funds and Deduct. `dates/`: `dueLabel`, `byLabel`, `weekdayOf`.
 undo toast. `sheets/`: `openMoneySheet`, for sheets more than one feature
 opens; `app/MoneySheets` shows them. `toast/`: the undo toast's hand-off.
 
+`repeats/`: how often a bill can repeat, the picks and the API's way of saying them.
+
 `nav/`: `useGoBack`, back to the screen this one was opened from, or Home.
 `useFlowSteps`, a flow's steps kept in the URL so the phone's back gesture
 goes back one step.

@@ -352,17 +352,9 @@ func PreviewEntry(in HomeInput, kind EntryKind, amount Cents, lines []Allocation
 
 // setPace puts the month pace before and after on the same months.
 func (e *EntryPreview) setPace(before, after []HomePlan, picked, today Date) {
-	db, da := duesOf(before, today), duesOf(after, today)
-	mb, okb := paceMonth(db, picked, today)
-	ma, oka := paceMonth(da, picked, today)
-	e.Pace.Before.NeededPerDay, e.Pace.After.NeededPerDay = 0, 0
-	month := max(mb, ma)
-	// A picked month that's covered before and after has no pace to compare.
-	if (okb || oka) && len(through(db, month))+len(through(da, month)) > 0 {
-		e.PaceThrough = monthKey(month)
-		e.Pace.Before.NeededPerDay = steadyPace(through(db, month), today)
-		e.Pace.After.NeededPerDay = steadyPace(through(da, month), today)
-	}
+	c := ComparePace(before, after, picked, today)
+	e.PaceThrough = c.Through
+	e.Pace.Before.NeededPerDay, e.Pace.After.NeededPerDay = c.Before, c.After
 	e.Pace.Before, e.Pace.After = e.Pace.Before.withDollars(), e.Pace.After.withDollars()
 }
 

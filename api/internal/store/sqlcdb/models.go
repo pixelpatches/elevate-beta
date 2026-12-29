@@ -61,6 +61,20 @@ type Bill struct {
 	StartsOn        money.Date
 }
 
+type BillEdit struct {
+	ID            string
+	HouseholdID   string
+	BillID        string
+	Before        []byte
+	FromAccountID *string
+	ToAccountID   *string
+	WonEntryID    *string
+	CreatedBy     *string
+	CreatedAt     pgtype.Timestamptz
+	VoidedAt      pgtype.Timestamptz
+	VoidedBy      *string
+}
+
 type BillNotYetPaid struct {
 	HouseholdID string
 	BillID      string

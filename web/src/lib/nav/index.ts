@@ -26,6 +26,8 @@ export type FlowSteps = {
   close: () => void
   /** Leaves the flow for Home, taking its steps out of the phone's history. */
   finish: () => void
+  /** Like close, then goes on with `go` (which should replace): for when the opener's address changed. */
+  closeTo: (go: () => void) => void
 }
 
 /**
@@ -81,6 +83,15 @@ export function useFlowSteps({ first, last, reachable, locked }: { first: number
         home()
       })
       router.history.go(-extra)
+    },
+    closeTo: (go) => {
+      leaving.current = true
+      if (!cameFromSomewhere()) return go()
+      const stop = router.history.subscribe(() => {
+        stop()
+        go()
+      })
+      router.history.go(-(extra + 1))
     },
   }
 }

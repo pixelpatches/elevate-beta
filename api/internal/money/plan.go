@@ -94,9 +94,9 @@ type PlanView struct {
 //     next slice. Money left after the last slice first fills earlier open
 //     slices that are still short, and only then becomes bill surplus.
 //   - Catch-up: when a slice's day passes before it is covered, the
-//     shortfall spreads over the slices still ahead. Each open slice's goal
-//     is max(planned goal, remaining / slices left), capped at what remains.
-//     The division rounds down and the last slice takes whatever is left,
+//     shortfall spreads evenly over the slices still ahead, on top of their
+//     planned goals, so an uneven plan keeps its shape. The division rounds
+//     down and the last slice takes whatever is left,
 //     so leftover cents land on the last slice and goals always add up to
 //     the bill total exactly.
 //   - If the final slice's day passes with money missing, the full
@@ -119,7 +119,10 @@ func Resolve(in PlanInput, today Date) PlanView {
 	v.Slices = make([]SliceView, len(slices))
 
 	remainingGoal := in.Total
-	var carry, expectedByNow Cents
+	var carry, expectedByNow, planned Cents
+	for _, s := range slices {
+		planned += s.Goal
+	}
 	for i, s := range slices {
 		v.Funded += s.Funded
 		sv := SliceView{
@@ -134,9 +137,11 @@ func Resolve(in PlanInput, today Date) PlanView {
 		case past:
 			sv.Goal = minCents(s.Goal, maxCents(remainingGoal, 0))
 		default:
-			left := last - i + 1
-			sv.Goal = minCents(maxCents(s.Goal, maxCents(remainingGoal, 0)/Cents(left)), maxCents(remainingGoal, 0))
+			// planned is what the slices from here on were planned to take.
+			short := maxCents(remainingGoal-planned, 0)
+			sv.Goal = minCents(s.Goal+short/Cents(last-i+1), maxCents(remainingGoal, 0))
 		}
+		planned -= s.Goal
 		if past {
 			expectedByNow += s.Goal
 		} else if v.Current < 0 {

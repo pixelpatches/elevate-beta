@@ -13,6 +13,8 @@ const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? on
 
 export const copy = {
   back: 'Back',
+  editTarget: 'Edit target',
+  editSlice: 'Edit slice',
   openAccount: (account: string) => `Open ${account}`, // for screen readers
   deduct: 'Deduct',
   addFunds: 'Add funds',

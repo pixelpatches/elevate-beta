@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
-import { ActionRow, Celebration, haptic, EmptyState, Gauge, PaceCard, RunwayCard, ShelfList } from '@/ds'
+import { ActionRow, Button, Celebration, haptic, EmptyState, Gauge, PaceCard, RunwayCard, ShelfList } from '@/ds'
 import { householdQuery, markFirstWinSeen, type Home, type HomeCard } from '@/lib/api'
 import { addDays } from '@/lib/dates'
-import { formatDollars } from '@/lib/money'
+import { formatCents, formatDollars } from '@/lib/money'
 import { coverWords } from '@/lib/words'
 import { firstWinBody, fundedLaterLabel, gaugeLabel, headStartLine, headline, homeMode, isFresh, paceWords, shortTitle, statusWords } from '../copy'
 import { useCelebrated } from '../hooks/useCelebrated'
@@ -36,6 +36,7 @@ export type WeekViewProps = {
   /** Opens a target's details. */
   onOpen: (targetId: string) => void
   onAddFunds: () => void
+  onAddTarget: () => void
   /** Opens Insights, from the pace card. */
   onInsights: () => void
   /** Opens "Put it on January". */
@@ -47,7 +48,7 @@ export type WeekViewProps = {
  * quiet week (runway), or no targets at all. Wins celebrate here only.
  * Headline D111, the line under the gauge D112.
  */
-export function WeekView({ data, offline, onOpen, onAddFunds, onInsights, onCover }: WeekViewProps) {
+export function WeekView({ data, offline, onOpen, onAddFunds, onAddTarget, onInsights, onCover }: WeekViewProps) {
   const qc = useQueryClient()
   const household = useQuery(householdQuery)
   const { seen, remember, forget } = useCelebrated()
@@ -108,8 +109,16 @@ export function WeekView({ data, offline, onOpen, onAddFunds, onInsights, onCove
         {offline}
 
         {mode === 'empty' ? (
-          <EmptyState title="No targets right now" className="mt-8">
-            Every bill is paid off or removed. Add the next one and Elevate will slice it up for you.
+          <EmptyState
+            title="No targets right now"
+            className="mt-8"
+            action={
+              <Button icon="plus" fullWidth onClick={onAddTarget}>
+                Add a target
+              </Button>
+            }
+          >
+            Add a bill or a goal. Anything over {formatCents(household.data?.split_threshold_cents ?? 40000)} is split into weekly slices.
           </EmptyState>
         ) : null}
 

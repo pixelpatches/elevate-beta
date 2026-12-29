@@ -33,6 +33,37 @@ first.
   the pick really covers them, never past the total. One per slice count short
   of the whole bill; none for a single target (D105).
 
+Adding a target shows what it does to the pace needed for everything: before
+and after, both through the same month, the later of the two Home would show.
+Undo takes the target back with its starting amount. It's refused once other
+money was logged to it or it was marked paid.
+
+## Editing a target
+
+The whole target, one save for everything (`EditPlan`):
+
+- **New amount, still split**: the dates stay and the amount splits evenly
+  again. Slices whose day passed keep their goal. Money saved stays on its
+  slice.
+- **The amount crosses $400**: one target becomes slices, or slices become one
+  target. **New due date**: the slices count back from it, as of today. Both
+  times what's saved fills the slices from the first one.
+- **Repeats**: this one stays, the new schedule starts after it.
+- **Account**: the whole bill goes along with what's saved for it. The old
+  account shows less and the new one more from that moment, so the total never
+  changes. Entries logged before stay in the old account's history.
+- **Funded, and now it asks for more**: it's open again, and the entry that
+  funded it still says "funded it".
+- **Less than what's saved**: the extra is bill surplus, like above.
+
+One slice (`EditSlice`): only its amount. The bill's total and dates stay, and
+the difference spreads evenly over the later slices. The last slice can't
+shrink; it can grow, which comes off the earlier slices that aren't funded. No
+slice goes below what's saved on it, and one whose day passed can't change.
+
+Undo puts everything back. It's refused once money moved on the target, it was
+marked paid or it was edited again. A paid bill can't be edited.
+
 ## Surplus and catch-up
 
 - **Surplus rolls forward**: money beyond a slice's goal counts toward the
@@ -41,9 +72,9 @@ first.
   rolls to the next cycle of a recurring bill in Phase 6).
 - **Catch-up**: when a slice's day passes before it's covered, it shows as
   `rolled_over` (never "missed"), and its shortfall spreads over the slices
-  left. Each open slice's goal is `max(planned goal, remaining ÷ slices
-  left)`, capped at what remains, rounded down, with the last slice taking
-  the rest. Goals always add up to the bill exactly.
+  left, evenly on top of their planned goals (so slices that were set by hand
+  keep their differences). It's rounded down, with the last slice taking the
+  rest. Goals always add up to the bill exactly.
 - **Final slice missed**: the full remainder stays on it and it is `late`
   (amber), with a negative `days_left` for the "2 days late" label.
 - **Standing**: `behind` while funding trails the slices whose days passed;

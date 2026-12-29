@@ -4,6 +4,7 @@ import {
   ActionRow,
   Button,
   cx,
+  DashedButton,
   EmptyState,
   FundedMark,
   HistoryRow,
@@ -78,7 +79,12 @@ function Account({ id }: { id: string }) {
                 void navigate({ to: a.gap?.kind === 'short' ? '/deduct' : '/add-funds', search: { adjust: a.id } })
               })}
             />
-            <Targets a={a} onOpen={(targetId, wholeBill) => void navigate({ to: '/targets/$id', params: { id: targetId }, search: wholeBill ? { view: 'bill' } : {} })} />
+            <Targets
+              a={a}
+              dimmed={!online}
+              onAdd={whenOnline('add a target', () => void navigate({ to: '/add-target', search: { account: a.id } }))}
+              onOpen={(targetId, wholeBill) => void navigate({ to: '/targets/$id', params: { id: targetId }, search: wholeBill ? { view: 'bill' } : {} })}
+            />
             <History a={a} />
           </>
         ) : account.isError ? (
@@ -134,7 +140,7 @@ function Fact({ label, value }: { label: string; value: string }) {
   )
 }
 
-function Targets({ a, onOpen }: { a: AccountDetails; onOpen: (targetId: string, wholeBill: boolean) => void }) {
+function Targets({ a, dimmed, onAdd, onOpen }: { a: AccountDetails; dimmed: boolean; onAdd: () => void; onOpen: (targetId: string, wholeBill: boolean) => void }) {
   return (
     <section aria-labelledby="account-targets" className="mt-8">
       <div className="flex items-baseline justify-between gap-2">
@@ -159,6 +165,11 @@ function Targets({ a, onOpen }: { a: AccountDetails; onOpen: (targetId: string, 
             />
           </li>
         ))}
+        <li>
+          <DashedButton className={cx(dimmed && 'opacity-60')} onClick={onAdd}>
+            {copy.targets.add}
+          </DashedButton>
+        </li>
       </ul>
     </section>
   )
@@ -166,11 +177,14 @@ function Targets({ a, onOpen }: { a: AccountDetails; onOpen: (targetId: string, 
 
 /** Everything that moved its money, newest first. The first five, then "See all". */
 function History({ a }: { a: AccountDetails }) {
+  const navigate = useNavigate()
   const [all, setAll] = useState(false)
   const shown = all ? a.history : a.history.slice(0, FIRST)
   const open = (r: AccountRow) => {
     if (r.kind === 'paid' || r.kind === 'adjustment') openMoneySheet({ kind: 'account-row', accountId: a.id, rowId: r.id })
-    else openMoneySheet({ kind: 'entry', entry: { entryId: r.id, kind: r.kind === 'move' ? 'add' : r.kind, starting: r.starting, source: r.source, note: r.note, on: r.on } })
+    else if (r.kind === 'rehome') {
+      if (r.target_id) void navigate({ to: '/targets/$id', params: { id: r.target_id }, search: { view: 'bill' } })
+    } else openMoneySheet({ kind: 'entry', entry: { entryId: r.id, kind: r.kind === 'move' ? 'add' : r.kind, starting: r.starting, source: r.source, note: r.note, on: r.on } })
   }
   return (
     <section aria-labelledby="account-history" className="mt-8">

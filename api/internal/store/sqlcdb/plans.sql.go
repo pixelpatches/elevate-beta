@@ -12,6 +12,62 @@ import (
 	"github.com/pixelpatches/elevate-beta/api/internal/money"
 )
 
+const archiveBill = `-- name: ArchiveBill :exec
+update bills set archived_at = now()
+where household_id = $1 and id = $2
+`
+
+type ArchiveBillParams struct {
+	HouseholdID string
+	ID          string
+}
+
+func (q *Queries) ArchiveBill(ctx context.Context, arg ArchiveBillParams) error {
+	_, err := q.db.Exec(ctx, archiveBill, arg.HouseholdID, arg.ID)
+	return err
+}
+
+const archiveBillTargets = `-- name: ArchiveBillTargets :exec
+update targets set archived_at = now()
+where household_id = $1 and bill_id = $2 and archived_at is null
+`
+
+type ArchiveBillTargetsParams struct {
+	HouseholdID string
+	BillID      *string
+}
+
+func (q *Queries) ArchiveBillTargets(ctx context.Context, arg ArchiveBillTargetsParams) error {
+	_, err := q.db.Exec(ctx, archiveBillTargets, arg.HouseholdID, arg.BillID)
+	return err
+}
+
+const billUsed = `-- name: BillUsed :one
+select (exists (
+  select 1 from allocations a
+  join targets t on t.id = a.target_id
+  join entries e on e.id = a.entry_id
+  where t.household_id = $1 and t.bill_id = $2::uuid
+    and e.voided_at is null and e.note is distinct from 'Starting amount'
+) or exists (
+  select 1 from bill_payments p
+  where p.household_id = $1 and p.bill_id = $2::uuid and p.voided_at is null
+))::bool as used
+`
+
+type BillUsedParams struct {
+	HouseholdID string
+	BillID      string
+}
+
+// Money other than its starting amount was logged to the bill, or it was paid.
+func (q *Queries) BillUsed(ctx context.Context, arg BillUsedParams) (bool, error) {
+	row := q.db.QueryRow(ctx, billUsed, arg.HouseholdID, arg.BillID)
+	var used bool
+	err := row.Scan(&used)
+	return used, err
+}
+
 const createBill = `-- name: CreateBill :one
 insert into bills (household_id, account_id, name, amount_cents, first_due_on,
                    recurrence_unit, recurrence_every, starts_on)
@@ -215,6 +271,43 @@ func (q *Queries) ListActiveTargets(ctx context.Context, householdID string) ([]
 	return items, nil
 }
 
+const lockBill = `-- name: LockBill :one
+select (archived_at is not null)::bool as archived from bills
+where household_id = $1 and id = $2
+for update
+`
+
+type LockBillParams struct {
+	HouseholdID string
+	ID          string
+}
+
+// Locks a bill so it can't change under an undo. Says if it's archived.
+func (q *Queries) LockBill(ctx context.Context, arg LockBillParams) (bool, error) {
+	row := q.db.QueryRow(ctx, lockBill, arg.HouseholdID, arg.ID)
+	var archived bool
+	err := row.Scan(&archived)
+	return archived, err
+}
+
+const lockBillTargets = `-- name: LockBillTargets :exec
+select id from targets
+where household_id = $1 and bill_id = $2 and archived_at is null
+order by id
+for update
+`
+
+type LockBillTargetsParams struct {
+	HouseholdID string
+	BillID      *string
+}
+
+// Waits for any entry being saved to these targets.
+func (q *Queries) LockBillTargets(ctx context.Context, arg LockBillTargetsParams) error {
+	_, err := q.db.Exec(ctx, lockBillTargets, arg.HouseholdID, arg.BillID)
+	return err
+}
+
 const setTargetPriority = `-- name: SetTargetPriority :one
 update targets set user_priority = $3
 where household_id = $1 and id = $2 and archived_at is null
@@ -232,4 +325,24 @@ func (q *Queries) SetTargetPriority(ctx context.Context, arg SetTargetPriorityPa
 	var id string
 	err := row.Scan(&id)
 	return id, err
+}
+
+const voidBillEntries = `-- name: VoidBillEntries :exec
+update entries e set voided_at = now(), voided_by = $3
+where e.household_id = $1 and e.voided_at is null and exists (
+  select 1 from allocations a
+  join targets t on t.id = a.target_id
+  where a.entry_id = e.id and t.bill_id = $2
+)
+`
+
+type VoidBillEntriesParams struct {
+	HouseholdID string
+	BillID      *string
+	VoidedBy    *string
+}
+
+func (q *Queries) VoidBillEntries(ctx context.Context, arg VoidBillEntriesParams) error {
+	_, err := q.db.Exec(ctx, voidBillEntries, arg.HouseholdID, arg.BillID, arg.VoidedBy)
+	return err
 }

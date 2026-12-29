@@ -18,6 +18,14 @@ export const Empty: Story = {}
 /** Board P3SetAsideAfter. */
 export const WithValue: Story = { args: { meta: 'Slice 1 is covered, $114 toward slice 2.', value: '$900', valueIsEmpty: false } }
 
+/** Edit target: one row per field. A long value wraps instead of pushing the title out. */
+export const LongValue: Story = { args: { title: 'Name', meta: 'was Internet', value: 'Internet and the television package', valueIsEmpty: false } }
+
+/** Edit target: a changed row says what it was, in amber until it's saved. */
+export const Changed: Story = {
+  args: { title: 'Amount', meta: <span className="text-attention">was $3,200.00</span>, value: '$3,500.00', valueIsEmpty: false },
+}
+
 /** Home when the week is all funded: opens Add funds (signed off 2026-12-22). */
 export const Suggestion: Story = {
   args: {

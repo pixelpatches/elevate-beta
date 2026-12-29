@@ -54,6 +54,10 @@ function Details({ id, view }: { id: string; view: 'target' | 'bill' }) {
   const whenOnline = (what: string, then: () => void) => () => (online ? then() : setOfflineToast(copy.offlineToast(what)))
   const openTarget = (targetId: string, bill = false) => void navigate({ to: '/targets/$id', params: { id: targetId }, search: bill ? { view: 'bill' } : {} })
 
+  // A slice whose day passed can't change anymore, so the pencil opens the whole target.
+  const editsSlice = view === 'target' && (t?.plan.slices?.length ?? 0) > 1 && (t?.slice.days_left ?? 0) >= 0
+  const edit = whenOnline('edit', () => void navigate({ to: editsSlice ? '/targets/$id/edit-slice' : '/targets/$id/edit', params: { id } }))
+
   const deduct = (
     <Button variant="secondary" fullWidth className={cx(!online && 'opacity-60')} onClick={whenOnline('deduct', () => void navigate({ to: '/deduct', search: { target: view === 'bill' ? undefined : id, bill: t?.bill_id } }))}>
       {copy.deduct}
@@ -72,6 +76,7 @@ function Details({ id, view }: { id: string; view: 'target' | 'bill' }) {
     <Screen
       stickyFooter
       topLeft={<IconButton icon="back" label={copy.back} onClick={goBack} />}
+      topRight={t?.bill_id && !missing && !t.paid ? <IconButton icon="pencil" label={editsSlice ? copy.editSlice : copy.editTarget} className={cx(!online && 'opacity-60')} onClick={edit} /> : undefined}
       footer={
         t && !missing && !t.paid ? (
           <div className="mx-auto w-full max-w-120">
