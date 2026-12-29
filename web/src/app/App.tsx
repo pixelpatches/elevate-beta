@@ -4,12 +4,15 @@ import { useEffect } from 'react'
 import { setHapticsEnabled } from '@/ds'
 import { onAuthChange } from '@/lib/auth'
 import { readPref } from '@/lib/storage'
+import { followPages } from './pageChange'
 import { queryClient } from './queryClient'
 import { router } from './router'
 
 // Haptics are on unless this phone turned them off (pref "haptics" = "off").
 // The Menu's Haptics switch writes it.
 setHapticsEnabled(readPref('haptics') !== 'off')
+
+followPages(router)
 
 export function App() {
   // Keep screens in step with the session: a reset link goes to the new
