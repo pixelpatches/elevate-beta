@@ -1,0 +1,295 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+
+<Meta title="About/Changelog" />
+
+# Changelog
+
+Newest first. Dates are when the change merged into `staging`.
+
+## 2026-12-28 (due today)
+
+- **Changed**: TargetCard says “Today” for something due today, not “0 days”.
+  Story: Components/TargetCard → Due Today.
+- **Changed**: the offline examples for Toast and InlineMessage say what to
+  reconnect for: “Reconnect to add funds.”
+- **Changed**: a Toast with no action has a fainter edge and no timer bar, and
+  a swipe clears it. New `icon` prop. Story: Components/Toast → Offline.
+
+## 2026-12-28 (Accounts page)
+
+- **New, beta**: MenuPopover, the bottom bar's Menu: a small list above the
+  button, which turns into the X.
+- **New**: MoneyInput `align="end"` for amounts in a column, and icon
+  `settings`.
+
+## 2026-12-28 (ForecastChart)
+
+- **Changed**: ForecastChart draws the money you have now as a flat line.
+  `haveCents` is that one number, and expected income moved to
+  `withIncomeCents` (dashed). Leave it out when today’s money is enough.
+
+## 2026-12-28 (PaceCard words)
+
+- **Changed**: `actualWords` and `neededWords` in PaceCard have tighter lines
+  (20px, was 24px), so “Log a deposit to see your pace” reads as one block.
+
+## 2026-12-28 (Insights)
+
+- **New, beta**: Dropdown (a pill with a menu, one pick or several),
+  ForecastChart, BarChart and Tag (“Estimate”).
+- **New**: PaceCard `onOpen`, which makes the whole card tappable, and `bar`
+  for a MarkBar under the numbers.
+
+## 2026-12-27 (PaceCard note)
+
+- **New**: PaceCard `note`, one short line under both numbers, and
+  `actualWords` / `neededWords` for when a number would mislead (“Covered”).
+
+## 2026-12-26 (long text buttons)
+
+- **Fixed**: a `text` Button grows when its label wraps, instead of running
+  into the line above. One-line text buttons look the same as before.
+
+## 2026-12-26 (funded item, Mark paid, account page)
+
+- **Changed**: FundedRow's check sits on the page, without a circle, where
+  TargetCard shows days left. Its card is now as wide as the others.
+- **New, beta**: QuestionCard, one question about a target with two answers
+  (“Did Phone get paid?”).
+- **New**: icons `adjust` and `banknote`; HistoryRow takes both. Amounts that
+  left (“−$15.00”) are soft whatever the icon.
+- **New**: SliceRow `affordance="side"` for an account's targets, ActionRow
+  `icon` for a reminder, SummaryBox `tone="sunken"` and a `total` row, and
+  BottomSheet `lead` for “it saved, one more question”.
+
+## 2026-12-24 (Instrument Sans)
+
+- **Changed**: Instrument Sans replaces Inter as `font-sans`. Space Grotesk
+  stays for headings and big numbers.
+- **Changed**: sizes adjusted to fit it. `text-meta` 14px (was 13), `text-body`
+  16 (was 15), `text-control` 17 (was 16), `text-title-sm` 20 (was 19) and
+  `text-title` 24 (was 22). Names are the same, so no screen changes its
+  classes. Page headings and amounts keep their sizes.
+- **Changed**: line heights for those sizes are 20, 24 or 28px.
+- **New**: reading text gets 8% more space between words, set once in
+  `index.css`.
+- **Changed**: password dots use Space Grotesk, whose dots are round.
+- **Changed**: PagedForm and PageHeading descriptions, and SummaryBox values,
+  no longer leave one word alone on the last line.
+
+## 2026-12-24 (Home Month view)
+
+- **New, beta**: ViewToggle (Week or Month), MonthSwitcher (arrows around the
+  month name) and DatedList (targets by date, with an optional folded line).
+- **New**: BlockBar `slices`, one block per weekly slice, and TargetCard
+  `date`, the due date on the left instead of the days left.
+
+## 2026-12-24 (Sign in text hierarchy)
+
+- **Changed**: Logo's word is 19px and soft, with 28px bars (was 28px bold
+  with 40px bars), so the page's heading is the only headline.
+- **Changed**: text Buttons are 15px medium and soft.
+- **Fixed**: small and text Buttons show their 15px label. The base class was
+  overriding it with 16px.
+
+## 2026-12-24 (Setup text hierarchy)
+
+- **Changed**: BottomSheet titles are 19px semibold (were 22 bold) and line up
+  with Close.
+- **Changed**: InlineMessage, Toast, IntroList and inline EmptyState text is
+  15px (was 14). DatePicker weekdays are 13px (were 12), and Celebration's
+  eyebrow is 13px (was 14).
+- **Changed**: SliceTimeline titles are medium and amounts 15px semibold, so
+  the amount leads.
+- **Changed**: MetaLine is now the quiet line (13px grey) and takes an `icon`.
+  The amount and due date sit above it.
+- **Removed**: MoneyInput `size="md"` (use `sm`), and the `text-small`,
+  `text-caption`, `text-amount-md` and `text-amount-sign-md` sizes. 13px is
+  now the smallest text.
+
+## 2026-12-23 (flow text hierarchy)
+
+- **Changed**: PagedForm and PageHeading titles are 28px semibold (were 30
+  bold), so the money leads. Eyebrows and StepDots labels are 13px. Setup and
+  Sign in change with them.
+- **Changed**: TextField and MoneyInput labels are 15px medium (were 14).
+- **Changed**: AllocationStatus numbers and TargetRow's change (“+$186”) are
+  19px. SummaryBox rows are 15px.
+- **New, beta**: SegmentedControl, a filter bar for lists, and the `filter`
+  icon.
+- **New**: PagedForm `amount` and `detail` (“Add funds · $420 · Paycheck”) and
+  TextField `optional`.
+- **Removed**: the `text-step` size (30px). Use `text-page`.
+
+## 2026-12-23 (Home text hierarchy)
+
+- **Changed**: TargetCard and RunwayCard day counts are 19px (were 22),
+  amounts and ShelfList rows 15px (were 14), small print 13px (was 12).
+- **Changed**: NoteCard's text is 15px (was 14).
+- **Fixed**: PaceCard's two numbers stay level when one label wraps on a
+  small phone.
+- **New**: Gauge `goal` (“of $1,255”) sits next to the caption, and
+  TargetCard `toGo` (“$114 to go”) after the footnote, both stronger than the
+  words around them.
+
+## 2026-12-23 (text hierarchy)
+
+- **Changed**: Inter and Space Grotesk now ship with the app. Before, only
+  Storybook loaded them and phones used their own font.
+- **Changed**: PaceCard numbers are 19px (were 22) and labels 13px (were 12),
+  on Home too. HistoryRow titles are medium weight so the amount leads, and
+  amounts line up. SliceRow titles are 15px (were 14).
+- **New**: FundedMark `size="md"` for Target details.
+- **New rule**: one headline per page. See Foundations → Type.
+
+## 2026-12-22 (Target details)
+
+- **New, beta**: MarkBar (saved so far with today's mark), HistoryRow and
+  SliceRow, all for the Target details page.
+- **Changed**: TargetCard, FundedRow and ShelfList take `onOpen`. They then
+  get the tappable look: outline and chevron, or just a chevron for shelf
+  rows. Without it they're plain information.
+- **New**: Button `attention` (amber, for “Remove $420 entry”), Card `funded`,
+  Screen `stickyFooter`, TargetRow `tone="sunken"`, PaceCard `actualLabel`
+  and `neededLabel`, the `trash` icon and the `bg-stripes-needed` utility.
+
+## 2026-12-22 (funded for later)
+
+- **Changed**: ShelfList takes an optional `funded` list. It folds into one
+  line at the end; tap it and the card grows to show them (decision D130).
+- **Changed**: ProgressBar has a `funded` segment, a full bar in the funded
+  color. Always pair it with the word “funded”.
+
+## 2026-12-22 (tappable or not)
+
+- **New rule**: an outline means you can tap it or type in it; information
+  has no outline. See Foundations → Tappable or not.
+- **Changed**: `input` is brighter (`#6B7383`) and now 3:1 on every surface;
+  `npm run test:contrast` checks it.
+- **Changed**: Card, PaceCard, RunwayCard, ListRow, NoteCard, SummaryBox,
+  InlineMessage, IconTile, IntroList, DatePicker's frame and TargetRow's
+  preview lose their outline. ActionRow, RadioCardGroup and TargetRow's
+  picker get the clearer one.
+- **Changed**: SliceTimeline and PasswordField use dots and checks, not
+  rings. DatePicker's month arrows are filled circles.
+- **New**: Chip `add`, a dashed “add one more” chip.
+- **Removed**: NoteCard `offer`. Use ActionRow, which people can tap.
+- TargetCard, FundedRow and ShelfList change next, when they open Target
+  details.
+
+## 2026-12-21 (sheet drag)
+
+- **Fixed**: BottomSheet's handle now works. Drag the top of any sheet down
+  to close it (issue #43). Close, Escape and tapping the dimmed page still
+  work.
+
+## 2026-12-21 (Switch)
+
+- **New, beta**: Switch, an on/off setting row (decision D120). First used
+  for Haptics in the Menu.
+
+## 2026-12-21 (tactile)
+
+- **New**: press feel on everything tappable (`press`, `press-sm`
+  utilities; issue #38). See Foundations → Motion.
+- **New**: `haptic()` and `setHapticsEnabled()` (issue #39). Button
+  (primary), Chip, RadioCardGroup, DatePicker and Celebration play them.
+- **Changed**: DatePicker swipes between months on touch (issue #37).
+- Story: Primitives/Button → Press Feel, to tap on a phone.
+
+## 2026-12-20 (keyboard fix)
+
+- **Fixed**: the on-screen keyboard no longer covers the button under a
+  field (issue #36). PagedForm, Screen and BottomSheet now keep their CTA
+  just above the keyboard, using the new `useKeyboardInset` helper.
+- **New utilities**: `keyboard-open:` variant, `min-h-visible`,
+  `max-h-visible`, `bottom-keyboard`, `mb-keyboard`. Only the DS patterns
+  use them.
+
+## 2026-12-20 (Home screen)
+
+- **New, beta**: RunwayCard (Home on a quiet week, board P3QuietRunway).
+- **Changed**: NoteCard gains `variant` tip (icon + dismiss, "Got paid?
+  Start here.") and offer (dashed, "Want a head start?"). Gauge shows a
+  funded check when the week is all funded. BlockBar gains `funded` (one
+  solid bar on a win card). TargetCard shows late days ("2 late", amber).
+
+## 2026-12-20 (Home pieces)
+
+- **New, beta**: Gauge, PaceCard, BlockBar, TargetCard + FundedRow,
+  ShelfList (swipe to peek at days left), BottomBar and Celebration (the
+  first-win screen). Built from the signed-off Phase 3 Home boards
+  (decisions D103, D110).
+- **Changed**: ProgressBar gains size `xs` (4px) for shelf rows and the
+  Whole bill bar.
+- **New utility**: `bg-celebration`, the first-win glow.
+- Lesson 5 of Working with Storybook: full-screen stories and phone sizes.
+
+## 2026-12-20 (Add funds pieces)
+
+- **New, beta**: TargetRow (picker and preview rows, with FundedMark),
+  AllocationStatus ("Allocated $186 of $420"), BarLegend and SummaryBox.
+  Built from the signed-off Phase 4 boards (decision D108).
+
+## 2026-12-20 (money pieces)
+
+- **New, beta**: MoneyInput (sizes lg, md, sm, inline; minus for deduct;
+  amber error) and ProgressBar (saved, "adding now" stripes, dashed
+  "taken out"; md 8px, sm 6px). Built for Add funds, Deduct, setup and
+  Home from the signed-off boards.
+- **New tokens**: `text-amount-sign-md` / `text-amount-md` (40/48px) and
+  `text-amount-sign-sm` / `text-amount-sm` (36/44px);
+  utilities `bg-stripes-adding` and `h-bar-sm` (the 6px bar stroke).
+
+## 2026-12-20 (setup pieces)
+
+- **New, beta**: DatePicker, RadioCardGroup, ListRow, DashedButton,
+  IntroList, SliceTimeline, ActionRow, Card and MetaLine. Built from the
+  signed-off Phase 3 Setup boards (decision D103).
+- **Changed**: PagedForm's `step`, `total` and `onClose` are now optional
+  (Setup can't be left, and its lists have no steps), and it gains
+  `description`. Icon gains `wallet`, `target`, `sparkle`, `pencil`.
+- **New utility**: `animation-delay-<ms>` for lists that rise in one row
+  after another.
+- Lesson 4 of Working with Storybook: keyboard tests.
+
+## 2026-12-20 (sign-in pieces)
+
+- **New, beta**: TextField, PasswordField (Show/Hide, password rules),
+  PageHeading, IconTile, NoteCard, Logo, and the Screen pattern for
+  standalone pages. Built from the signed-off Phase 3 sign-in boards
+  (decision D103).
+- **Changed**: IconButton gains a `ghost` variant (inside a field). Icon
+  gains `eye`, `eyeOff`, `mail`, `lock`.
+- Lesson 3 of Working with Storybook: interaction tests.
+
+## 2026-12-20 (chip fix)
+
+- **Fixed**: Chip with a long label. It now wraps onto a second line,
+  left-aligned, and grows taller (at least 44px). Found by Valmé's
+  `LongLabel` story in Lesson 2. New story: Chip → Long Label In Row.
+
+## 2026-12-20 (components)
+
+- **New, beta**: Button (with pending, blocked and done states), IconButton,
+  Icon, Spinner, Chip, Skeleton + SkeletonGroup, InlineMessage, EmptyState,
+  Toast, BottomSheet, StepDots, CtaFooter, PagedForm. All built from
+  signed-off mocks, with a story for every state and a docs page each.
+- **New utilities**: `pt-safe`, `pb-safe`, `px-safe` (safe-area padding),
+  named animations (`animate-shimmer`, `animate-rise`, `animate-pop-in`,
+  `animate-drain`…), and the hooks `useDelayedFlag` (skeleton after 300ms)
+  and `useMinDuration` (pending shown for at least 400ms).
+- Lesson 2 of Working with Storybook.
+
+## 2026-12-20 (site)
+
+- **New: the DS site.** Storybook 11 with the Elevate theme, Foundations
+  pages (Colors, Type, Layout and touch, Motion, Accessibility), Governance,
+  and Lesson 1 of Working with Storybook.
+- **New tokens**: a radius scale on the 8pt grid (`rounded-xs` to `rounded-xl`), `scrim` and `progress-soft` colors, a type scale (`text-caption` to `text-amount`, taken from
+  the signed-off mocks), `font-sans` and `font-display`, and the easings
+  `ease-calm` and `ease-pop`. Tailwind's default type sizes are switched off.
+- **8pt grid** (4px half steps), enforced by lint, and a Principles page
+  mapping the Laws of UX to Elevate.
+- **Agent-ready**: `tokens.json` (W3C DTCG), `llms.txt`, and the Storybook
+  MCP server.

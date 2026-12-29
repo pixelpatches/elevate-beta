@@ -1,0 +1,46 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './MonthSwitcher.stories'
+
+<Meta of={Stories} />
+
+# MonthSwitcher
+
+**Status: beta** · The month on screen, with an arrow to the one before and the one after.
+
+<Canvas of={Stories.Default} />
+
+## Use when
+
+- A screen shows one calendar month at a time: Home's Month view.
+
+## Don't use when
+
+- Picking a day: DatePicker has its own month arrows.
+
+## Anatomy
+
+1 Previous month · 2 Month and year, a section heading · 3 Next month.
+
+## States
+
+Default · first month (left arrow dimmed) · last month (right arrow dimmed). It never disappears while a month loads.
+
+## Accessibility
+
+Arrows are named buttons, 44px, and stay focusable when dimmed (`aria-disabled`). The month name is a polite live region, so switching reads it out. Swiping the gauge does the same thing, but only as a shortcut (WCAG 2.5.7).
+
+## Code
+
+```tsx
+import { MonthSwitcher } from '@/ds'
+
+<MonthSwitcher month="January 2027" onPrevious={isFirst ? undefined : goBack} onNext={isLast ? undefined : goForward} />
+```
+
+## Related
+
+ViewToggle, DatedList, DatePicker
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />

@@ -1,0 +1,77 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './PaceCard.stories'
+
+<Meta of={Stories} />
+
+# PaceCard
+
+**Status: beta** · Two paces side by side: what you're actually setting aside per day, and what keeps you on track.
+
+<Canvas of={Stories.Ahead} />
+
+## Use when
+
+- Under Home's gauge.
+- On Insights, with `bar`: a MarkBar that shows how close the two are.
+- On Target details, with `actualLabel` and `neededLabel` for that one target.
+
+## The note
+
+`note` adds one short line under both numbers, below a divider (D164). Use it
+for the pace behind the main one (“Through January: $45/day”, with the number
+in `text-needed`) or for why the pace moved (“January is fully funded.”).
+Without a note there's no divider.
+
+<Canvas of={Stories.WithMonthNote} />
+
+## Opening something
+
+`onOpen` turns the whole card into one button with an outline and a chevron.
+On Home it opens Insights. Say where it goes in `openLabel`.
+
+<Canvas of={Stories.Tappable} />
+
+## The bar
+
+<Canvas of={Stories.WithBar} />
+
+Home’s card has no bar: the gauge above it is the one big visual there.
+
+## Words instead of a number
+
+`actualWords` and `neededWords` replace a number that would mislead: “Log a
+deposit to see your pace” before the first one, “Covered” when nothing is
+needed.
+
+## Don't use when
+
+- Any single-number stat: use text.
+
+## Anatomy
+
+1 Your actual pace (spearmint) · 2 Divider · 3 Pace to stay on track (orchid). Both per day · 4 Note (optional), under a hairline.
+
+## States
+
+Ahead or behind look the same; the numbers carry it. Never red.
+
+## Accessibility
+
+A labelled section; each stat reads as label then value, “$131/day”. With
+`onOpen` it’s one button that reads all of it, then `openLabel`.
+
+## Code
+
+```tsx
+import { PaceCard } from '@/ds'
+
+<PaceCard actual="$131" needed="$124" />
+```
+
+## Related
+
+Gauge, MarkBar
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />

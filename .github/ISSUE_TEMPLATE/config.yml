@@ -1,0 +1,3 @@
+# Keep blank issues on: Claude files tickets from project chat through the
+# API, and a maintainer may need a free-form issue. Testers use the forms.
+blank_issues_enabled: true

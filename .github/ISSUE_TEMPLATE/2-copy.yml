@@ -1,0 +1,46 @@
+name: Wording or copy
+description: A word, label or message reads wrong, confusing, or off-tone.
+title: "Copy: "
+labels: ["copy"]
+body:
+  - type: textarea
+    id: did
+    attributes:
+      label: What you did or saw
+      description: Where the text is, and the words as they read now.
+      placeholder: "Deduct sheet heading says 'Deduct from where?'"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: The wording you'd like, if you have it. A rough idea is fine.
+    validations:
+      required: false
+  - type: textarea
+    id: instead
+    attributes:
+      label: What happened instead
+      description: Why it reads wrong (confusing, too long, off-tone). A screenshot is welcome.
+    validations:
+      required: false
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      description: Which phone or computer, and which browser. Say if it was the installed app.
+      placeholder: "iPhone 15, Safari, installed app"
+    validations:
+      required: false
+  - type: dropdown
+    id: priority
+    attributes:
+      label: How much does it get in the way?
+      description: Picks the priority label. Not sure? Leave it blank and it gets sorted in triage.
+      options:
+        - "High: blocks me or gets money wrong"
+        - "Medium: annoying, but I can carry on"
+        - "Low: small polish, whenever"
+    validations:
+      required: false

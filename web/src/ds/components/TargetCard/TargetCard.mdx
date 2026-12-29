@@ -1,0 +1,50 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './TargetCard.stories'
+
+<Meta of={Stories} />
+
+# TargetCard
+
+**Status: beta** · A target in Home's “Coming up”: days left beside a card with name, saved / goal, the block bar and one quiet line. Also FundedRow, its slim after-win form, and QuestionCard, which asks about one (“Did Phone get paid?”).
+
+<Canvas of={Stories.Default} />
+
+## Use when
+
+- Targets due this week on Home.
+- Once funded or paid: FundedRow. Same width as TargetCard, with a bare check on the page where the others show days left.
+- A past-due bill nobody marked paid: QuestionCard, first in the list and in place of that target's own card.
+- Targets still open in Home's Month view: pass `date`, so the left side shows the day it's due.
+
+## Don't use when
+
+- Targets due later: ShelfList.
+- More than one QuestionCard at a time: ask about the oldest, then the next.
+
+## Anatomy
+
+1 Days left (amber at 2 days or fewer) · 2 Name · 3 Saved / goal · 4 Bar · 5 Footnote · 6 Optional extra (Whole bill bar, starting amount note).
+
+## States
+
+Default · due soon · due today (amber, “Today”) · late (amber, “2 late”) · win (funded tint, badge, check pops in) · funded row · question (funded, short, failed). With `onOpen`: outline, chevron, press and focus ring. Without it, plain information.
+
+## Accessibility
+
+An article whose heading also reads the days left (“T-Mobile, due in 4 days”). The day column is a visual repeat. With `onOpen` the name is the button, stretched over the whole card, so a screen reader hears one short name instead of every number.
+
+## Code
+
+```tsx
+import { BlockBar, TargetCard } from '@/ds'
+
+<TargetCard title="T-Mobile" saved="$150" goal="$264" daysLeft={4} footnote="$18 to the next block" toGo="$114 to go" bar={<BlockBar … />} onOpen={openDetails} />
+```
+
+## Related
+
+BlockBar, ShelfList, Celebration
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />

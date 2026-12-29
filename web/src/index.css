@@ -1,4 +1,7 @@
 @import 'tailwindcss';
+/* Our two fonts, bundled with the app: no request to Google, works offline. */
+@import '@fontsource-variable/instrument-sans/wght.css';
+@import '@fontsource-variable/space-grotesk/wght.css';
 
 /*
  * Color tokens, theme-ready.
@@ -44,7 +47,7 @@
   --destructive: #ffc857; /* Elevate never uses red; destructive = attention */
   --destructive-foreground: #111318;
   --border: #2a2f39;
-  --input: #3f4552; /* input borders */
+  --input: #6b7383; /* outline of anything you can tap or type in; 3:1 (WCAG 1.4.11) */
   --ring: #f3f4f7;
 
   /* Elevate domain roles */
@@ -68,6 +71,10 @@
   --chart-4: var(--attention);
   --chart-5: var(--info);
 
+  /* Overlays */
+  --scrim: rgb(5 6 8 / 0.66); /* behind bottom sheets */
+  --progress-soft: #bdf2d6; /* "adding now" stripes, paired with secondary */
+
   --radius: 1rem;
 }
 
@@ -78,6 +85,198 @@
 /* ---------------------------------------------------------------------------
  * Tailwind mapping (do not put colors here, only references)
  * ------------------------------------------------------------------------- */
+
+/*
+ * Remove Tailwind's built-in palette (red-500, blue-600, white, black...).
+ * Only the role colors below exist, so an off-token color class fails the
+ * build's lint step instead of shipping. transparent and current still work.
+ */
+@theme {
+  --color-*: initial;
+
+  /*
+   * Type. Instrument Sans for reading, Space Grotesk for headings and big numbers.
+   * Instrument Sans has lower small letters than most (51% of its size, Inter
+   * has 55%), so 14, 16 and 17 here read like 13, 15 and 16 in Inter. Line
+   * heights up to text-title land on the 4px grid.
+   * The scale is the set of sizes the signed-off mocks use, nothing else
+   * (Tailwind's default text-sm, text-lg... are removed so sizes can't drift).
+   * Inputs and buttons use text-control (17px) or larger: iPhone zooms below 16.
+   * (Not "text-input": that name is the input border color.)
+   */
+  --font-*: initial;
+  --font-sans: 'Instrument Sans Variable', 'Instrument Sans', system-ui, sans-serif;
+  --font-display: 'Space Grotesk Variable', 'Space Grotesk', 'Instrument Sans Variable', 'Instrument Sans', system-ui, sans-serif;
+
+  --text-*: initial;
+  --text-meta: 0.875rem; /* 14px: helper text, row details, hints, calendar weekdays */
+  --text-meta--line-height: 1.4286;
+  --text-body: 1rem; /* 16px: body copy, messages, card titles, chips */
+  --text-body--line-height: 1.5;
+  --text-control: 1.0625rem; /* 17px: inputs and buttons */
+  --text-control--line-height: 1.4118;
+  --text-title-sm: 1.25rem; /* 20px: section headings (Coming up), sheet titles, goal, pace and change numbers */
+  --text-title-sm--line-height: 1.2;
+  --text-title: 1.5rem; /* 24px: full-page empty states */
+  --text-title--line-height: 1.1667;
+  --text-page: 1.75rem; /* 28px: Home heading, target name, page and step headings */
+  --text-page--line-height: 1.15;
+  --text-display: 2.75rem; /* 44px: the big number in the gauge and on Target details */
+  --text-display--line-height: 1;
+  --text-amount-sign: 3rem; /* 48px: the $ in front of the amount input */
+  --text-amount-sign--line-height: 1;
+  --text-amount: 3.5rem; /* 56px: the amount being typed in Add funds / Deduct */
+  --text-amount--line-height: 1;
+  --text-amount-sign-sm: 2.25rem; /* 36px: the $ where an amount shares the screen with other fields */
+  --text-amount-sign-sm--line-height: 1;
+  --text-amount-sm: 2.75rem; /* 44px: the amount typed there (setup, sheets) */
+  --text-amount-sm--line-height: 1;
+
+  /* Motion. Every animation also has a Reduce Motion version (fade or none). */
+  --ease-calm: cubic-bezier(0.2, 0.9, 0.3, 1); /* things arriving: sheets, toasts, cards */
+  --ease-pop: cubic-bezier(0.3, 1.5, 0.5, 1); /* small wins: checks, blocks filling */
+
+  /* Named animations (class animate-<name>). Each has a motion-reduce: fallback in the DS. */
+  --animate-shimmer: shimmer 1600ms ease-in-out infinite; /* skeleton bones */
+  --animate-spin-slow: spin 2400ms linear infinite; /* spinner under Reduce Motion */
+  --animate-rise: rise 260ms var(--ease-calm) both; /* toasts, messages, sheets arriving */
+  --animate-pop-in: pop-in 360ms var(--ease-pop) both; /* a check landing */
+  --animate-fade-in: fade-in 200ms ease-out both; /* the Reduce Motion stand-in */
+  --animate-drain: drain 6000ms linear forwards; /* toast timer bar */
+
+  @keyframes shimmer {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(100%); }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(8px); }
+  }
+  @keyframes pop-in {
+    from { opacity: 0; transform: scale(0.6); }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+  }
+  @keyframes drain {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
+  }
+}
+
+/*
+ * Safe areas (notch, home indicator). Only the app shell, the bottom bar and
+ * full-page patterns use these; screens never add their own.
+ * Needs viewport-fit=cover in index.html.
+ */
+@utility pt-safe {
+  padding-top: max(env(safe-area-inset-top), 12px);
+}
+@utility pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 12px);
+}
+@utility px-safe {
+  padding-left: max(env(safe-area-inset-left), 20px);
+  padding-right: max(env(safe-area-inset-right), 20px);
+}
+
+/*
+ * On-screen keyboard (useKeyboardInset in the DS). Phones draw the keyboard
+ * over the page, so while it is open the full-page patterns shrink to the
+ * area still visible and keep their CTA footer just above the keyboard.
+ * Without a keyboard these fall back to the normal page height.
+ */
+@custom-variant keyboard-open (&:where([data-keyboard-open], [data-keyboard-open] *));
+@utility min-h-visible {
+  min-height: var(--visible-height, 100dvh);
+}
+@utility max-h-visible {
+  max-height: var(--visible-height, 100dvh);
+}
+@utility bottom-keyboard {
+  bottom: var(--keyboard-inset, 0px);
+}
+@utility mb-keyboard {
+  margin-bottom: var(--keyboard-inset, 0px);
+}
+
+/*
+ * Tactile press (signed off 2026-12-21, issue #38): squish on touch, spring
+ * back with a tiny overshoot on release. press = buttons (97%), press-sm =
+ * cards, chips, rows and small icons (98%). Dimmed, pending or done buttons
+ * (aria-disabled) don't squish. Reduce Motion: color change only.
+ * Both own the color transition too, so don't add transition-colors.
+ */
+@utility press {
+  transition-property: color, background-color, border-color, filter, transform;
+  transition-duration: 150ms, 150ms, 150ms, 150ms, 220ms;
+  transition-timing-function: ease-out, ease-out, ease-out, ease-out, var(--ease-pop);
+  &:active:not([aria-disabled='true']) {
+    transform: scale(0.97);
+    transition-duration: 80ms;
+    transition-timing-function: ease-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:active:not([aria-disabled='true']) {
+      transform: none;
+    }
+  }
+}
+@utility press-sm {
+  transition-property: color, background-color, border-color, filter, transform;
+  transition-duration: 150ms, 150ms, 150ms, 150ms, 220ms;
+  transition-timing-function: ease-out, ease-out, ease-out, ease-out, var(--ease-pop);
+  &:active:not([aria-disabled='true']) {
+    transform: scale(0.98);
+    transition-duration: 80ms;
+    transition-timing-function: ease-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:active:not([aria-disabled='true']) {
+      transform: none;
+    }
+  }
+}
+
+/*
+ * "Adding now": pale spearmint diagonal stripes on the track color
+ * (signed off 2026-12-19). Used by ProgressBar's adding segment.
+ */
+@utility bg-stripes-adding {
+  background: repeating-linear-gradient(-45deg, var(--progress-soft) 0 3px, var(--secondary) 3px 5px);
+}
+
+/*
+ * The stretch between saved and today's mark: orchid diagonal stripes on the
+ * track color, like the gauge's gap. Only MarkBar uses it.
+ */
+@utility bg-stripes-needed {
+  background: repeating-linear-gradient(-45deg, var(--needed) 0 3px, var(--secondary) 3px 6px);
+}
+
+/*
+ * The small bar's 6px stroke (picker rows, setup's slice timeline), as the
+ * signed-off boards draw it. A stroke thickness like a hairline, so it sits
+ * off the 8pt grid on purpose; only ProgressBar uses it.
+ */
+@utility h-bar-sm {
+  height: 6px;
+}
+
+/*
+ * The first-win screen's glow: a soft funded-tint light behind the check,
+ * fading to the page background (signed-off Takeover board).
+ */
+@utility bg-celebration {
+  background: radial-gradient(circle at 50% 38%, var(--funded-tint), var(--background) 70%);
+}
+
+/*
+ * Stagger for lists that rise in one row after another (90ms apart).
+ * animation-delay-90, -180, -270. Only whole numbers of ms.
+ */
+@utility animation-delay-* {
+  animation-delay: calc(--value(integer) * 1ms);
+}
 
 @theme inline {
   --color-background: var(--background);
@@ -119,18 +318,44 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-scrim: var(--scrim);
+  --color-progress-soft: var(--progress-soft);
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  /* Radius on the 8pt grid (mock values snapped: 10->12, 14/18->16/20). */
+  --radius-2xs: calc(var(--radius) - 12px); /* 4px: block-bar cells */
+  --radius-xs: calc(var(--radius) - 8px); /* 8px: tiny chips */
+  --radius-sm: calc(var(--radius) - 4px); /* 12px: small fields inside rows */
+  --radius-md: var(--radius); /* 16px: inputs, rows, inline messages */
+  --radius-lg: calc(var(--radius) + 4px); /* 20px: cards, toasts */
+  --radius-xl: calc(var(--radius) + 12px); /* 28px: bottom sheet top corners */
 }
 
+/*
+ * Word gaps. Instrument Sans sets words closer together than small text can
+ * take, so it gets 8% of the text size more. Space Grotesk keeps its own.
+ * Each element works out the gap from its own size, so no screen sets it.
+ */
 @layer base {
+  :root,
+  .font-sans {
+    --word-gap: 0.08em;
+  }
+  .font-display {
+    --word-gap: 0em;
+  }
   * {
     @apply border-border outline-ring/50;
+    word-spacing: var(--word-gap);
   }
   body {
     @apply bg-background text-foreground;
+  }
+  /* Instrument Sans draws tiny square password dots; Space Grotesk's are round and easier to count. */
+  input[type='password'] {
+    font-family: var(--font-display);
+  }
+  /* Tailwind 4 leaves buttons with the arrow cursor. */
+  button:not(:disabled, [aria-disabled='true']) {
+    cursor: pointer;
   }
 }

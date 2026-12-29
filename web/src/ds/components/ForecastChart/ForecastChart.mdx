@@ -1,0 +1,57 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './ForecastChart.stories'
+
+<Meta of={Stories} />
+
+# ForecastChart
+
+**Status: beta** · Is the money there for every due date?
+
+<Canvas of={Stories.ShortForNow} />
+
+## Use when
+
+- On Insights, under the forecast’s verdict in words.
+
+## Don't use when
+
+- One target’s progress: MarkBar.
+- What already came in: BarChart.
+
+## Anatomy
+
+1 Money you have now, flat because nothing more is counted (progress) · 2 What expected income adds, dashed because it’s an estimate (progress) · 3 Bills due so far, one step per due date (needed) · 4 A line and dot on the date to look at, with its words above · 5 Dates · 6 Legend.
+
+## States
+
+- **Covered**: the flat line stays above the steps. No dashed line, since it isn’t needed.
+- **Short for now**: the steps pass the flat line but not the dashed one. The dot is white, where today’s money runs out.
+- **Still short**: the steps pass the dashed line too. The dot is amber, on the first date it happens.
+
+## Accessibility
+
+One image with a sentence for a name. Always put the verdict and the numbers in text beside it. The lines differ by dash and shape, not only color.
+
+## Code
+
+```tsx
+import { ForecastChart } from '@/ds'
+
+<ForecastChart
+  days={62}
+  haveCents={25000}
+  withIncomeCents={223400}
+  due={[{ day: 35, cents: 131000 }]}
+  mark={{ day: 35, cents: 131000, label: 'Today’s money runs out', date: 'Feb 1' }}
+  endLabel="Feb 28"
+  label="$1,450 short for February."
+/>
+```
+
+## Related
+
+BarChart, Tag, MarkBar
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />

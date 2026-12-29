@@ -1,0 +1,53 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './EmptyState.stories'
+
+<Meta of={Stories} />
+
+# EmptyState
+
+**Status: beta** · What a list or screen shows when there’s nothing in it yet.
+
+<Canvas of={Stories.FirstTime} />
+
+<Canvas of={Stories.AllDone} />
+
+<Canvas of={Stories.Filtered} />
+
+## Use when
+
+- Any list with no items: every list has one.
+
+## Don't use when
+
+- Errors: use InlineMessage with Try again.
+- Loading: use Skeleton.
+
+## Anatomy
+
+1 Art (dashed blocks, a 32px icon, or none) · 2 Title (what’s true now) · 3 Body (what to do) · 4 One optional action.
+
+## States
+
+- First time (primary action)
+- All done (secondary action)
+- Filtered (text button that clears the filter)
+- Inline (no art, no button)
+
+## Accessibility
+
+- The title is a heading (h2).
+- The art is decorative.
+
+## Code
+
+```tsx
+import { EmptyState } from '@/ds'
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+Button, InlineMessage

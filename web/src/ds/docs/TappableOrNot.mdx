@@ -1,0 +1,50 @@
+import { Meta, Unstyled } from '@storybook/addon-docs/blocks'
+import { TappableOrNot } from './TappableOrNot'
+
+<Meta title="Foundations/Tappable or not" />
+
+# Tappable or not
+
+**An outline means you can tap it or type in it. Information has no outline.**
+Signed off 2026-12-22. People should never have to test a card to find out
+whether it does something (law of similarity).
+
+<Unstyled>
+<TappableOrNot />
+</Unstyled>
+
+## What each style means
+
+| It looks like | It means | Use |
+|---|---|---|
+| Card fill, no outline | Just information | Card, ListRow, PaceCard (without `onOpen`), NoteCard, SummaryBox, Tag |
+| Outline + chevron on the right | Opens something | TargetCard, FundedRow, SliceRow, ActionRow, PaceCard with `onOpen` |
+| Outline + chevron pointing down | Opens right here, inside the same card | ShelfList's funded line, DatedList's folded line |
+| Outlined pill + chevron pointing down | Opens a menu | Dropdown |
+| Chevron, no outline, in a list | Opens something | ShelfList's rows, HistoryRow, DatedList's rows |
+| Icon and words in a floating menu | Opens a page | MenuPopover's rows |
+| Outline + empty ring on the left | Pick me | RadioCardGroup, TargetRow (picker) |
+| Outlined pill | Pick a value or a view | Chip, ViewToggle |
+| Outlined or underlined field | Type here | TextField, MoneyInput |
+| Dashed outline | An empty spot you can fill | DashedButton, Chip `add`, an empty inline amount |
+| Filled pill | Do it | Button |
+| Filled circle | Do it, icon only | IconButton |
+| Underlined words | A quiet action | Button `text` |
+
+## Rules
+
+- Tappable outlines use `border-input`. It's 3:1 or more on every surface
+  (WCAG 1.4.11), and `npm run test:contrast` checks it.
+- `border-border` is for divider lines, not for boxes.
+- A card on Home that suggests something to do (“Got paid? Start here.”) is
+  tappable and opens the place to do it. Use ActionRow, not NoteCard.
+- Never put a ring, a chevron, dashes or a plus on something that doesn't
+  respond to a tap.
+- Everything tappable gets `press` or `press-sm` and a 44px touch area.
+- Exceptions: things that float over the page (Toast, BottomSheet, the bottom
+  bar) keep an edge so they stand apart from what's behind them. A Toast with
+  nothing to tap gets the fainter `border-border`. Icons inside
+  a field, and the close on a tip, stay bare.
+- In a list of rows that all open something, the chevron alone is enough:
+  ShelfList's rows and HistoryRow. A box around each would be noise.
+- A celebrating TargetCard keeps its funded outline, plus the chevron.

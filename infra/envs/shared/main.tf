@@ -1,6 +1,8 @@
 # Shared workspace: things that exist once, not per environment.
 #   - the Vercel project (one project serves staging previews and production)
-#   - the staging branch and the branch rules for main and staging
+#   - the staging branch (also the default branch) and the branch rules
+#   - the label that approves changes to protected files, and the ticket
+#     labels (labels.tf)
 #
 # Apply this before envs/staging and envs/prod: they look the Vercel project up
 # by name.
@@ -73,6 +75,30 @@ resource "vercel_project" "app" {
   }
 }
 
+# Design system site (Storybook, ADR 0009). Its own project so the app's
+# build and domains stay separate. It follows `staging`, the branch where
+# components land, so the site always shows what the app is about to use.
+# Fake data only (the repo and this site are public).
+resource "vercel_project" "ds" {
+  name      = "elevate-ds"
+  team_id   = local.vercel_team_id
+  framework = null
+
+  git_repository = {
+    type              = "github"
+    repo              = "${local.github_owner}/${local.github_repository}"
+    production_branch = "staging"
+  }
+
+  root_directory   = "web"
+  install_command  = "npm ci"
+  build_command    = "npm run build-storybook"
+  output_directory = "storybook-static"
+
+  # Skip the build when nothing under web/ changed (exit 0 = skip).
+  ignore_command = "git diff --quiet HEAD^ HEAD -- ."
+}
+
 # ---------------------------------------------------------------------------
 # GitHub branches and rules
 # ---------------------------------------------------------------------------
@@ -81,6 +107,30 @@ resource "github_branch" "staging" {
   repository    = local.github_repository
   branch        = "staging"
   source_branch = "main"
+}
+
+# New pull requests open against staging by default. Everything merges into
+# staging first; only the staging -> main promotion PR targets main (Valmé's
+# standing rule, 2026-12-19). Vercel's production branch stays "main" above.
+resource "github_branch_default" "staging" {
+  repository = local.github_repository
+  branch     = github_branch.staging.branch
+}
+
+# Adding this label to a PR approves changes to the files listed in
+# .github/protected-paths.txt (the "Protected files" CI job checks for it).
+# The label was created by hand on 2026-12-20 so the first guardrails PR could
+# use it; this import adopts it into state on the next apply.
+import {
+  to = github_issue_label.protected_approved
+  id = "elevate-beta:protected-approved"
+}
+
+resource "github_issue_label" "protected_approved" {
+  repository  = local.github_repository
+  name        = "protected-approved"
+  color       = "6E7CFF"
+  description = "Valmé approved changes to protected files (PWA, build config, guardrails)"
 }
 
 # Both long-lived branches only change through a pull request with green CI.

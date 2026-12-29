@@ -1,0 +1,48 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './MetaLine.stories'
+
+<Meta of={Stories} />
+
+# MetaLine
+
+**Status: beta** · A quiet line of supporting facts under a heading. From the signed-off Setup preview boards.
+
+<Canvas of={Stories.Default} />
+
+## Use when
+
+- A few short facts that support the main ones: account · repeats.
+
+## Don't use when
+
+- The facts people came for, like the amount or due date. Those lead, at 20px
+  and 16px, above this line.
+- Sentences or anything over about four facts.
+
+## Anatomy
+
+Optional icon, then 14px grey facts with dots between. Wraps between facts, never inside one.
+
+## States
+
+One state. Empty items are skipped.
+
+## Accessibility
+
+Dots are hidden from screen readers; a hidden comma is read between facts instead.
+
+## Code
+
+```tsx
+import { MetaLine } from '@/ds'
+
+<MetaLine icon="wallet" items={['Cash box', 'Monthly']} />
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+PageHeading

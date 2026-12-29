@@ -1,0 +1,46 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './DashedButton.stories'
+
+<Meta of={Stories} />
+
+# DashedButton
+
+**Status: beta** · A dashed “add one more” slot at the end of a list. From the signed-off Setup boards.
+
+<Canvas of={Stories.Default} />
+
+## Use when
+
+- The last item of a short list, to add another: “Add another account”.
+
+## Don't use when
+
+- The page’s main action: Button in the CtaFooter.
+
+## Anatomy
+
+Plus icon + label, 56px tall, dashed input-colored border, 16px corners.
+
+## States
+
+Default · hover (card fill) · focus ring.
+
+## Accessibility
+
+A real button; the label says what it adds. 56px tall, full width.
+
+## Code
+
+```tsx
+import { DashedButton } from '@/ds'
+
+<DashedButton onClick={addAccount}>Add another account</DashedButton>
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+ListRow, Button

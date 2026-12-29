@@ -1,0 +1,51 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './CtaFooter.stories'
+
+<Meta of={Stories} />
+
+# CtaFooter
+
+**Status: beta** · The bottom of every flow step: notes above, the button below.
+
+<Canvas of={Stories.NextWithHint} />
+
+<Canvas of={Stories.BackAndPrimary} />
+
+<Canvas of={Stories.Blocked} />
+
+## Use when
+
+- Every PagedForm step and every sheet with an action.
+
+## Don't use when
+
+- The Home bottom bar: it’s a separate pattern.
+
+## Anatomy
+
+1 Note or InlineMessage (above) · 2 Step hint (“Next: …”) · 3 Optional Back (a third) · 4 Primary.
+
+## States
+
+- Ready
+- Blocked (reason inside the button)
+- Saving (pending, Back locked)
+- Failed (message above, button retries)
+
+## Accessibility
+
+- The footer rule keeps notes next to the button they’re about (proximity).
+
+## Code
+
+```tsx
+import { CtaFooter } from '@/ds'
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+Button, InlineMessage, PagedForm

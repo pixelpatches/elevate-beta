@@ -1,0 +1,46 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './RunwayCard.stories'
+
+<Meta of={Stories} />
+
+# RunwayCard
+
+**Status: beta** · Home on a quiet week: nothing is due, so a short timeline shows what's coming next, each with its days left. From the signed-off board P3QuietRunway (option D).
+
+<Canvas of={Stories.Default} />
+
+## Use when
+
+- Home, when nothing is due this week but targets are coming in the next few weeks.
+
+## Don't use when
+
+- A normal week: Gauge and TargetCard. Targets further out: ShelfList.
+
+## Anatomy
+
+1 Heading · 2 Line · 3 Rows: days left, name, saved / goal, small bar · 4 A thin line joining the rows.
+
+## States
+
+Several rows · one row (no joining line).
+
+## Accessibility
+
+A labelled section with a list. Each row's name also reads its days left (“Geico, due in 13 days”); the day column is a visual repeat. Each bar is a progressbar.
+
+## Code
+
+```tsx
+import { RunwayCard } from '@/ds'
+
+<RunwayCard title="Nothing due this week" description="…" items={items} />
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+ShelfList, TargetCard

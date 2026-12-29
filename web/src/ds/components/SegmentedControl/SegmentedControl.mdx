@@ -1,0 +1,55 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './SegmentedControl.stories'
+
+<Meta of={Stories} />
+
+# SegmentedControl
+
+**Status: beta** · One slim bar that switches what a list shows. From the signed-off Deduct boards.
+
+<Canvas of={Stories.Default} />
+
+<Canvas of={Stories.ManyOptions} />
+
+## Use when
+
+- Filtering a list by one short value: “Spent from: All, Checking, Cash box”.
+
+## Don't use when
+
+- Picking a value that gets saved (a source, an amount): Chip.
+- Choosing an account for a target: RadioCardGroup.
+- Turning something on or off: Switch.
+
+## Anatomy
+
+1 Icon (`filter` when it narrows a list) · 2 Label · 3 Segments, one always active.
+
+## States
+
+Active: shaded, light outline, semibold. Not active: muted text. Keyboard focus: ring around the segment. Too many to fit: the segments scroll sideways.
+
+## Rules
+
+- No checkmarks. A filled check means “picked”, and a filter picks nothing.
+- The first segment is “All”, and it's active to begin with.
+
+## Accessibility
+
+Real radio inputs in a fieldset named by the label, so arrow keys move between segments and screen readers say “Spent from, All, radio, 1 of 3, selected”. Each segment is a 44px tall tap target. Active is shown by the outline and weight, not color alone.
+
+## Code
+
+```tsx
+import { SegmentedControl } from '@/ds'
+
+<SegmentedControl label="Spent from" icon="filter" options={options} value={account} onValueChange={setAccount} />
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+Chip, RadioCardGroup, Switch

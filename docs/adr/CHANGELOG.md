@@ -2,6 +2,22 @@
 
 Newest first. One entry per change: **date, what changed, why, link to ADR.** Small changes (e.g. swapping a library) can be logged here without a full ADR.
 
+## 2026-12-24
+
+- **Instrument Sans replaces Inter.** Dependency `@fontsource-variable/instrument-sans` 5.3 (OFL-1.1, free) added, `@fontsource-variable/inter` removed. Space Grotesk stays for headings and big numbers. Why: it has more character and sits closer to Space Grotesk. Its small letters are lower than Inter's, so the text sizes went up to match (14, 16, 17, 20, 24) and words get 8% more space. Approved by Valmé (2026-12-24). ([0009](0009-frontend-architecture-and-design-system.md))
+
+## 2026-12-23
+
+- **Fonts bundled with the app.** Dependencies `@fontsource-variable/inter` 5.3 and `@fontsource-variable/space-grotesk` 5.3 (both OFL-1.1, free), imported in `web/src/index.css`. Why: only Storybook loaded the fonts, from Google Fonts, so phones showed their own font. Self-hosting needs no outside request and will work offline. Storybook now uses the same files. Approved by Valmé (2026-12-23). ([0009](0009-frontend-architecture-and-design-system.md))
+
+## 2026-12-20
+
+- **Supabase Auth settings in Terraform.** `supabase_settings` per environment: public sign-ups off (one shared login, made by hand), reset links last one hour, and links may only return to that environment's app (staging also allows PR previews and `localhost:5173`). Needs the Supabase token's Auth config read/write scope. ([0008](0008-terraform.md))
+- **App plumbing for Phase 3: router, server data, session, typed API client.** Dependencies `@tanstack/react-router` 1.171, `@tanstack/react-query` 5.108 (already accepted in 0009), `@supabase/supabase-js` 2.120 (Supabase Auth in the browser), `openapi-fetch` 0.17 and dev `openapi-typescript` 7.13 (the typed client generated from `api/openapi.yaml`; CI checks `web/src/lib/api/schema.d.ts` is current). Routes are code-based, so `vite.config.ts` (protected) is unchanged. Auth uses the implicit flow, not PKCE, so a reset link asked for in the installed app still works when it opens in Safari. `openapi-typescript` declares TypeScript 5 as a peer; an npm `overrides` entry points it at our TypeScript. New packages approved by Valmé (2026-12-20). ([0003](0003-go-backend.md), [0009](0009-frontend-architecture-and-design-system.md))
+- **Storybook 11 set up as the DS site.** Dev dependencies `storybook`, `@storybook/react-vite`, `@storybook/addon-docs`, `@storybook/addon-a11y`, `@storybook/addon-mcp` (all 11.0.7). A separate Vercel project `elevate-ds` (Terraform, `envs/shared`) builds it from `staging`. Tokens are also exported as W3C DTCG `web/ds-site/tokens.json` (generated from `index.css`, checked in CI), plus `llms.txt`. Type scale and easing tokens added; Tailwind's default type sizes removed. Lint enforces the 8pt grid (Valmé, 2026-12-20). ([0009](0009-frontend-architecture-and-design-system.md))
+- **Frontend architecture, design system and guardrails.** Feature-based folders; Storybook 11 is the whole DS site (agent-ready, WCAG 2.2 AA); lint via oxlint with `eslint-plugin-boundaries` and `eslint-plugin-better-tailwindcss` (ESLint's TS parser doesn't support TypeScript 7); Tailwind palette removed; CI blocks hex codes and unapproved changes to protected files; `vite-plugin-pwa` rules. Also accepted: TanStack Router + TanStack Query, the fixed bottom bar, the update toast and read-only offline. Why: make "use the DS, keep folders clean" automatic before Phase 3 builds screens. ([0009](0009-frontend-architecture-and-design-system.md))
+- **All PRs target `staging`; `staging` becomes the default branch.** Only the `staging` → `main` promotion targets `main`. Dependabot targets `staging` too. Why: Valmé's standing rule. ([0007](0007-environments-and-promotion.md), [0009](0009-frontend-architecture-and-design-system.md))
+
 ## 2026-12-18
 
 - **Phase 0 foundations built.** Monorepo (`web/`, `api/`, `supabase/`, `infra/`), Terraform for both Supabase projects, the Vercel project and GitHub environments, CI/plan/deploy workflows, first migration. Small deviations, recorded here rather than in new ADRs: Terraform gets a third workspace, `envs/shared`, for things that exist once (the Vercel project, branch rules); the Go API and web app deploy as two **Vercel Services** in one project (`vercel.json`); browser clients get read-only RLS policies, with all writes through Go. ([0005](0005-hosting-zero-budget.md), [0007](0007-environments-and-promotion.md), [0008](0008-terraform.md))

@@ -71,3 +71,14 @@ variable "required_reviewer_ids" {
   type        = list(number)
   default     = []
 }
+
+variable "site_url" {
+  description = "The app's main address for this environment. Supabase Auth uses it as the default link target in emails."
+  type        = string
+}
+
+variable "auth_redirect_urls" {
+  description = "Other addresses a sign-in or reset link may return to (globs allowed, e.g. PR previews)."
+  type        = list(string)
+  default     = []
+}

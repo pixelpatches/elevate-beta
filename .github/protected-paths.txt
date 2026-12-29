@@ -1,0 +1,21 @@
+# Files that change only with Valmé's OK.
+#
+# A pull request that touches any of these fails the "Protected files" CI job
+# until the label "protected-approved" is added. Claude Code also asks before
+# editing them (.claude/hooks/protect-files.mjs). One path prefix per line;
+# a line ending in / covers the whole folder.
+
+# PWA: service worker, manifest, icons, Apple tags, build config
+web/vite.config.ts
+web/index.html
+web/public/
+web/src/app/pwa/
+
+# Routing and headers (cache rules for sw.js, security headers)
+vercel.json
+
+# The guardrails themselves
+.github/protected-paths.txt
+.claude/settings.json
+.claude/hooks/
+web/.oxlintrc.json

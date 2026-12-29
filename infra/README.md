@@ -19,7 +19,7 @@ prod.
 
 | Workspace | Creates | Applied by |
 |---|---|---|
-| `elevate-shared` | Vercel project `elevate` (linked to this repo, production builds *staged*), `staging` branch, ruleset protecting `main` and `staging` | Deploy workflow, production job (after approval) |
+| `elevate-shared` | Vercel project `elevate` (linked to this repo, production builds *staged*), `staging` branch (the default branch), ruleset protecting `main` and `staging`, `protected-approved` label | Deploy workflow, production job (after approval) |
 | `elevate-staging` | Supabase `elevate-staging`, Vercel **Preview** env vars, GitHub environment `staging` | Deploy workflow, staging job (on merge to `staging`) |
 | `elevate-prod` | Supabase `elevate-prod`, Vercel **Production** env vars, GitHub environment `production` with Valmé as required reviewer | Deploy workflow, production job (after approval) |
 

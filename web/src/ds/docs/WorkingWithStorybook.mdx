@@ -1,0 +1,374 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+
+<Meta title="Working with Storybook" />
+
+# Working with Storybook
+
+Short lessons, one per Storybook pull request. Each one teaches what that PR
+added. Try them on the live site, or locally with `npm run storybook` in `web/`.
+
+---
+
+## Lesson 1: finding your way around
+
+**What a story is.** A story is one saved state of one component, such as
+"Button, pending" or "EmptyState, first time". The component is real code;
+the story just sets its props. When the component changes, every story
+updates, so the DS can't drift from the app.
+
+**The three places you'll use most:**
+
+1. **Sidebar (left).** Pages are grouped: Foundations, Components, Patterns…
+   A page with a document icon is a docs page like this one. A component's
+   entry opens a list of its stories.
+2. **Canvas (middle).** Shows the selected story by itself. The toolbar above
+   it can switch the viewport to **Phone (390 x 844)**, the size of our mocks,
+   and can measure spacing (the ruler icon).
+3. **Addons panel (bottom or right).**
+   - **Controls**: change a prop live, such as the label or `pending: true`,
+     and watch the component react. Nothing you change here is saved.
+   - **Accessibility**: an axe check of the story against WCAG rules. Green
+     passes, red is a violation with a link to how to fix it.
+
+**The Docs tab.** Every component also gets a docs page that is built
+automatically. It shows a props table read straight from the TypeScript
+code, and every story with a **Show code** button, so you can copy the exact
+code for that state.
+
+**Try it (5 minutes):**
+
+1. Open **Foundations → Colors**. Each swatch reads its value live from the
+   theme. Compare it with the color roles we signed off.
+2. Switch the viewport to **Phone** from the toolbar.
+3. Open `/tokens.json` from the Getting started page. It's the same colors as
+   data that agents and design tools can read.
+
+---
+
+## Lesson 2: stories, args and controls
+
+Every component lives in its own folder with three files:
+
+```
+src/ds/components/Chip/
+  Chip.tsx           the component (the real code the app uses)
+  Chip.stories.tsx   its stories (saved states)
+  Chip.mdx           its docs page (Use when, Don't use when, Anatomy, States…)
+```
+
+**A stories file** has one `meta` (which component, its sidebar title, and
+default `args`) and one export per story:
+
+```tsx
+const meta = {
+  title: 'Components/Chip',   // where it shows in the sidebar
+  component: Chip,            // the real component
+  args: { children: 'Paycheck' },  // default props for every story
+} satisfies Meta<typeof Chip>
+
+export const Selected: Story = { args: { selected: true } }
+```
+
+- **Args** are the props a story passes in. A story only lists what's
+  different from the defaults (`Selected` adds `selected: true`).
+- **Controls** in the addons panel are built from those args and from the
+  component's TypeScript props. Change one, and the story re-renders.
+- The **props table** on the docs page reads the one-line comment above
+  each prop in the component file. That's why every prop has one: people
+  and agents both read it.
+- A story can also have a `render` function for something interactive.
+  `Button → Save sequence` clicks through pending and then done.
+
+**Your turn (10 minutes):**
+
+1. Open `web/src/ds/components/Chip/Chip.stories.tsx`. At the bottom there's
+   a comment that starts with “Lesson 2, your turn”.
+2. Add a story called `LongLabel` that shows a chip reading “Birthday money
+   from Grandma”. Copy the shape of `WithPrefix` just above it.
+3. Run `npm run storybook`, open **Components → Chip → Long Label** and check
+   it in the **Phone** viewport. Does the chip wrap well in a row of chips?
+4. Open the **Accessibility** tab. It should be all green.
+
+Commit it on a branch and open a PR into `staging`, like any other change.
+
+**What your story caught:** the chip had a fixed height (`h-11`), so a long
+label squeezed into 44px, centered, with no room above or below. That's
+exactly why stories exist: the "happy" Paycheck chip looked fine, and only
+a story with awkward real-world data showed the bug. The fix swaps `h-11`
+for `min-h-11` (at least 44px, grows if needed), adds a little padding top
+and bottom, and left-aligns the text. Compare **Chip → Long Label In Row**
+before and after in the Small phone viewport. Tip: keep a "worst case" story
+for every component (longest name, biggest amount, empty list).
+
+## Lesson 3: interaction tests
+
+A story can also **use** the component by itself and check what happened.
+That's an interaction test. It lives in a `play` function:
+
+```tsx
+export const ShowAndHide: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)          // look inside this story only
+    const input = canvas.getByLabelText('Password') // find things the way a person would
+    await expect(input).toHaveAttribute('type', 'password')
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Show password' }))
+    await expect(input).toHaveAttribute('type', 'text') // now readable
+  },
+}
+```
+
+- `within`, `userEvent` and `expect` come from `storybook/test`.
+- Find things **by label or role and name** (`getByLabelText`,
+  `getByRole('button', { name: … })`), never by class names. If a test
+  can't find a button by its name, a screen reader can't either, so the
+  test doubles as an accessibility check.
+- `userEvent` clicks and types like a person: focus, key presses, the lot.
+- Open **Components → PasswordField → Show And Hide**, then the
+  **Interactions** tab. You'll see each step tick green. Press the
+  rewind button to replay it slowly.
+
+**Your turn (10 minutes):**
+
+1. Open `web/src/ds/components/PasswordField/PasswordField.stories.tsx`.
+   At the bottom there's a comment that starts with “Lesson 3, your turn”.
+2. Write `NewPasswordMet`: copy the `render` from `NewPassword`, then add a
+   `play` that types `longenough` into the field
+   (`await userEvent.type(input, 'longenough')`) and checks
+   `canvas.getByText('(done)')` is there.
+3. Run `npm run storybook` and watch it in the Interactions tab. Then
+   change `longenough` to `short` and watch it fail. That red step is what
+   a real bug would look like.
+
+**Coming in Lesson 4:** composing a whole screen from DS pieces in a story
+(see **Patterns → Screen → Sign In**), and why screens hold no styles of
+their own.
+
+## Lesson 4: keyboard tests
+
+Lots of people never touch the screen: they use a keyboard, a switch or a
+screen reader. A play function can press keys too, which is how we check
+those people can still pick a date.
+
+```tsx
+export const KeyboardPick: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: 'Friday, January 15, 2027' }))
+    await userEvent.keyboard('{ArrowDown}{ArrowRight}{Enter}') // a week down, a day right, pick it
+    await expect(canvas.getByRole('button', { name: 'Saturday, January 23, 2027' }))
+      .toHaveAttribute('aria-pressed', 'true')
+  },
+}
+```
+
+- `userEvent.keyboard` takes key names in braces: `{ArrowDown}`,
+  `{Enter}`, `{Tab}`, `{Escape}`. Plain letters type themselves.
+- Each day is found by its full name, the same name a screen reader says.
+  That's why the day buttons are labelled in full, not just “23”.
+- Open **Components → DatePicker → Keyboard Pick** and watch it in the
+  **Interactions** tab.
+
+**Your turn (10 minutes):** try it by hand first. In the **Default** story,
+click a day, then press Page Down and Page Up. Then open
+`web/src/ds/components/RadioCardGroup/RadioCardGroup.stories.tsx` and add a
+story called `ArrowUpWraps`. It clicks **Checking A**, presses
+`{ArrowUp}`, and checks **Cash box** is now checked. (Radio buttons wrap
+around from the first to the last, so this should pass.)
+
+
+## Lesson 5: full-screen stories and phone sizes
+
+Most stories sit in a small padded box. Pieces that cover the screen (the
+bottom bar, the first-win celebration) need the whole canvas, so their
+stories say so:
+
+```tsx
+const meta = {
+  component: BottomBar,
+  parameters: { layout: 'fullscreen' }, // no padding, no centring
+}
+```
+
+- `parameters` are settings for how Storybook shows a story; `args` are the
+  component's props. Put `parameters` on `meta` and every story gets them.
+- Open **Components → BottomBar → Default**, then use the **viewport**
+  button in the toolbar (the phone-and-tablet icon) to pick a small phone.
+  The bar stays pinned to the bottom and its buttons keep their 48px size.
+- Open **Components → Celebration → First Win** and press Escape: it does
+  what “Back to Home” does (see the **Actions** tab).
+
+**Your turn (10 minutes):** in
+`web/src/ds/components/PaceCard/PaceCard.stories.tsx`, add a story called
+`BigNumbers` with `actual: '$1,204'` and `needed: '$1,180'`. Switch the
+viewport to the smallest phone and check that both numbers still fit on one
+line each.
+
+
+## Lesson 6: a docs page that shows real pieces
+
+Most pages here belong to one component. **Foundations → Tappable or not**
+belongs to a rule instead, so it's a plain docs page (an `.mdx` file with no
+stories) that shows several real components side by side:
+
+```tsx
+import { Meta, Unstyled } from '@storybook/addon-docs/blocks'
+import { TappableOrNot } from './TappableOrNot'
+
+<Meta title="Foundations/Tappable or not" />
+
+<Unstyled>
+<TappableOrNot />
+</Unstyled>
+```
+
+- `<Meta title>` decides where the page sits in the sidebar.
+- `<Unstyled>` stops Storybook's own text styles from leaking into our
+  pieces.
+- The examples are the real components, not pictures, so they change when the
+  components do.
+
+**Your turn (5 minutes):** open **Foundations → Tappable or not** and tap
+everything in both columns. Only the right side should respond. Then change
+**Chip → Default** in the **Controls** tab: turn `add` on and watch it go
+dashed.
+
+
+## Lesson 7: a story that proves a tap works
+
+Target cards on Home now open their details page. The DS doesn't know about
+pages, so the card only says “I was tapped” through `onOpen`, and a story
+checks that it does:
+
+```tsx
+args: { onOpen: fn() }, // a stand-in that remembers being called
+
+play: async ({ args, canvasElement }) => {
+  const c = within(canvasElement)
+  await userEvent.click(c.getByRole('button', { name: 'T-Mobile, due in 4 days' }))
+  await expect(args.onOpen).toHaveBeenCalledOnce()
+}
+```
+
+- `fn()` is a fake function. It does nothing, but every call shows up in the
+  **Actions** tab.
+- `getByRole('button', { name })` finds the card the way a screen reader
+  does. If the name were missing, the story would fail.
+
+**Your turn (5 minutes):** open **Components → TargetCard → Not Tappable**
+and compare it with **Default**: no outline, no chevron. Then open
+**ShelfList → Default**, watch the **Actions** tab, tap a row (it logs
+`onOpen`), and swipe a row left (it doesn't).
+
+
+## Lesson 8: seeing a type change everywhere at once
+
+**Foundations → Type** draws every text size from the real tokens, in the
+same fonts the app ships. When a shared piece changes size, its story is the
+quickest place to see it:
+
+```tsx
+export const Default: Story = {
+  args: { actual: '$131', needed: '$124' }, // PaceCard, used on Home and Target details
+}
+```
+
+One story stands in for every screen that uses the piece, so you can judge
+the change before opening the app.
+
+**Your turn (5 minutes):** open **Foundations → Type** and read the rules at
+the bottom. Then open **Components → PaceCard**, switch the viewport to
+**Small phone**, and check that the numbers still stand out by color while
+the labels stay readable.
+
+
+## Lesson 9: trying a prop in Controls
+
+Gauge and TargetCard each got a new optional prop. **Controls** lets you see
+what a prop does without touching code, because Storybook builds the panel
+from the component's own types and comments:
+
+```tsx
+/** What's left, after the footnote and stronger: "$114 to go". */
+toGo?: string
+```
+
+- The comment above the prop becomes its description in the panel.
+- The `?` means optional: clear the field and the piece still works.
+
+**Your turn (5 minutes):** open **Components → TargetCard → Default**, go to
+**Controls**, and change `toGo` to `$1,140 to go`. Then clear `footnote` and
+watch the dot between them disappear.
+
+
+## Lesson 10: choosing between pieces that look alike
+
+SegmentedControl, Chip and RadioCardGroup all let you choose one thing. Their
+docs pages say which one fits, under **Use when** and **Don't use when**:
+
+- **SegmentedControl** changes what a list shows. Nothing is saved.
+- **Chip** picks a value that goes into the entry, like Paycheck.
+- **RadioCardGroup** answers a step's one question.
+
+```tsx
+<SegmentedControl label="Spent from" icon="filter" options={options} value={account} onValueChange={setAccount} />
+```
+
+**Your turn (5 minutes):** open **Components → SegmentedControl → Default**,
+click **All**, then press the right arrow key twice. Next, open **Many
+Options**, switch the viewport to **Small phone** and scroll the segments
+sideways. Can you still tell there's more to see?
+
+## Lesson 11: using the changelog as a to-do list
+
+When a piece loses an option, the **Changelog** page (under About) says what
+to use instead. This time MoneyInput lost its middle size:
+
+```tsx
+// before
+<MoneyInput size="md" label="Amount" value={amount} onValueChange={setAmount} />
+// after
+<MoneyInput size="sm" label="Amount" value={amount} onValueChange={setAmount} />
+```
+
+If a screen still asks for `md`, the type check fails and names the file, so
+nothing can be missed.
+
+**Your turn (5 minutes):** open **Components → MoneyInput → Small** and find
+`size` in the **Controls** panel. Which three choices are left? Then open
+**Components → MetaLine → Default**, clear the `icon` control and see how the
+line changes.
+
+## Lesson 12: comparing versions of one piece
+
+A docs page stacks all of a piece's stories, so you can judge which one stands
+out most without opening a real screen:
+
+```tsx
+<Button>Sign in</Button>
+<Button variant="secondary">Back to sign in</Button>
+<Button variant="text">Forgot password?</Button>
+```
+
+Primary is the one thing to do next, secondary is the other way out, and text
+is for the rare case.
+
+**Your turn (5 minutes):** open **Primitives → Button → Docs** and scroll to
+**All stories**. Squint at the page. Which button do you still see first?
+
+## Lesson 13: one piece, two jobs
+
+BlockBar fills even $25 blocks on a Week card. The Month view needed one block
+per weekly slice. Instead of a new piece, it got one optional setting:
+
+```tsx
+<BlockBar blocks={11} goalCents={26391} creditedCents={15000} … />
+<BlockBar slices={slices} goalCents={314302} creditedCents={174220} … />
+```
+
+Leave `slices` out and nothing changes, so every older screen is safe.
+
+**Your turn (5 minutes):** open **Components → BlockBar → Slices**. In
+**Controls**, find `slices` and set the third one's `funded` to `true`. What
+changes besides the color? Then open **DatedList → Folded** and use only the
+Tab and Enter keys to open the line.

@@ -1,0 +1,43 @@
+# Elevate design system
+
+> The design system for Elevate, a calm money-goals PWA (React 19, Vite,
+> Tailwind CSS 4). Components live in web/src/ds and are imported from "@/ds".
+> Build screens from these pieces only; if one is missing, propose it instead
+> of building a one-off (see Governance).
+
+## Rules
+- Colors: role tokens only (bg-card, text-progress, border-input). No hex, no Tailwind palette, no arbitrary values.
+- Tappable or not: an outline (border-input) means tap or type; information is bg-card with no outline. Dashed = empty spot to fill; ring = pick one; chevron = opens; filled circle = icon button.
+- Type: text-meta, text-body, text-control, text-title-sm, text-title, text-page, text-display, text-amount-sign, text-amount, text-amount-sign-sm, text-amount-sm; 14px (text-meta) is the smallest; font-sans (Instrument Sans), font-display (Space Grotesk).
+- Radius: rounded-xs 8, sm 12, md 16 (inputs, rows), lg 20 (cards, toasts), xl 28 (sheets), full (pills).
+- Grid: 8pt (steps of 8px, 4px half steps; no fractional Tailwind steps except 0.5).
+- Principles: follow the Laws of UX page (Fitts, Hick, Doherty 400ms, goal-gradient, peak-end...).
+- Layout: min-h-dvh (never 100vh), safe-area insets in the shell, touch targets >= 44px.
+- Feedback: Skeleton while loading (after ~300ms), button pending state while saving, Toast when done, InlineMessage for failures and heads-ups, EmptyState for empty lists. Never red; attention amber + icon.
+- Accessibility: WCAG 2.2 AA; Reduce Motion version of every animation.
+
+## Data
+- [tokens.json](/tokens.json): every token in W3C DTCG format, with the Tailwind classes that use it.
+- MCP: run `npm run storybook` in web/, then connect to http://localhost:6006/mcp for components, props, stories and docs.
+
+## Docs
+- [Getting started](/?path=/docs/getting-started--docs)
+- [Principles and Laws of UX](/?path=/docs/foundations-principles--docs)
+- [Colors](/?path=/docs/foundations-colors--docs)
+- [Tappable or not](/?path=/docs/foundations-tappable-or-not--docs)
+- [Type](/?path=/docs/foundations-type--docs)
+- [Layout and touch](/?path=/docs/foundations-layout-and-touch--docs)
+- [Motion](/?path=/docs/foundations-motion--docs)
+- [Accessibility](/?path=/docs/foundations-accessibility--docs)
+- [Governance](/?path=/docs/about-governance--docs)
+- [Changelog](/?path=/docs/about-changelog--docs)
+
+## Components (import from "@/ds"; docs at /?path=/docs/<group>-<name>--docs)
+- Primitives: Button (variant primary|secondary|text|attention, pending, pendingLabel, blockedReason, done), IconButton (label required, variant secondary|outline|ghost), Icon, Spinner, Logo (full|mark)
+- Components: Chip (selected, prefix, add), Skeleton + SkeletonGroup (label), InlineMessage (tone attention|info|funded|offline, layout card|banner, action), EmptyState (art, title, action, size), Toast (message, detail, icon, action, duration; no action = fainter edge, no timer bar, swipe to clear), BottomSheet (open, onClose, title), StepDots, TextField (label, hint, error, trailing), PasswordField (purpose current|new, requirements), PageHeading (eyebrow, title, description), IconTile (icon), NoteCard (title, variant plain|tip, icon, onDismiss), DatePicker (label, value YYYY-MM-DD, today, min), RadioCardGroup (label, options, value), ListRow (icon, title, meta, action, fresh), DashedButton, IntroList (items), SliceTimeline (label, items: title, due, late, amount, mark open|current|covered, progress), ActionRow (title, meta, value, valueIsEmpty), Card (tone raised|sunken|funded), MetaLine (items), MoneyInput (value string + onValueChange, label, size lg|md|sm|inline, align hug|end (inline), negative, hint, error; parse with parseCents from src/lib/money), ProgressBar (totalCents, segments [{kind progress|adding|removed|funded, cents}], size md|sm|xs, label, valueText), Gauge (madeCents, neededCents, markCents, value, caption, label, funded), PaceCard (actual, needed, actualLabel, neededLabel, note, bar, onOpen, openLabel), MarkBar (goalCents, savedCents, markCents, funded, label, valueText; Target details' big bar), HistoryRow (icon plus|minus|target, title, meta, amount, onClick), SliceRow (title, aside, current, savedCents, goalCents, funded, amounts, onClick), BlockBar (blocks from API or slices [{goalCents, creditedCents, funded}], goalCents, creditedCents, label, valueText, funded), TargetCard (title, saved, goal, daysLeft, date {day, label}, bar, footnote, children, tone default|win, badge, onOpen), FundedRow (title, detail, onOpen), QuestionCard (title, detail, funded, daysLate, primary, secondary, error; one question about a past-due target), ShelfList (title, items: id, title, saved, goal, savedCents, goalCents, dueIn, funded {label, items: id, title, detail, goalCents, dueIn}, onOpen(id)), SegmentedControl (label, icon, options, value, onValueChange; one slim bar that filters a list), Switch (label, description, checked, onCheckedChange, disabled; applies at once), ViewToggle (label, options, value, onValueChange; switches a whole screen), MonthSwitcher (month, onPrevious?, onNext?), DatedList (label, items: id, day, weekday, date, title, detail, amount, done, onOpen; fold {label, detail, amount}), Dropdown (name, display, options: value, label, meta, selected, onSelect, multiple, foot, pending), Tag (children: "Estimate"), ForecastChart (days, haveCents, withIncomeCents, due [{day, cents}], mark {day, cents, label, short, date}, endLabel, label), BarChart (label, bars: id, label, amount, value, line {amount, label}), BottomBar (onMenu, onDeduct, onAdd, dimmed), MenuPopover (open, onClose, items: icon, label, onSelect; five at most), Celebration (eyebrow, title, body, actionLabel, onAction), RunwayCard (title, description, items: id, title, saved, goal, savedCents, goalCents, daysLeft), TargetRow (name, pick {selected, onSelectedChange, value, onValueChange, negative, invalid} or change, bar, amounts, status, note, tone raised|sunken) + FundedMark, AllocationStatus (verb, placed, total, done), BarLegend (items), SummaryBox (rows)
+- Patterns: CtaFooter (note above, hint, secondary, primary), PagedForm (step?, total?, eyebrow, title, description, onBack, onClose?, locked, footer), Screen (topLeft, topRight, footer, stickyFooter; standalone pages)
+- Hooks: useDelayedFlag (show skeletons after 300ms), useMinDuration (pending at least 400ms)
+
+## Source
+- Components: https://github.com/pixelpatches/elevate-beta/tree/staging/web/src/ds
+- Theme source of truth: https://github.com/pixelpatches/elevate-beta/blob/staging/web/src/index.css

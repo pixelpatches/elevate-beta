@@ -54,8 +54,12 @@ module "environment" {
 
   vercel_team_id      = "team_RNQtGytDyshYqevbJY0XVVNJ"
   vercel_project_name = "elevate"
-  vercel_target       = "preview"
-  vercel_api_token    = ""
+  # Where sign-in and reset links land. PR previews and local dev sign in against staging.
+  site_url           = "https://elevate-git-staging-pixel-patches.vercel.app"
+  auth_redirect_urls = ["https://elevate-git-*-pixel-patches.vercel.app/**", "http://localhost:5173/**"]
+
+  vercel_target    = "preview"
+  vercel_api_token = ""
 
   github_repository     = "elevate-beta"
   github_environment    = "staging"

@@ -20,11 +20,11 @@ insert into public.accounts (id, household_id, name) values
   ('20000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-00000000000a', 'Checking A'),
   ('20000000-0000-0000-0000-00000000000b', '10000000-0000-0000-0000-00000000000b', 'Cash box');
 
-insert into public.targets (id, household_id, account_id, name, goal_cents) values
+insert into public.targets (id, household_id, account_id, name, goal_cents, due_on) values
   ('30000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-00000000000a',
-   '20000000-0000-0000-0000-00000000000a', 'Phone', 6500),
+   '20000000-0000-0000-0000-00000000000a', 'Phone', 6500, '2027-01-15'),
   ('30000000-0000-0000-0000-00000000000b', '10000000-0000-0000-0000-00000000000b',
-   '20000000-0000-0000-0000-00000000000b', 'Rent', 120000);
+   '20000000-0000-0000-0000-00000000000b', 'Rent', 120000, '2027-01-01');
 
 insert into public.entries (id, household_id, kind, amount_cents) values
   ('40000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-00000000000a', 'add', 2500);
@@ -34,9 +34,9 @@ insert into public.allocations (household_id, entry_id, target_id, amount_cents)
 
 -- A target can't point at another household's account.
 select throws_ok(
-  $$ insert into public.targets (household_id, account_id, name, goal_cents)
+  $$ insert into public.targets (household_id, account_id, name, goal_cents, due_on)
      values ('10000000-0000-0000-0000-00000000000a',
-             '20000000-0000-0000-0000-00000000000b', 'Sneaky', 100) $$,
+             '20000000-0000-0000-0000-00000000000b', 'Sneaky', 100, '2027-01-01') $$,
   '23503',
   null,
   'targets cannot use an account from another household'

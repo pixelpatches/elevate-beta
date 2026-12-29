@@ -1,0 +1,46 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './IconTile.stories'
+
+<Meta of={Stories} />
+
+# IconTile
+
+**Status: beta** · A large, quiet icon above a page heading. From the signed-off reset-password boards.
+
+<Canvas of={Stories.Mail} />
+
+## Use when
+
+- A standalone page that's about one thing happening elsewhere: an email sent, a link expired.
+
+## Don't use when
+
+- Empty lists: EmptyState has its own art. Buttons: use IconButton.
+
+## Anatomy
+
+1 72px card-colored tile, 20px corners · 2 32px icon, soft grey.
+
+## States
+
+One state. It never shows status by itself; the heading says what happened.
+
+## Accessibility
+
+Decorative (`aria-hidden`); the heading carries the meaning.
+
+## Code
+
+```tsx
+import { IconTile } from '@/ds'
+
+<IconTile icon="mail" />
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+PageHeading, EmptyState

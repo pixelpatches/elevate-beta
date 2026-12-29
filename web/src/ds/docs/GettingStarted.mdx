@@ -1,0 +1,52 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+
+<Meta title="Getting started" />
+
+# Elevate design system
+
+Elevate is a calm, playful money-goals app for two people. This site is its
+design system: the **rules** (foundations, patterns, governance) and the
+**real components** you can click through, side by side. Everything here is
+the code the app ships, not a picture of it.
+
+## Who it's for
+
+- **Valmé and anyone designing Elevate**: what exists, how it behaves, why.
+- **Claude and other AI agents building screens**: what to reuse instead of
+  rebuilding. Start at [`/llms.txt`](./llms.txt).
+- **Developers**: props, states and copy-paste code for every component.
+
+## How it's organized
+
+| Section | What's in it |
+|---|---|
+| Foundations | Principles and Laws of UX, color roles, type, layout and touch, motion, accessibility. The rules every piece follows. |
+| Primitives | The smallest pieces: Button, IconButton, Text, Icon, Surface. |
+| Components | Built from primitives: Chip, AmountField, ProgressBar, Skeleton, InlineMessage, EmptyState, Toast, BottomSheet… |
+| Patterns | Whole bits of flow: PagedForm, CtaFooter, PreviewStep, UndoToast, BottomBar. |
+| About → Governance | How a new piece gets proposed, signed off, built and changed. |
+| About → Changelog | What changed, newest first. |
+
+## The five rules
+
+1. **Build from the DS.** Screens import from `@/ds` only. If something is
+   missing, propose it (see Governance); don't make a one-off.
+2. **Color roles, not colors.** Each color has one job. Write `bg-card` or
+   `text-progress`, never a hex code or a Tailwind palette color.
+3. **Phone first, on an 8pt grid.** 44 x 44px touch targets, `min-h-dvh`, safe-area padding.
+4. **Always answer the person.** Loading, working, done or what went wrong,
+   with Skeleton, button pending, Toast, InlineMessage and EmptyState.
+5. **WCAG 2.2 AA**, with a Reduce Motion version of every animation.
+
+## For agents
+
+- [`/llms.txt`](./llms.txt): a short map of this site in plain text.
+- [`/tokens.json`](./tokens.json): every token in W3C DTCG format, with the
+  Tailwind class that uses it.
+- **MCP**: while Storybook runs locally (`npm run storybook` in `web/`), its
+  MCP server is at `http://localhost:6006/mcp`. It lists components, their
+  props and stories, and the docs on each page.
+- Every component page has the same headings, in the same order: Use when,
+  Don't use when, Anatomy, States, Accessibility, Code, Related. Every prop
+  has a one-line description, and every component has a status (proposed,
+  beta, stable).

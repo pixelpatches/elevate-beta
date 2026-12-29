@@ -1,0 +1,34 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './BarLegend.stories'
+
+<Meta of={Stories} />
+
+# BarLegend
+
+**Status: beta** · The key under preview bars.
+
+<Canvas of={Stories.AddFunds} />
+
+<Canvas of={Stories.Deduct} />
+
+## Use when
+
+- Under the bars on an Add funds or Deduct preview.
+
+## Rules
+
+- Same swatches as ProgressBar segments: solid, stripes, dashed. Words carry the meaning, not color.
+
+## Accessibility
+
+- A list; swatches are decorative (`aria-hidden`).
+
+## Code
+
+```tsx
+import { BarLegend } from '@/ds'
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />

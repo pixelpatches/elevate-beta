@@ -1,0 +1,56 @@
+import { ArgTypes, Canvas, Meta, Stories as AllStories } from '@storybook/addon-docs/blocks'
+import * as Stories from './InlineMessage.stories'
+
+<Meta of={Stories} />
+
+# InlineMessage
+
+**Status: beta** · A short, calm message next to what it’s about.
+
+<Canvas of={Stories.Attention} />
+
+<Canvas of={Stories.WithTryAgain} />
+
+<Canvas of={Stories.Info} />
+
+## Use when
+
+- A save or load failed (attention, with Try again where it helps).
+- A heads-up before a change (info).
+- Page-wide status such as offline (banner).
+
+## Don't use when
+
+- “Done” confirmations: use Toast.
+- A problem with one field: put it on the field.
+- Nothing to show: use EmptyState.
+
+## Anatomy
+
+1 Icon in the tone’s color · 2 Bold title (what happened) · 3 Body (what to do) · 4 Optional action · card layout adds a 3px stripe.
+
+## States
+
+- attention (amber, never red)
+- info (grey)
+- funded (quiet good news, rare)
+- offline banner
+
+## Accessibility
+
+- Icon + words, so color is never the only signal.
+- `role="status"` (polite) by default; `live="assertive"` (`role="alert"`) only for a failure the person just caused by tapping.
+
+## Code
+
+```tsx
+import { InlineMessage } from '@/ds'
+```
+
+<ArgTypes of={Stories} />
+
+<AllStories title="All stories" />
+
+## Related
+
+Toast, CtaFooter, EmptyState

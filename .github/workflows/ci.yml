@@ -8,6 +8,8 @@ name: CI
 
 on:
   pull_request:
+    # labeled/unlabeled re-run the checks when "protected-approved" is added.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
     branches: [main, staging]
 
@@ -62,8 +64,10 @@ jobs:
               echo "$1=false" >> "$GITHUB_OUTPUT"
             fi
           }
-          area api   '^api/'
-          area web   '^web/'
+          # sqlc and the API's database tests read the migrations.
+          area api   '^api/|^supabase/migrations/'
+          # The web app's API types are generated from api/openapi.yaml.
+          area web   '^web/|^api/openapi\.yaml$'
           area db    '^supabase/'
           area infra '^infra/'
 
@@ -75,14 +79,32 @@ jobs:
     defaults:
       run:
         working-directory: api
+    # A throwaway Postgres (like a sidecar container in CodeBuild). The
+    # database tests create their own database on it and apply every
+    # migration, so they test the real schema.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+      SQLC_VERSION: 1.31.1
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v6
         with:
           go-version-file: api/go.mod
-          cache-dependency-path: api/go.mod
+          cache-dependency-path: api/go.sum
       - name: gofmt
         run: test -z "$(gofmt -l .)" || { gofmt -l .; echo "Run gofmt -w ."; exit 1; }
+      - name: sqlc generated code is up to date
+        run: |
+          curl -fsSL "https://github.com/sqlc-dev/sqlc/releases/download/v${SQLC_VERSION}/sqlc_${SQLC_VERSION}_linux_amd64.tar.gz" | tar -xz -C "$RUNNER_TEMP" sqlc
+          "$RUNNER_TEMP/sqlc" diff || { echo "Run: sqlc generate (v${SQLC_VERSION})"; exit 1; }
       - run: go vet ./...
       - run: go test -race ./...
       - run: go build ./...
@@ -97,7 +119,7 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -107,7 +129,23 @@ jobs:
       - run: npm run typecheck
       # Every theme's text/background pairs must reach 4.5:1 (src/theme).
       - run: npm run test:contrast
+      # lib/money: typed amounts to cents and back, without floats.
+      - run: npm run test:unit
+      # ds-site/tokens.json is generated from src/index.css; it must be current.
+      - name: Design tokens are up to date
+        run: |
+          npm run tokens
+          git diff --exit-code -- ds-site/tokens.json || { echo "::error::Run 'npm run tokens' in web/ and commit ds-site/tokens.json."; exit 1; }
+      # ds-site/llms.txt is what AI agents read first; it must name every DS piece.
+      - run: npm run check:agent-docs
+      # src/lib/api/schema.d.ts is generated from api/openapi.yaml; it must be current.
+      - name: API types are up to date
+        run: |
+          npm run api:types
+          git diff --exit-code -- src/lib/api/schema.d.ts || { echo "::error::Run 'npm run api:types' in web/ and commit src/lib/api/schema.d.ts."; exit 1; }
       - run: npm run build
+      # The design system site (Storybook) must build.
+      - run: npm run build-storybook
 
   db:
     name: Database migrations
@@ -146,10 +184,47 @@ jobs:
             echo "::endgroup::"
           done
 
+  # Design-system and PWA guardrails. Always runs; takes seconds.
+  guardrails:
+    name: Guardrails
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # Colors come from theme tokens only. Hex codes belong in src/index.css.
+      - name: No hex colors outside the theme
+        run: |
+          if grep -rnE "(^|[^&[:alnum:]_/])#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b" web/src \
+               --include='*.ts' --include='*.tsx' --include='*.css' \
+               --exclude='index.css'; then
+            echo "::error::Hex color found. Use a theme token class (bg-card, text-progress...) or add a token in web/src/index.css."
+            exit 1
+          fi
+      # Files in .github/protected-paths.txt need Valmé's OK: the label
+      # "protected-approved" on the pull request.
+      - name: Protected files need approval
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'protected-approved') }}
+        run: |
+          # Print each changed file that starts with a path from the list.
+          hits="$(git diff --name-only "$BASE...$HEAD" | awk '
+            NR == FNR { if ($0 !~ /^#/ && NF) prefix[++n] = $0; next }
+            { for (i = 1; i <= n; i++) if (index($0, prefix[i]) == 1) { print; next } }
+          ' .github/protected-paths.txt -)"
+          if [ -z "$hits" ]; then echo "No protected files changed."; exit 0; fi
+          echo "Protected files changed:"; echo "$hits"
+          if [ "$APPROVED" = "true" ]; then echo "Approved with the protected-approved label."; exit 0; fi
+          echo "::error::This PR changes protected files. Add the 'protected-approved' label once Valmé has reviewed them."
+          exit 1
+
   # One stable check name for branch rules to require, whatever was skipped.
   ci-passed:
     name: CI passed
-    needs: [changes, api, web, db, infra]
+    needs: [changes, api, web, db, infra, guardrails]
     if: always()
     runs-on: ubuntu-latest
     steps:
