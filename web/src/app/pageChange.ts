@@ -16,6 +16,7 @@ const names: Record<string, string> = {
   '/settings': 'Settings',
   '/change-password': 'Change password',
   '/setup': 'Setup',
+  '/add-target': 'New target',
   '/add-funds': 'Add funds',
   '/deduct': 'Deduct',
   '/cover': 'Finish the month',
@@ -24,7 +25,7 @@ const names: Record<string, string> = {
 }
 
 /** Pages whose heading comes first in the title: "How much came in? · Add funds · Elevate". */
-const flows = ['/setup', '/add-funds', '/deduct', '/cover']
+const flows = ['/setup', '/add-target', '/add-funds', '/deduct', '/cover']
 
 function titleOf({ pathname, search }: Place, heading?: string): string {
   const parts: (string | undefined)[] = [names[pathname]]

@@ -22,6 +22,10 @@ export const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().tim
 
 export type RepeatsChoice = 'once' | 'weekly' | 'monthly' | 'quarterly' | 'yearly'
 
+/** What the steps of a new target collect. */
+export type TargetDraft = { name: string; amountText: string; dueOn: string | null; repeats: RepeatsChoice; accountId: string | null }
+export const emptyDraft: TargetDraft = { name: '', amountText: '', dueOn: null, repeats: 'once', accountId: null }
+
 export const repeatsChoices: { value: RepeatsChoice; label: string }[] = [
   { value: 'once', label: 'Just once' },
   { value: 'weekly', label: 'Weekly' },

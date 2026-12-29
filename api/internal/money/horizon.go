@@ -159,6 +159,38 @@ func homeMonthPace(plans []HomePlan, dues []due, picked, today Date) MonthPace {
 	return p
 }
 
+// PaceChange is the pace needed before and after a change. Both numbers cover
+// the same months, so they can be compared.
+type PaceChange struct {
+	// Through is the month both cover ("2027-02"), the later of the two Home
+	// would show; empty when nothing needs money either way.
+	Through string `json:"through,omitempty"`
+	Before  Cents  `json:"before_per_day_cents"`
+	After   Cents  `json:"after_per_day_cents"`
+	Dollars struct {
+		Before int64 `json:"before_per_day"`
+		After  int64 `json:"after_per_day"`
+	} `json:"dollars"`
+}
+
+// ComparePace works out the pace needed with the plans as they are and as
+// they would be.
+func ComparePace(before, after []HomePlan, picked, today Date) PaceChange {
+	var c PaceChange
+	db, da := duesOf(before, today), duesOf(after, today)
+	mb, okb := paceMonth(db, picked, today)
+	ma, oka := paceMonth(da, picked, today)
+	month := max(mb, ma)
+	// A picked month that's covered before and after has no pace to compare.
+	if (okb || oka) && len(through(db, month))+len(through(da, month)) > 0 {
+		c.Through = monthKey(month)
+		c.Before = steadyPace(through(db, month), today)
+		c.After = steadyPace(through(da, month), today)
+	}
+	c.Dollars.Before, c.Dollars.After = RoundUpDollars(c.Before), RoundUpDollars(c.After)
+	return c
+}
+
 // recentPace is "Your pace, last 4 weeks": what was deposited in the last
 // PaceWindow days, today included, per day. Until the first deposit is that
 // old, only the days since it count, and never fewer than paceMinDays.

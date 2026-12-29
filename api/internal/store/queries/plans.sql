@@ -55,3 +55,45 @@ where household_id = $1 and id = $2 and archived_at is null;
 update targets set user_priority = $3
 where household_id = $1 and id = $2 and archived_at is null
 returning id;
+
+-- name: LockBill :one
+-- Locks a bill so it can't change under an undo. Says if it's archived.
+select (archived_at is not null)::bool as archived from bills
+where household_id = $1 and id = $2
+for update;
+
+-- name: LockBillTargets :exec
+-- Waits for any entry being saved to these targets.
+select id from targets
+where household_id = $1 and bill_id = $2 and archived_at is null
+order by id
+for update;
+
+-- name: BillUsed :one
+-- Money other than its starting amount was logged to the bill, or it was paid.
+select (exists (
+  select 1 from allocations a
+  join targets t on t.id = a.target_id
+  join entries e on e.id = a.entry_id
+  where t.household_id = $1 and t.bill_id = sqlc.arg('bill_id')::uuid
+    and e.voided_at is null and e.note is distinct from 'Starting amount'
+) or exists (
+  select 1 from bill_payments p
+  where p.household_id = $1 and p.bill_id = sqlc.arg('bill_id')::uuid and p.voided_at is null
+))::bool as used;
+
+-- name: VoidBillEntries :exec
+update entries e set voided_at = now(), voided_by = $3
+where e.household_id = $1 and e.voided_at is null and exists (
+  select 1 from allocations a
+  join targets t on t.id = a.target_id
+  where a.entry_id = e.id and t.bill_id = $2
+);
+
+-- name: ArchiveBillTargets :exec
+update targets set archived_at = now()
+where household_id = $1 and bill_id = $2 and archived_at is null;
+
+-- name: ArchiveBill :exec
+update bills set archived_at = now()
+where household_id = $1 and id = $2;

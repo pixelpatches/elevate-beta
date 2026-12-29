@@ -33,6 +33,11 @@ first.
   the pick really covers them, never past the total. One per slice count short
   of the whole bill; none for a single target (D105).
 
+Adding a target shows what it does to the pace needed for everything: before
+and after, both through the same month, the later of the two Home would show.
+Undo takes the target back with its starting amount. It's refused once other
+money was logged to it or it was marked paid.
+
 ## Surplus and catch-up
 
 - **Surplus rolls forward**: money beyond a slice's goal counts toward the

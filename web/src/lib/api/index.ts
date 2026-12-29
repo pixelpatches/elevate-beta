@@ -8,6 +8,7 @@ export {
   createHousehold,
   previewBill,
   renameAccount,
+  undoBill,
   type Account,
   type BillPreview,
   type NewBill,

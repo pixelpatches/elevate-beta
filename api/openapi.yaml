@@ -475,6 +475,15 @@ paths:
                   target_ids: { type: array, items: { type: string, format: uuid } }
                   starting_entry_id: { type: string, format: uuid }
         "422": { $ref: "#/components/responses/Error" }
+  /api/bills/{id}/undo:
+    post:
+      summary: Take back a target that was just added, with its starting amount
+      description: Refused once other money was logged to it or it was marked paid.
+      parameters: [{ $ref: "#/components/parameters/ID" }]
+      responses:
+        "204": { description: Undone }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
   /api/targets/{id}:
     get:
       summary: Target details with its whole plan, progress, pace and history
@@ -971,6 +980,21 @@ components:
             properties:
               slices: { type: integer }
               cents: { type: integer }
+        pace_change: { $ref: "#/components/schemas/PaceChange" }
+    PaceChange:
+      type: object
+      description: the pace needed for every target, before and after a change; both cover the same months
+      required: [before_per_day_cents, after_per_day_cents, dollars]
+      properties:
+        through: { type: string, example: 2027-02, description: the month both cover; missing when nothing needs money }
+        before_per_day_cents: { type: integer }
+        after_per_day_cents: { type: integer }
+        dollars:
+          type: object
+          required: [before_per_day, after_per_day]
+          properties:
+            before_per_day: { type: integer }
+            after_per_day: { type: integer }
     Slice:
       type: object
       properties:

@@ -40,7 +40,7 @@ export function HomeScreen() {
   // Switching replaces the address, so Back leaves Home instead of undoing taps.
   const showMonth = (m?: string) => void navigate({ to: '/', search: { view: 'month', ...(m ? { month: m } : {}) }, replace: true, resetScroll: false })
 
-  const go = (to: '/add-funds' | '/deduct' | '/cover', what: string) => {
+  const go = (to: '/add-funds' | '/deduct' | '/cover' | '/add-target', what: string) => {
     if (!online) {
       setOfflineToast(`You’re offline. Reconnect to ${what}.`)
       return
@@ -62,7 +62,7 @@ export function HomeScreen() {
     body = <MonthView month={month} offline={month.data ? offline('this month', month.updatedAt) : null} onOpen={open} onShow={showMonth} />
   } else if (home.data) {
     lead = <p className="m-0 text-meta text-muted-foreground">{weekLabel(home.data)}</p>
-    body = <WeekView data={home.data} offline={offline('your week', home.dataUpdatedAt)} onOpen={open} onAddFunds={() => go('/add-funds', 'add funds')} onInsights={() => void navigate({ to: '/insights' })} onCover={() => go('/cover', 'move money')} />
+    body = <WeekView data={home.data} offline={offline('your week', home.dataUpdatedAt)} onOpen={open} onAddTarget={() => go('/add-target', 'add a target')} onAddFunds={() => go('/add-funds', 'add funds')} onInsights={() => void navigate({ to: '/insights' })} onCover={() => go('/cover', 'move money')} />
   } else if (home.isError) {
     body = <HomeFailed onRetry={() => void home.refetch()} retrying={home.isFetching} />
   } else if (showBones) {
@@ -93,7 +93,14 @@ export function HomeScreen() {
         onAdd={() => go('/add-funds', 'add funds')}
         onDeduct={() => go('/deduct', 'deduct')}
       />
-      <HomeMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
+      <HomeMenu
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        onAddTarget={() => {
+          setMenuOpen(false)
+          go('/add-target', 'add a target')
+        }}
+      />
     </main>
   )
 }
