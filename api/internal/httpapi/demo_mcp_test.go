@@ -101,7 +101,7 @@ func TestMCPApprovalIsForPeople(t *testing.T) {
 func TestMCPFlow(t *testing.T) {
 	c := mcpClient{t, NewServer(Config{})}
 	text, data, _ := c.tool("suggest_move", `{"kind":"add","amount_cents":42000}`)
-	if data["outcome"] != "needs_approval" || !strings.Contains(text, "Nothing has moved") {
+	if data["outcome"] != "needs_approval" || !strings.Contains(text, "Nothing is saved yet") {
 		t.Fatalf("%s %v", text, data)
 	}
 	lines, _ := json.Marshal(data["allocations"])

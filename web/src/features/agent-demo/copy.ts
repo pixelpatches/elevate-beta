@@ -26,7 +26,7 @@ export const copy = {
       l.week.all_funded ? 'Everything due this week is funded.' : `${fullNamesList(l.targets.filter((t) => t.status !== 'funded').map((t) => t.name))} still need money this week.`, // NEW
   },
   propose: {
-    reply: { add: 'Here’s a split. Nothing moves until you approve it.', deduct: 'Here’s where it could come from. Nothing moves until you approve it.' }, // deduct NEW
+    reply: { add: 'Here’s a split. Nothing is saved until you approve it.', deduct: 'Here’s where it could come from. Nothing is saved until you approve it.' }, // deduct NEW
     title: (kind: EntryKind, c: number) => `${move(kind, c)}?`,
     tag: 'Not saved',
     approve: move,
@@ -104,7 +104,7 @@ export const copy = {
     can: 'What it can do',
     powers: [
       { label: 'See targets', value: 'Allowed' },
-      { label: 'Move money', value: 'Asks you first' },
+      { label: 'Save a change', value: 'Asks you first' },
       { label: 'Delete anything', value: 'Never' },
     ],
   },

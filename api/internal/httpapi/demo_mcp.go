@@ -174,7 +174,7 @@ func (s *server) mcpResult(r *http.Request, req rpcRequest) (map[string]any, *rp
 	case "resources/list":
 		return cached(map[string]any{"resources": []any{map[string]any{
 			"uri": assistant.CardURI, "name": "suggestion", "title": "Suggestion card", "mimeType": cardMime,
-			"description": "Approve, change or decline a suggested move.",
+			"description": "Approve, edit or decline a suggestion.",
 		}}})
 	case "resources/templates/list":
 		return cached(map[string]any{"resourceTemplates": []any{}})

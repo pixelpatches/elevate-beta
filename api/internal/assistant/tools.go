@@ -45,7 +45,8 @@ const (
 // Instructions tell the AI how to behave with these tools.
 const Instructions = "Elevate is a money tracker. This is a demo household with made-up numbers. " +
 	"Use see_targets to look and suggest_move to suggest adding or taking money. A suggestion changes nothing: " +
-	"the person approves, changes or declines it on the card. Never say money moved until you are told it was approved. " +
+	"the person approves, changes or declines it on the card. Never say anything was saved until you are told it was approved. " +
+	"Elevate keeps a plan of money set aside; it never moves real money, so never say that it does. " +
 	"Each approval gives you a receipt. Nothing is stored, so pass every receipt you have, oldest first, as approved in later calls, " +
 	"and leave out the ones the person undid."
 
@@ -72,9 +73,9 @@ func Tools() []Tool {
 			InputSchema: object([]string{}, map[string]any{"approved": approved}),
 		},
 		{
-			Name: toolSuggest, Title: "Suggest a move", Annotations: readOnly,
+			Name: toolSuggest, Title: "Suggest a change", Annotations: readOnly,
 			Description: "Suggests how to add money to targets, or take it out, and shows a card where the person approves, changes or declines it. " +
-				"Moves nothing by itself. Elevate's rules pick the split. To take money from one target the person named, pass its name as target; if it holds too little, the request is stopped.",
+				"Saves nothing by itself. Elevate's rules pick the split. To take money from one target the person named, pass its name as target; if it holds too little, the request is stopped.",
 			InputSchema: object([]string{"kind", "amount_cents"}, map[string]any{
 				"kind": kind, "amount_cents": amount, "approved": approved,
 				"target": map[string]any{"type": "string", "enum": demoNames, "description": "Only when the person named a target."},
@@ -147,7 +148,7 @@ func Call(now time.Time, name string, raw json.RawMessage) (ToolResult, error) {
 		return h.suggestTool(a)
 	case toolPreview:
 		p, err := h.Preview(a.Kind, nil, a.Allocations)
-		return ToolResult{Text: "Preview only. Nothing moved.", Data: p}, err
+		return ToolResult{Text: "Preview only. Nothing was saved.", Data: p}, err
 	case toolApprove:
 		p, err := h.Preview(a.Kind, &a.Amount, a.Allocations)
 		if err != nil {
@@ -207,10 +208,10 @@ func (h Household) suggestTool(a toolArgs) (ToolResult, error) {
 		lines = append(lines, name+" "+usd(l.Amount))
 	}
 	if len(lines) == 0 {
-		out.Text = "There is nothing to move: no target can take or give money right now."
+		out.Text = "There is nothing to change: no target can be added to or deducted from right now."
 		return out, nil
 	}
-	out.Text = "Suggested, not saved: " + strings.Join(lines, ", ") + ". The person is looking at a card where they approve, change or decline it. Nothing has moved. Don't repeat the numbers."
+	out.Text = "Suggested, not saved: " + strings.Join(lines, ", ") + ". The person is looking at a card where they approve, change or decline it. Nothing is saved yet. Don't repeat the numbers."
 	if p.Left > 0 {
 		out.Text += fmt.Sprintf(" %s doesn't fit anywhere.", usd(p.Left))
 	}
