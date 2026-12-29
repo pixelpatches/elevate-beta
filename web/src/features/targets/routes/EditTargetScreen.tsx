@@ -9,6 +9,7 @@ import { useOnline } from '@/lib/online'
 import { showEntryToast } from '@/lib/toast'
 import { EditFieldSheet } from '../components/EditFieldSheet'
 import { BeforeAfter, CurrentSlice, Lines, NewSlices, PaceChange } from '../components/PlanChanges'
+import { Was } from '../components/Was'
 import { copy, exact } from '../copy'
 import { dueValue, editCopy, fieldNames, repeatsValue, savedToast, sliceSize, type Field } from '../editCopy'
 import { useEditPreview, useEditTarget } from '../hooks/useEdit'
@@ -94,7 +95,7 @@ function Edit({ id }: { id: string }) {
   }
 
   const slices = p?.after.slices ?? t.plan.slices ?? []
-  const rowMeta = (f: Field) => (isChanged[f] ? editCopy.was(was[f]) : f === 'account' && slices.length > 1 ? editCopy.slicesLiveHere(slices.length) : undefined)
+  const rowMeta = (f: Field) => (isChanged[f] ? <Was>{editCopy.was(was[f])}</Was> : f === 'account' && slices.length > 1 ? editCopy.slicesLiveHere(slices.length) : undefined)
   const offline = online ? null : (
     <InlineMessage className="mb-4" tone="offline" layout="banner" title={editCopy.offlineBanner.title}>
       {editCopy.offlineBanner.body}

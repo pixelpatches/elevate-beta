@@ -7,6 +7,7 @@ import { exact } from '../copy'
 import { dueValue, editCopy, fieldNames, planTitle, repeatsValue, savedWords, type Field } from '../editCopy'
 import { useEditPreview } from '../hooks/useEdit'
 import { NewSlices } from './PlanChanges'
+import { Was } from './Was'
 
 type Props = {
   field: Field
@@ -49,7 +50,7 @@ export function EditFieldSheet({ field, id, saved, draft, slices, accounts, toda
     if (!blocked) onDone(change)
   }
 
-  const was = (changed: boolean, value: string) => (changed ? <p className="m-0 text-meta text-muted-foreground">{editCopy.sheet.was(value)}</p> : null)
+  const was = (changed: boolean, value: string) => (changed ? <p className="m-0 text-meta"><Was>{editCopy.sheet.was(value)}</Was></p> : null)
   const p = preview.data
   const plan =
     replans && p && (planTitle(p) || savedWords(p)) ? (
@@ -61,7 +62,7 @@ export function EditFieldSheet({ field, id, saved, draft, slices, accounts, toda
     ) : null
 
   const body: Record<Field, ReactNode> = {
-    name: <TextField label={fieldNames.name} autoComplete="off" maxLength={80} value={name} hint={name.trim() !== saved.name ? editCopy.sheet.was(saved.name) : undefined} onChange={(e) => setName(e.target.value)} />,
+    name: <TextField label={fieldNames.name} autoComplete="off" maxLength={80} value={name} hint={name.trim() !== saved.name ? <Was>{editCopy.sheet.was(saved.name)}</Was> : undefined} onChange={(e) => setName(e.target.value)} />,
     amount: (
       <MoneyInput
         size="sm"
@@ -71,7 +72,7 @@ export function EditFieldSheet({ field, id, saved, draft, slices, accounts, toda
         onValueChange={setAmount}
         placeholder="0.00"
         enterKeyHint="done"
-        hint={cents !== saved.amount_cents ? editCopy.sheet.was(exact(saved.amount_cents)) : undefined}
+        hint={cents !== saved.amount_cents ? <Was>{editCopy.sheet.was(exact(saved.amount_cents))}</Was> : undefined}
       />
     ),
     due: (
