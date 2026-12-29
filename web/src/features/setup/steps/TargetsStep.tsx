@@ -25,7 +25,7 @@ export function TargetsStep({
       description="Add as many as you like now, or just the big ones. The rest can wait."
       footer={
         <CtaFooter
-          hint={failed ? undefined : 'Next time: Menu, then Add target.'}
+          hint={failed ? undefined : 'Next time: Menu, then Add a target.'}
           note={failed ? <InlineMessage tone="attention" live="assertive" title="That didn’t save. Nothing changed.">{failed}</InlineMessage> : undefined}
         >
           <Button fullWidth onClick={onDone} pending={pending} pendingLabel="Finishing…">

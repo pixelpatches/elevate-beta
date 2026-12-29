@@ -15,6 +15,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -95,6 +96,7 @@ func NewServer(cfg Config) http.Handler {
 	mux.Handle("POST /api/income-sources", s.household(s.createIncomeSource))
 	mux.Handle("POST /api/bills/preview", s.household(s.previewBill))
 	mux.Handle("POST /api/bills", s.household(s.createBill))
+	mux.Handle("POST /api/bills/{id}/undo", s.household(s.undoBill))
 	mux.Handle("GET /api/targets/{id}", s.household(s.getTarget))
 	mux.Handle("PATCH /api/targets/{id}", s.household(s.updateTarget))
 	mux.Handle("POST /api/targets/{id}/paid", s.household(s.markPaid))
@@ -590,6 +592,8 @@ type BillPreview struct {
 	Pace        money.Pace        `json:"pace"`
 	// HeadStarts are the quick picks on Setup's "Already set aside?" sheet.
 	HeadStarts []money.HeadStart `json:"head_starts"`
+	// PaceChange is what the target does to the pace needed for everything.
+	PaceChange money.PaceChange `json:"pace_change"`
 }
 
 func (s *server) previewBill(w http.ResponseWriter, r *http.Request, _ string, hh store.Household) {
@@ -614,12 +618,19 @@ func (s *server) previewBill(w http.ResponseWriter, r *http.Request, _ string, h
 		}
 		plan.Slices = append(plan.Slices, in)
 	}
+	in, err := s.homeInput(r.Context(), hh)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	after := append(slices.Clone(in.Plans), money.HomePlan{BillID: "new", Repeats: b.Repeats, FirstDue: *b.DueOn, Plan: plan})
 	v := money.Resolve(plan, today)
 	writeJSON(w, http.StatusOK, BillPreview{
 		Total: b.Amount, Split: len(specs) > 1,
 		ShortRunway: len(specs) == 1 && b.Amount > hh.SplitThreshold,
 		Slices:      v.Slices, Pace: v.Pace,
 		HeadStarts: money.HeadStarts(specs),
+		PaceChange: money.ComparePace(in.Plans, after, in.PickedMonth, today),
 	})
 }
 
@@ -634,6 +645,10 @@ func (s *server) createBill(w http.ResponseWriter, r *http.Request, userID strin
 		return
 	}
 	writeJSON(w, http.StatusCreated, out)
+}
+
+func (s *server) undoBill(w http.ResponseWriter, r *http.Request, userID string, hh store.Household) {
+	s.noContent(w, s.db.UndoBill(r.Context(), hh, userID, r.PathValue("id")))
 }
 
 // ---------------------------------------------------------------------------

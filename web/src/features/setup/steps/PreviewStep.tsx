@@ -16,34 +16,48 @@ import {
   useDelayedFlag,
 } from '@/ds'
 import { ApiError, previewBill, type BillPreview, type NewBill } from '@/lib/api'
-import { formatCents } from '@/lib/money'
+import { formatCents, formatDollars } from '@/lib/money'
+import { useOnline } from '@/lib/online'
+import { paceNeeded } from '@/lib/words'
 import { dueOn } from '../format'
 import { headStartLine, shortRunway, timelineItems } from './preview'
 import { SetAsideSheet } from './SetAsideSheet'
 
 // Boards P3SetupSingle, P3SetupSplit, P3SetupSplitShort, P3SetAsideAfter.
 export function PreviewStep({
-  targetNumber,
+  eyebrow,
   total,
   bill,
   repeatsText,
   accountName,
   thresholdCents,
+  splitWords,
+  showPace = false,
   onBack,
+  onClose,
   onSave,
   saving,
+  saved = false,
   saveError,
 }: {
-  targetNumber: number
+  eyebrow: string
   total: number
   /** Everything but the starting amount, which this step owns. */
   bill: NewBill
   repeatsText: string
   accountName: string
   thresholdCents: number
+  /** Why it becomes slices, above the list of them. */
+  splitWords: (slices: number, thresholdCents: number) => string
+  /** Shows what it does to the pace needed for everything. */
+  showPace?: boolean
   onBack: () => void
-  onSave: (startingCents: number) => void
+  /** Leave out in Setup, which can't be left. */
+  onClose?: () => void
+  onSave: (startingCents: number, preview: BillPreview) => void
   saving: boolean
+  /** Just saved: the label morphs into a check. */
+  saved?: boolean
   saveError: string | null
 }) {
   const [starting, setStarting] = useState(0)
@@ -53,7 +67,10 @@ export function PreviewStep({
     queryKey: ['bill-preview', bill, starting],
     queryFn: () => previewBill({ ...bill, starting_cents: starting }),
     placeholderData: keepPreviousData,
+    // The pace depends on every other target, so always ask again.
+    staleTime: 0,
   })
+  const online = useOnline()
   const slowLoad = useDelayedFlag(preview.isPending)
   const p = preview.data
   const slices = p?.slices ?? []
@@ -64,10 +81,11 @@ export function PreviewStep({
     <PagedForm
       step={total}
       total={total}
-      eyebrow={`Setup · Target ${targetNumber}`}
+      eyebrow={eyebrow}
       title={name}
       onBack={onBack}
-      locked={saving}
+      onClose={onClose}
+      locked={saving || saved}
       footer={
         <CtaFooter
           note={saveError ? <InlineMessage tone="attention" live="assertive" title="That didn’t save. Nothing changed.">{saveError}</InlineMessage> : undefined}
@@ -75,15 +93,21 @@ export function PreviewStep({
           <Button
             fullWidth
             pending={saving}
+            done={saved}
             pendingLabel={`Adding ${name}…`}
-            blockedReason={p ? undefined : 'Checking the numbers…'}
-            onClick={() => onSave(starting)}
+            blockedReason={!online ? 'Reconnect to add' : p ? undefined : 'Checking the numbers…'}
+            onClick={() => p && onSave(starting, p)}
           >
             {saveError ? 'Try again' : `Add ${name}`}
           </Button>
         </CtaFooter>
       }
     >
+      {online ? null : (
+        <InlineMessage className="mb-8" tone="offline" layout="banner" title="You’re offline.">
+          What you typed is still here. Reconnect to add it.
+        </InlineMessage>
+      )}
       {/* Pulled up so the facts sit with the name, not with the card below. */}
       <div className="-mt-3 flex flex-col gap-1">
         <p className="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -127,8 +151,7 @@ export function PreviewStep({
           ) : null}
           {p.split && !shortRunway(p) ? (
             <p className="m-0 text-body text-pretty text-soft-foreground">
-              It’s over {threshold}, so it becomes {slices.length} even weekly slices, counting back from the due date. Each slice is a target
-              of its own.
+              {splitWords(slices.length, thresholdCents)}
             </p>
           ) : null}
           {!p.split && !p.short_runway ? (
@@ -159,6 +182,8 @@ export function PreviewStep({
         </Card>
       ) : null}
 
+      {showPace && p ? <PaceChange change={p.pace_change} /> : null}
+
       <ActionRow
         className="mt-4"
         title="Already set some aside?"
@@ -171,7 +196,7 @@ export function PreviewStep({
         }
         value={formatCents(starting)}
         valueIsEmpty={starting === 0}
-        disabled={saving}
+        disabled={saving || saved}
         onClick={() => {
           setSheetKey((k) => k + 1)
           setSheetOpen(true)
@@ -194,6 +219,21 @@ export function PreviewStep({
 }
 
 type Slice = NonNullable<BillPreview['slices']>[number]
+
+/** "Pace needed through January: $139 → $165/day". Nothing when it doesn't change. */
+function PaceChange({ change }: { change: BillPreview['pace_change'] }) {
+  if (!change?.through || change.dollars.before_per_day === change.dollars.after_per_day) return null
+  return (
+    <Card className="mt-4 flex-row items-center justify-between gap-3">
+      <span className="text-body font-medium text-balance">{paceNeeded(change.through)}</span>
+      <span className="font-display text-title-sm font-semibold whitespace-nowrap">
+        {formatDollars(change.dollars.before_per_day)} <span className="text-muted-foreground">→</span>{' '}
+        <span className="text-needed">{formatDollars(change.dollars.after_per_day)}</span>
+        <span className="font-sans text-meta font-normal text-muted-foreground">/day</span>
+      </span>
+    </Card>
+  )
+}
 
 function SingleTarget({ name, slice }: { name: string; slice: Slice | undefined }) {
   const goal = slice?.goal_cents ?? 0

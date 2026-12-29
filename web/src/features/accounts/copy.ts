@@ -65,6 +65,7 @@ export const copy = {
     title: 'Targets here',
     count,
     empty: 'No targets here yet.', // NEW
+    add: 'Add a target here',
   },
   history: {
     title: 'History',

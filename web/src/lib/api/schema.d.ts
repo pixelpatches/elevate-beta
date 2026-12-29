@@ -1215,6 +1215,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bills/{id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take back a target that was just added, with its starting amount
+         * @description Refused once other money was logged to it or it was marked paid.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["ID"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Undone */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/targets/{id}": {
         parameters: {
             query?: never;
@@ -1995,6 +2036,21 @@ export interface components {
                 slices?: number;
                 cents?: number;
             }[];
+            pace_change?: components["schemas"]["PaceChange"];
+        };
+        /** @description the pace needed for every target, before and after a change; both cover the same months */
+        PaceChange: {
+            /**
+             * @description the month both cover; missing when nothing needs money
+             * @example 2027-02
+             */
+            through?: string;
+            before_per_day_cents: number;
+            after_per_day_cents: number;
+            dollars: {
+                before_per_day: number;
+                after_per_day: number;
+            };
         };
         Slice: {
             id?: string;

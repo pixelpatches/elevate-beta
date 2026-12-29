@@ -11,6 +11,7 @@ export function DueStep({
   today,
   initial,
   onBack,
+  onClose,
   onNext,
 }: {
   eyebrow: string
@@ -18,6 +19,8 @@ export function DueStep({
   today: string
   initial: DueAndRepeats
   onBack: () => void
+  /** Leave out in Setup, which can't be left. */
+  onClose?: () => void
   onNext: (value: DueAndRepeats) => void
 }) {
   const [dueOn, setDueOn] = useState(initial.dueOn)
@@ -30,6 +33,7 @@ export function DueStep({
       eyebrow={eyebrow}
       title="When is it due?"
       onBack={onBack}
+      onClose={onClose}
       footer={
         <CtaFooter>
           <Button fullWidth blockedReason={dueOn ? undefined : 'Pick a due date'} onClick={() => dueOn && onNext({ dueOn, repeats })}>

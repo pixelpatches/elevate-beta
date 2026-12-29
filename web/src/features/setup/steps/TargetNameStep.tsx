@@ -6,16 +6,22 @@ export type NameAndAmount = { name: string; amountText: string }
 
 // Board P3SetupBill.
 export function TargetNameStep({
-  targetNumber,
+  eyebrow,
+  description,
   total,
   initial,
   onBack,
+  onClose,
   onNext,
 }: {
-  targetNumber: number
+  eyebrow: string
+  description: string
   total: number
   initial: NameAndAmount
-  onBack: () => void
+  /** Leave out on a flow's first step (Close only). */
+  onBack?: () => void
+  /** Leave out in Setup, which can't be left. */
+  onClose?: () => void
   onNext: (value: NameAndAmount) => void
 }) {
   const [name, setName] = useState(initial.name)
@@ -33,10 +39,11 @@ export function TargetNameStep({
       <PagedForm
         step={1}
         total={total}
-        eyebrow={`Setup · Target ${targetNumber}`}
+        eyebrow={eyebrow}
         title="What are you saving for?"
-        description="A bill, or anything else. Start with the one on your mind most."
+        description={description}
         onBack={onBack}
+        onClose={onClose}
         footer={
           <CtaFooter hint="Next: when it’s due">
             <Button type="submit" fullWidth blockedReason={blockedReason}>

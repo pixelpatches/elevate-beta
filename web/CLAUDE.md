@@ -61,6 +61,8 @@ Built from DS pieces (`Skeleton`, button pending state, `Toast`, `InlineMessage`
 - **Empty**: every list has a designed empty state.
 - **Screen readers**: toasts and status lines use a polite live region
   (WCAG 4.1.3 Status Messages).
+- **Page changes**: `app/pageChange.ts` titles every page and moves focus to its
+  `h1`. A new route needs one `h1` and a name in that file.
 
 ## Data
 

@@ -17,7 +17,7 @@ import {
 } from '@/lib/api'
 import { formatCents, formatDollars, parseCents } from '@/lib/money'
 import { repeatsWords } from '@/lib/words'
-import { browserTimeZone, dueShortOn, repeatsFor, todayIn, type RepeatsChoice } from '../format'
+import { browserTimeZone, dueShortOn, emptyDraft, repeatsFor, todayIn } from '../format'
 import { AccountsStep } from '../steps/AccountsStep'
 import { AccountStep } from '../steps/AccountStep'
 import { DueStep } from '../steps/DueStep'
@@ -29,9 +29,6 @@ import { WelcomeStep } from '../steps/WelcomeStep'
 import { WhichAccountStep } from '../steps/WhichAccountStep'
 
 type Stage = 'welcome' | 'account' | 'accounts' | 'name' | 'due' | 'which' | 'preview' | 'targets'
-
-type Draft = { name: string; amountText: string; dueOn: string | null; repeats: RepeatsChoice; accountId: string | null }
-const emptyDraft: Draft = { name: '', amountText: '', dueOn: null, repeats: 'once', accountId: null }
 
 // Setup is done when you tap "Take me Home" (D114); the household is made
 // on "Let's go" and named for you (D106).
@@ -72,7 +69,7 @@ export function SetupScreen() {
   const [accountError, setAccountError] = useState<{ field?: string; message?: string } | null>(null)
   const [freshIds, setFreshIds] = useState<Set<string>>(new Set())
   const [renaming, setRenaming] = useState<Account | null>(null)
-  const [draft, setDraft] = useState<Draft>(emptyDraft)
+  const [draft, setDraft] = useState(emptyDraft)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [added, setTargets] = useState<SavedTarget[]>([])
   // Back after a reload or sign-out: the targets saved before still count.
@@ -250,7 +247,8 @@ export function SetupScreen() {
     case 'name':
       return (
         <TargetNameStep
-          targetNumber={targetNumber}
+          eyebrow={`Setup · Target ${targetNumber}`}
+          description="A bill, or anything else. Start with the one on your mind most."
           total={totalSteps}
           initial={draft}
           onBack={() => backTo(targets.length ? 'targets' : 'accounts')}
@@ -290,11 +288,14 @@ export function SetupScreen() {
     case 'preview':
       return (
         <PreviewStep
-          targetNumber={targetNumber}
+          eyebrow={`Setup · Target ${targetNumber}`}
           total={totalSteps}
           bill={bill}
           repeatsText={repeatsWords(repeatsFor(draft.repeats))}
           accountName={accountFor(draft.accountId)?.name ?? ''}
+          splitWords={(slices, threshold) =>
+            `It’s over ${formatCents(threshold)}, so it becomes ${slices} even weekly slices, counting back from the due date. Each slice is a target of its own.`
+          }
           thresholdCents={household.data?.split_threshold_cents ?? 40000}
           onBack={() => backTo(pickAccount ? 'which' : 'due')}
           onSave={(c) => void saveTarget(c)}
